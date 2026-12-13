@@ -45,7 +45,8 @@ const FH1 = {
     { id: "nomarriage", name: "No Marriage", rule: "Never perform Show love at a ritual circle: no Marriage and no Marriage (Fusion)." },
     { id: "noscroll", name: "No Empty scrolls", rule: "Do not use any Empty scroll, so no wishes (items, skills or souls)." },
     { id: "nobooks", name: "No books", rule: "Never read any book: no saves from the Book of enlightenment, no recipes, no Passages of Ma'habre. Maps and scrolls are still allowed. Blue sin and D'arce's Ending S become impossible." },
-    { id: "noeastern", name: "No Eastern sword", rule: "Do not use the Eastern sword or the Purified eastern sword, found or wished for." }
+    { id: "noeastern", name: "No Eastern sword", rule: "Do not use the Eastern sword or the Purified eastern sword, found or wished for." },
+    { id: "latemind", name: "Mind only after Panophobia", rule: "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia." }
   ],
   companions: [
     { id: "legarde", text: "Le'garde", meta: "Level 7 Catacombs. Arrive within 30 minutes of starting the run or he is dead. Needed alive for Ending C." },
@@ -203,7 +204,8 @@ const FH2 = {
     { id: "nobook", name: "No Book of enlightenment", rule: "Only sigil saves and beds, whatever the mode allows." },
     { id: "nogrinder", name: "No Meat grinder", rule: "Do not craft or use the Meat grinder (Bench grinder + Duct tape + Saw blade + Scrap metal, needs Weaponcraft)." },
     { id: "noshards", name: "No heads for shards", rule: "Do not trade severed heads for Soul stone shards at an Imperfect circle. Pocketcat trades are still allowed." },
-    { id: "noregrow", name: "Cannot regrow limbs", rule: "Never draw the Sylvian sigil on an Asymmetric circle to restore lost limbs." }
+    { id: "noregrow", name: "Cannot regrow limbs", rule: "Never draw the Sylvian sigil on an Asymmetric circle to restore lost limbs." },
+    { id: "latemind", name: "Mind only after Panophobia", rule: "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia, such as dying to Needles." }
   ],
   companions: [
     { id: "levi", text: "Levi", meta: "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then find him at the Orphanage." },
@@ -1176,6 +1178,9 @@ const LANG_KEY = "fh-run-planner-lang";
 let LANG = typeof navigator !== "undefined" && /^pt/i.test(navigator.language || "") ? "pt" : "en";
 try { const saved = localStorage.getItem(LANG_KEY); if (saved === "pt" || saved === "en") LANG = saved; } catch (e) {}
 const PT = {
+ "Mind only after Panophobia": "Mind só depois da Panophobia",
+ "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia.": "Só recupere Mind depois de pegar Panophobia. Não use bugs para tirar a fobia.",
+ "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia, such as dying to Needles.": "Só recupere Mind depois de pegar Panophobia. Não use bugs para tirar a fobia, como morrer para o Needles.",
  "Any time before Day 3 Night: lower floor of Tunnel 1. Be insistent about helping; fail there and he cannot be recruited.": "A qualquer momento antes da noite do Dia 3: andar de baixo do Tunnel 1. Insista em ajudar; se falhar ali, não dá mais para recrutar.",
  "Before Day 3 Night: lower floor of Tunnel 1, insist on helping.": "Antes da noite do Dia 3: andar de baixo do Tunnel 1, insista em ajudar.",
  "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then find him at the Orphanage.": "Manhã do Dia 1: ele foge do porão da Old House. Manhã ou fim de tarde do Dia 1: dê Heroin a ele na cozinha do Restaurant Bilý Vul. Manhã do Dia 2: salve-o do Caligura em Prehevil West (News Agency) e depois encontre-o no Orphanage.",
