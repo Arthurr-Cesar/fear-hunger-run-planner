@@ -206,14 +206,14 @@ const FH2 = {
     { id: "noregrow", name: "Cannot regrow limbs", rule: "Never draw the Sylvian sigil on an Asymmetric circle to restore lost limbs." }
   ],
   companions: [
-    { id: "levi", text: "Levi", meta: "Day 1 Morning: villager's basement in Old House, then the basement of Restaurant Bilý Vul; give him Heroin or he flees. Day 1 Night to Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then go to the Orphanage." },
+    { id: "levi", text: "Levi", meta: "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 1 Night to Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then go to the Orphanage." },
     { id: "marina", text: "Marina", meta: "Day 1 Night: if Henryk moonscorched, recruit her in the Mayor's Manor (leaves after six room changes). Otherwise ask her about the Church of Alll-mer in the Book Store." },
     { id: "daan", text: "Daan", meta: "Day 1 Evening: temporarily at the Lake shack (leaves on leaving Old Town Slums). Day 2: White Mold Apartments, second floor." },
     { id: "abella", text: "Abella", meta: "Day 1 Morning: appears when you try to enter Tunnel 7, unless you entered the Mayor's Manor first." },
-    { id: "osaa", text: "O'saa", meta: "Day 1 to Day 3 Afternoon: second floor of Tunnel 1. Be insistent about helping." },
+    { id: "osaa", text: "O'saa", meta: "Any time before Day 3 Night: lower floor of Tunnel 1. Be insistent about helping; fail there and he cannot be recruited." },
     { id: "olivia", text: "Olivia", meta: "Day 2: retrieve the wheelchair in front of Restaurant Bilý Vul and bring it to her. Tanaka or Marcoh try it themselves but Pav interrupts." },
     { id: "marcoh", text: "Marcoh", meta: "Day 2 Morning: save him from Pav in front of Restaurant Bilý Vul. Available Day 2 Night even if Tanaka lives." },
-    { id: "karin", text: "Karin", meta: "Day 2: in front of the News Agency. Day 2 Evening: hiding in Ruined Streets if Levi became the Weeping Scope." },
+    { id: "karin", text: "Karin", meta: "Day 2: in front of the News Agency. Day 2 Evening: save her from the Weeping Scope if Levi became it." },
     { id: "ghoul", text: "Ghoul", meta: "Necromancy on a dead sickle villager or soldier." },
     { id: "kalev", text: "Black Kalev", meta: "Draw and enter a Rher sigil in the basement of the Abandoned House." }
   ],
@@ -263,7 +263,7 @@ const FH2 = {
     { id: "t1", text: "Grab the Map and Combat Manual from the train before exploring.", meta: "Community beginner post" },
     { id: "t2", text: "Running away is usually better than fighting, and sleeping changes the world around you.", meta: "Community beginner post" },
     { id: "t3", text: "Do not fill your party before a recruitment window. Drop members at the train or PRHVL Bop.", meta: "Wiki: a full party can lock you out of a recruit." },
-    { id: "t4", text: "Give Levi Heroin in the Restaurant Bilý Vul basement on Day 1 Morning or he flees.", meta: "Wiki" },
+    { id: "t4", text: "Give Levi Heroin in the Restaurant Bilý Vul kitchen on Day 1, Morning or Evening.", meta: "Wiki" },
     { id: "t5", text: "Olivia: remember C unequips the wheelchair for stairs, and certain attacks knock her out of it.", meta: "Wiki" },
     { id: "t6", text: "On Masoχ-S/M, do not use the Tes'tich Table casually: it brings the Gull bros.", meta: "Wiki. They chase you downstairs; leaving and re-entering makes them disappear." },
     { id: "t7", text: "Death masks: passing their spawn tiles three times makes them appear. Avoid repeated passes.", meta: "Wiki" },
@@ -456,7 +456,7 @@ let confirmEnd = false;
 let viewPlan = false; // while a run is active, allow peeking at the planning page
 let S = null;
 
-function today() { return new Date().toISOString().slice(0, 10); }
+function today() { return nowStamp().slice(0, 10); } // local date, same clock as the journal
 const game = () => S.game;
 const data = () => DATA[S.game];
 const gs = () => S.g[S.game];
@@ -679,9 +679,9 @@ const PEOPLE = [
   ["abella", "Abella", "Chaugnar", true, "Day 1 Morning: recruit her in Tunnel 7 before entering the Mayor's Manor.", true],
   ["daan", "Daan", "Pocketcat (Daan)", false, "Day 2: White Mold Apartments, second floor.", true],
   ["marina", "Marina", "Cocoon", false, "Before Day 2 Evening: recruit her at the Book Store, or Needles kills her.", true],
-  ["osaa", "O'saa", "Mastermind", false, "Day 1 to Day 3 Afternoon: second floor of Tunnel 1, insist on helping.", true],
+  ["osaa", "O'saa", "Mastermind", false, "Before Day 3 Night: lower floor of Tunnel 1, insist on helping.", true],
   ["olivia", "Olivia", "Mechanical dance", false, "Day 2: bring her the wheelchair.", true],
-  ["levi", "Levi", "Weeping scope", true, "Day 1 Morning: give him Heroin (Restaurant basement), or Day 2 Morning: save him from Caligura at Prehevil West.", true],
+  ["levi", "Levi", "Weeping scope", true, "Day 1 Morning or Evening: give him Heroin (Restaurant kitchen), or Day 2 Morning: save him from Caligura at Prehevil West.", true],
   ["karin", "Karin", "Valkyrie", false, "Day 2: in front of the News Agency.", true],
   ["henryk", "Henryk", "Gentleman", true, "Day 1 Morning: meet him in the Mayor's Manor (2nd floor) before meeting Abella, and give him a working kitchen.", false],
   ["tanaka", "Tanaka", "Judgement", true, "Day 1: leave Tunnel 7 before Needles gets him. Day 2: step into the Pav / Marcoh fight.", false],
@@ -993,7 +993,8 @@ const LOG_LINE = { start: "Run started as {name}.", done: "Done: {name}", failed
 const END_LINE = { win: "The run ended in a win.", death: "The run ended in death.", abandoned: "The run was abandoned." };
 const clip = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
 /* Termina only, and only while the No sleeping rule is not in force */
-const tracksTime = a => a.game === "fh2" && !(a.rules || []).some(r => r.ref === "nosleep" && !r.broken);
+/* Masochist starts on Day 3 Night and sleeping there is a game over, so it has no clock */
+const tracksTime = a => a.game === "fh2" && a.diff !== FH2.diffs.find(x => x.id === "maso").name && !(a.rules || []).some(r => r.ref === "nosleep" && !r.broken);
 function sanitizeLog(arr) {
   if (!Array.isArray(arr)) return [];
   return arr.filter(e => e && typeof e === "object" && LOG_KINDS.includes(e.k)).slice(-LOG_MAX).map(e => ({
@@ -1147,6 +1148,12 @@ const LANG_KEY = "fh-run-planner-lang";
 let LANG = typeof navigator !== "undefined" && /^pt/i.test(navigator.language || "") ? "pt" : "en";
 try { const saved = localStorage.getItem(LANG_KEY); if (saved === "pt" || saved === "en") LANG = saved; } catch (e) {}
 const PT = {
+ "Any time before Day 3 Night: lower floor of Tunnel 1. Be insistent about helping; fail there and he cannot be recruited.": "A qualquer momento antes da noite do Dia 3: andar de baixo do Tunnel 1. Insista em ajudar; se falhar ali, não dá mais para recrutar.",
+ "Before Day 3 Night: lower floor of Tunnel 1, insist on helping.": "Antes da noite do Dia 3: andar de baixo do Tunnel 1, insista em ajudar.",
+ "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 1 Night to Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then go to the Orphanage.": "Manhã do Dia 1: ele foge do porão da Old House. Manhã ou fim de tarde do Dia 1: dê Heroin a ele na cozinha do Restaurant Bilý Vul. Noite do Dia 1 até manhã do Dia 2: salve-o do Caligura em Prehevil West (News Agency) e vá para o Orphanage.",
+ "Day 1 Morning or Evening: give him Heroin (Restaurant kitchen), or Day 2 Morning: save him from Caligura at Prehevil West.": "Manhã ou fim de tarde do Dia 1: dê Heroin (cozinha do restaurante), ou manhã do Dia 2: salve-o do Caligura em Prehevil West.",
+ "Give Levi Heroin in the Restaurant Bilý Vul kitchen on Day 1, Morning or Evening.": "Dê Heroin ao Levi na cozinha do Restaurant Bilý Vul no Dia 1, de manhã ou no fim de tarde.",
+ "Day 2: in front of the News Agency. Day 2 Evening: save her from the Weeping Scope if Levi became it.": "Dia 2: em frente à News Agency. Fim de tarde do Dia 2: salve-a do Weeping Scope, se o Levi tiver virado ele.",
  "Mercenary": "Mercenário",
  "Endless soul (Endless skill tree)": "Endless soul (árvore de skills Endless)",
  "Scimitar, Leather vest. 3 Torch + 2 Lucky coin if main character. Stats 30 Atk / 16 Def / 16 MAtk / 16 MDef / 10 Agi / 32 Luck.": "Scimitar, Leather vest. 3 Torch + 2 Lucky coin se for o personagem principal. Atributos: 30 Atk / 16 Def / 16 MAtk / 16 MDef / 10 Agi / 32 Luck.",
@@ -2767,6 +2774,7 @@ async function loadHash() {
     render(); window.scrollTo(0, 0);
     return;
   }
+  if (viewing) { viewing = null; render(); } // Back button out of a shared run
   loadShared();
 }
 function closeViewer() {
@@ -2900,7 +2908,18 @@ function importJSONText(text) {
 }
 /* ---------- share a run by link: the plan goes in the URL hash, so no server sees it ---------- */
 const SHARE_MAX = 16000;
-const slimItem = it => { const o = { kind: it.kind, text: it.text }; if (it.ref) o.ref = it.ref; if (it.action) o.action = it.action; if (it.cond) o.cond = it.cond; return o; };
+const slimItem = it => { const o = { kind: it.kind, text: it.text }; if (it.ref) o.ref = it.ref; if (it.action) o.action = it.action; if (it.cond) o.cond = it.cond; if (it.gen) o.gen = true; if (it.rolled) o.rolled = true; if (typeof it.userSet === "boolean") o.userSet = it.userSet; return o; };
+/* links leave the descriptions out to stay short: put them back from the data */
+function withDetail(gm, it) {
+  if (!it || typeof it !== "object") return it;
+  const d = DATA[gm], byRef = list => list.find(x => x.id === it.ref);
+  let detail = "";
+  if (it.kind === "rule") detail = (byRef(d.challenges) || {}).rule;
+  else if (it.kind === "boss") { const b = byRef(d.bosses); detail = b && b.where + ". " + b.note; }
+  else if (it.kind === "recruit") detail = (byRef(d.companions) || {}).meta;
+  else if (it.kind === "objective") { const o = findObjective(gm, it.ref); detail = o && objectiveDetail(gm, o); }
+  return { ...it, detail: detail || "" };
+}
 function shareLink() {
   const gm = game();
   const g = S.g[gm];
@@ -2938,7 +2957,8 @@ function loadShared() {
   try {
     const g = p.g && typeof p.g === "object" ? p.g : {};
     const keepG = S.g[p.game];
-    S = { ...S, game: p.game, g: { ...S.g, [p.game]: sanitizeGS(p.game, { ...keepG, start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }) }, plan: { ...S.plan, [p.game]: sanitizePlan({ rules: p.rules, items: p.items, seeded: true }, p.game) } };
+    S = { ...S, game: p.game, g: { ...S.g, [p.game]: sanitizeGS(p.game, { ...keepG, start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }) }, plan: { ...S.plan, [p.game]: sanitizePlan({ rules: p.rules.map(it => withDetail(p.game, it)), items: p.items.map(it => withDetail(p.game, it)), seeded: true }, p.game) } };
+    S.plan[p.game] = lockRoute(p.game, pruneRules(p.game, S.plan[p.game], S.g[p.game].diff), S.g[p.game]);
     viewPlan = true; rolled = "";
     save(); render(); window.scrollTo(0, 0);
     toast("Shared run loaded into your plan.");
