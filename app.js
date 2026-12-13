@@ -2465,7 +2465,17 @@ function rosterFor(gm, own) {
 const ownRef = a => (DATA[a.game].starts.find(s => a.start === s.name + " (" + s.role + ")") || {}).id || null;
 /* full-body art: where the square crop should sit so the face shows */
 const FACE_POSITION = { moonless: "center 70%", demonkid: "center 39%", girl: "center 33%", skeleton: "center top" };
-function portrait(gm, ref, name, cls) {
+/* Termina: what each contestant turns into (wiki "Moonscorch" table). Pav and August have no form. */
+const MOON_FORMS = { levi: "Weeping_scope", marina: "Cocoon", daan: "Pocketcat_Daan", abella: "Chaugnar", osaa: "Mastermind", olivia: "Mechanical_dance", marcoh: "Giant", karin: "Valkyrie", henryk: "Gentleman", samarie: "Dysmorphia", tanaka: "Judgement", caligura: "Monster" };
+function portrait(gm, ref, name, cls, state) {
+  if (gm === "fh2" && state === "moonscorched" && MOON_FORMS[ref]) {
+    const box = h("span", { class: "face monster " + (cls || "") }, h("span", { class: "initial", "aria-hidden": "true" }, name.charAt(0)));
+    const img = h("img", { src: "fear-hunger-portraits/" + MOON_FORMS[ref] + "_moonscorched.png", alt: "", loading: "lazy", draggable: "false" });
+    img.addEventListener("load", () => box.classList.add("loaded"));
+    img.addEventListener("error", () => img.remove());
+    box.appendChild(img);
+    return box;
+  }
   const box = h("span", { class: "face " + (cls || "") }, h("span", { class: "initial", "aria-hidden": "true" }, name.charAt(0)));
   const f = ref && PORTRAIT_FILES[gm][ref];
   if (f) {
@@ -2950,7 +2960,7 @@ function personCard(a, person, entry, cfs, warn) {
     return true;
   });
   return h("article", { class: "person is-" + entry.state, "data-party": entry.id },
-    portrait(a.game, person.ref, person.name),
+    portrait(a.game, person.ref, person.name, null, entry.state),
     h("div", { class: "pinfo" },
       SUMMON_ALLY.includes(person.ref) ? nameField(entry, person.name) : h("h4", null, person.name),
       goals.map(g => h("div", { class: "goalnote " + g.status }, "Goal: " + g.text)),
