@@ -248,6 +248,7 @@ details.glance summary{cursor:pointer;color:var(--red)}
 .places{display:grid;gap:16px;margin-top:20px}
 .places.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .places.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.places.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .place .person{flex-direction:column}
 .place h3,.resthead,.soulboard h3{margin:0 0 8px;font:400 19px "IM Fell English",serif;color:var(--ink)}
 .resthead{margin-top:24px}
@@ -279,7 +280,7 @@ footer.src ul{padding-left:18px;margin:6px 0}
   .layout{grid-template-columns:1fr;padding:22px 14px 48px;gap:22px}
   nav.toc{position:static;display:flex;flex-wrap:wrap;gap:0 14px}
   nav.toc .toctitle{width:100%}
-  .grid2,.runcols,.slots,.places.n3,.places.n2{grid-template-columns:1fr}
+  .grid2,.runcols,.slots,.places.n4,.places.n3,.places.n2{grid-template-columns:1fr}
   .props{grid-template-columns:1fr}
   section.sec{padding:20px 18px}
   .side{position:static}

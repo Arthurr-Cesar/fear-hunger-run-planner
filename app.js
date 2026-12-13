@@ -981,7 +981,7 @@ function sanitizeRunRule(it) {
 }
 function sanitizeParty(arr) {
   if (!Array.isArray(arr)) return [];
-  return arr.filter(x => x && typeof x === "object" && typeof x.name === "string").map(x => ({ id: typeof x.id === "string" ? x.id : uid(), name: x.name.replace(/^Ghoul \/ (Skeleton|Black Kalev) \/ Blood golem$/, "Ghoul"), ref: safeRef(x.ref), state: ["with", "left", "train", "bop", "moonscorched", "sacrificed", "married", "dead"].includes(x.state) ? x.state : "with", joined: x.joined !== false }));
+  return arr.filter(x => x && typeof x === "object" && typeof x.name === "string").map(x => ({ id: typeof x.id === "string" ? x.id : uid(), name: x.name.replace(/^Ghoul \/ (Skeleton|Black Kalev) \/ Blood golem$/, "Ghoul"), ref: safeRef(x.ref), state: ["with", "left", "train", "bop", "met", "moonscorched", "sacrificed", "married", "dead"].includes(x.state) ? x.state : "with", joined: x.joined !== false })).map(p => (["caligura", "august"].includes(p.ref) && ["train", "bop"].includes(p.state) ? { ...p, state: "met" } : p.ref === "pav" && p.state === "bop" ? { ...p, state: "train" } : p));
 }
 function sanitizeActive(a) {
   if (!a || typeof a !== "object") return null;
@@ -1806,7 +1806,9 @@ const PT = {
  "Married": "Casado",
  "Died": "Morreu",
  "Left on the train": "Deixado no trem",
- "Left at PRHVL Bop": "Deixado no PRHVL Bop",
+  "Left at PRHVL Bop": "Deixado no PRHVL Bop",
+ "Met, still out there": "Encontrado, segue por aí",
+ "Met": "Encontrados",
  "Moonscorched": "Moonscorched",
  "Clear": "Limpar",
  "Empty slot": "Vaga livre",
@@ -2448,7 +2450,7 @@ const portraitPath = f => "fear-hunger-portraits/" + f.replace(/'/g, "");
 const MAX_COMPANIONS = 3; // party of 4 counting you
 const FATES = {
   fh1: [["with", "With you"], ["left", "Left behind"], ["sacrificed", "Sacrificed"], ["married", "Married"], ["dead", "Died"]],
-  fh2: [["with", "With you"], ["train", "Left on the train"], ["bop", "Left at PRHVL Bop"], ["sacrificed", "Sacrificed"], ["moonscorched", "Moonscorched"], ["dead", "Died"]]
+  fh2: [["with", "With you"], ["train", "Left on the train"], ["bop", "Left at PRHVL Bop"], ["met", "Met, still out there"], ["sacrificed", "Sacrificed"], ["moonscorched", "Moonscorched"], ["dead", "Died"]]
 };
 /* Everyone the run can track: the companion list plus, in Termina, the contestants who never join. */
 function rosterFor(gm, own) {
@@ -2939,6 +2941,10 @@ function personCard(a, person, entry, cfs, warn) {
   const partners = PARTNERS[ownRef(a)] || [];
   const fates = FATES[a.game].filter(([f]) => {
     if (!person.joins && ["with", "left", "sacrificed", "married"].includes(f)) return false;
+    /* Caligura and August never wait at the train or PRHVL Bop; Pav can wait at the train only */
+    if (f === "met" && !["caligura", "august"].includes(person.ref)) return false;
+    if (f === "train" && ["caligura", "august"].includes(person.ref)) return false;
+    if (f === "bop" && ["caligura", "august", "pav"].includes(person.ref)) return false;
     if (f === "sacrificed" && a.game === "fh1") return !person.ref || SACRIFICEABLE.includes(person.ref);
     if (f === "married") return !a.items.some(i => /^endS_/.test(i.ref || "")) && (!person.ref || partners.includes(person.ref));
     return true;
@@ -2964,7 +2970,7 @@ function rosterBoard(a, cfs, warn) {
   const slots = withYou.map(card);
   while (slots.length < MAX_COMPANIONS) slots.push(h("div", { class: "slot" }, "Empty slot"));
   const places = a.game === "fh2"
-    ? [["On the train", ["train"]], ["At PRHVL Bop", ["bop"]], ["Lost", ["sacrificed", "moonscorched", "dead"]]]
+    ? [["On the train", ["train"]], ["At PRHVL Bop", ["bop"]], ["Met", ["met"]], ["Lost", ["sacrificed", "moonscorched", "dead"]]]
     : [["Left behind", ["left"]], ["Ritual circle", ["sacrificed", "married"]], ["Lost", ["dead"]]];
   const rest = roster.filter(r => SUMMON_ALLY.includes(r.ref) || !party.some(p => p.ref === r.ref));
   let pinput;
@@ -2980,7 +2986,7 @@ function rosterBoard(a, cfs, warn) {
     h("h3", { class: "resthead" }, "Not met yet"),
     h("p", { class: "meta" }, a.game === "fh1" ? (diffId === "hard" ? "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join." : "Click a face to recruit.") : (diffId === "maso" ? "Everyone is moonscorched or dead in this mode: click a face to mark it." : "Click a face to recruit. Those who never join get marked directly.")),
     h("div", { class: "rest" }, rest.map(r => h("div", { class: "tile" },
-      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: a.game === "fh1" && r.barred ? "disabled" : null, onclick: () => setFate(r, r.joins ? "with" : (diffId === "maso" ? "moonscorched" : "train")) },
+      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: a.game === "fh1" && r.barred ? "disabled" : null, onclick: () => setFate(r, r.joins ? "with" : (diffId === "maso" ? "moonscorched" : ["caligura", "august"].includes(r.ref) ? "met" : "train")) },
         portrait(a.game, r.ref, r.name), h("span", { class: "tname" }, r.name)),
       h("button", { type: "button", class: "deadbtn", "aria-label": r.name + " died", onclick: () => setFate(r, "dead") }, "Died")))),
     h("div", { class: "addline" }, pinput, btn("Add", addP, null, { id: "addPartyBtn" })));
