@@ -981,7 +981,7 @@ function sanitizeRunRule(it) {
 }
 function sanitizeParty(arr) {
   if (!Array.isArray(arr)) return [];
-  return arr.filter(x => x && typeof x === "object" && typeof x.name === "string").map(x => ({ id: typeof x.id === "string" ? x.id : uid(), name: x.name.replace(/^Ghoul \/ (Skeleton|Black Kalev) \/ Blood golem$/, "Ghoul"), ref: safeRef(x.ref), state: ["with", "left", "train", "bop", "met", "moonscorched", "sacrificed", "married", "dead"].includes(x.state) ? x.state : "with", joined: x.joined !== false })).map(p => (["caligura", "august"].includes(p.ref) && ["train", "bop"].includes(p.state) ? { ...p, state: "met" } : p.ref === "pav" && p.state === "bop" ? { ...p, state: "train" } : p));
+  return arr.filter(x => x && typeof x === "object" && typeof x.name === "string").map(x => ({ id: typeof x.id === "string" ? x.id : uid(), name: x.name.replace(/^Ghoul \/ (Skeleton|Black Kalev) \/ Blood golem$/, "Ghoul"), ref: safeRef(x.ref), state: ["with", "left", "train", "bop", "met", "moonscorched", "sacrificed", "married", "dead"].includes(x.state) ? x.state : "with", joined: x.joined !== false })).map(p => (["caligura", "august"].includes(p.ref) && ["train", "bop"].includes(p.state) ? { ...p, state: "met" } : p.ref === "august" && p.state === "moonscorched" ? { ...p, state: "dead" } : p.ref === "pav" && p.state === "bop" ? { ...p, state: "train" } : p));
 }
 function sanitizeActive(a) {
   if (!a || typeof a !== "object") return null;
@@ -2467,12 +2467,20 @@ const ownRef = a => (DATA[a.game].starts.find(s => a.start === s.name + " (" + s
 const FACE_POSITION = { moonless: "center 70%", demonkid: "center 39%", girl: "center 33%", skeleton: "center top" };
 /* Termina: what each contestant turns into (wiki "Moonscorch" table). Pav and August have no form. */
 const MOON_FORMS = { levi: "Weeping_scope", marina: "Cocoon", daan: "Pocketcat_Daan", abella: "Chaugnar", osaa: "Mastermind", olivia: "Mechanical_dance", marcoh: "Giant", karin: "Valkyrie", henryk: "Gentleman", samarie: "Dysmorphia", tanaka: "Judgement", caligura: "Monster" };
+/* where the face sits in each form, as x% y% and a zoom */
+const MOON_FACE = { Weeping_scope: [62, 9, 1.7], Cocoon: [64, 10, 1.9], Pocketcat_Daan: [43, 9, 1.5], Chaugnar: [47, 12, 1.7], Mastermind: [50, 14, 1.7], Mechanical_dance: [46, 8, 1.8], Giant: [58, 22, 1.8], Valkyrie: [42, 44, 3], Gentleman: [30, 17, 1.8], Dysmorphia: [42, 12, 2], Judgement: [33, 14, 1.6], Monster: [44, 12, 1.6] };
 function portrait(gm, ref, name, cls, state) {
   if (gm === "fh2" && state === "moonscorched" && MOON_FORMS[ref]) {
     const box = h("span", { class: "face monster " + (cls || "") }, h("span", { class: "initial", "aria-hidden": "true" }, name.charAt(0)));
     const img = h("img", { src: "fear-hunger-portraits/" + MOON_FORMS[ref] + "_moonscorched.png", alt: "", loading: "lazy", draggable: "false" });
     img.addEventListener("load", () => box.classList.add("loaded"));
     img.addEventListener("error", () => img.remove());
+    const [fx, fy, z] = MOON_FACE[MOON_FORMS[ref]] || [50, 10, 1.5];
+    /* scale the art so its width is z times the frame, then slide the face to the middle */
+    img.addEventListener("load", () => {
+      const ratio = img.naturalHeight / img.naturalWidth;
+      img.style.cssText = "position:absolute;max-width:none;width:" + (z * 100) + "%;height:auto;left:" + (50 - fx * z) + "%;top:calc(45% - " + (fy / 100 * z * ratio * 100) + "cqw)";
+    });
     box.appendChild(img);
     return box;
   }
@@ -2952,6 +2960,7 @@ function personCard(a, person, entry, cfs, warn) {
   const fates = FATES[a.game].filter(([f]) => {
     if (!person.joins && ["with", "left", "sacrificed", "married"].includes(f)) return false;
     /* Caligura and August never wait at the train or PRHVL Bop; Pav can wait at the train only */
+    if (f === "moonscorched" && person.ref === "august") return false; // he kills himself before turning
     if (f === "met" && !["caligura", "august"].includes(person.ref)) return false;
     if (f === "train" && ["caligura", "august"].includes(person.ref)) return false;
     if (f === "bop" && ["caligura", "august", "pav"].includes(person.ref)) return false;
@@ -2996,7 +3005,7 @@ function rosterBoard(a, cfs, warn) {
     h("h3", { class: "resthead" }, "Not met yet"),
     h("p", { class: "meta" }, a.game === "fh1" ? (diffId === "hard" ? "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join." : "Click a face to recruit.") : (diffId === "maso" ? "Everyone is moonscorched or dead in this mode: click a face to mark it." : "Click a face to recruit. Those who never join get marked directly.")),
     h("div", { class: "rest" }, rest.map(r => h("div", { class: "tile" },
-      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: a.game === "fh1" && r.barred ? "disabled" : null, onclick: () => setFate(r, r.joins ? "with" : (diffId === "maso" ? "moonscorched" : ["caligura", "august"].includes(r.ref) ? "met" : "train")) },
+      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: a.game === "fh1" && r.barred ? "disabled" : null, onclick: () => setFate(r, r.joins ? "with" : (diffId === "maso" ? (r.ref === "august" ? "dead" : "moonscorched") : ["caligura", "august"].includes(r.ref) ? "met" : "train")) },
         portrait(a.game, r.ref, r.name), h("span", { class: "tname" }, r.name)),
       h("button", { type: "button", class: "deadbtn", "aria-label": r.name + " died", onclick: () => setFate(r, "dead") }, "Died")))),
     h("div", { class: "addline" }, pinput, btn("Add", addP, null, { id: "addPartyBtn" })));
