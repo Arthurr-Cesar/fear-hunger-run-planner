@@ -1015,7 +1015,8 @@ function sanitizeSnapshot(p) {
     items: arr(p.items).slice(0, 200).map(i => ({ t: clip(i.t, 500), k: clip(i.k, 20), s: ["done", "failed"].includes(i.s) ? i.s : "open" })),
     rules: arr(p.rules).slice(0, 100).map(x => ({ t: clip(x.t, 500), b: x.b === true })),
     party: arr(p.party).slice(0, 60).map(m => ({ n: clip(m.n, 120), r: safeRef(m.r), s: FATE_STATES.includes(m.s) ? m.s : "with" })),
-    log: sanitizeLog(p.log)
+    log: sanitizeLog(p.log),
+    notes: clip(p.notes, 5000)
   };
 }
 function sanitizeActive(a) {
@@ -1866,6 +1867,7 @@ const PT = {
  "View plan and reference": "Ver plano e referência",
  "Copy plan link": "Copiar link do plano",
  "Copy run link": "Copiar link da run",
+ "Include your run notes in the link? Whoever opens it will read them.": "Incluir suas notas da run no link? Quem abrir vai conseguir ler.",
  "Morning": "Manhã", "Evening": "Fim de tarde", "Night": "Noite",
  "Day 1": "Dia 1", "Day 2": "Dia 2", "Day 3": "Dia 3",
  "Day 1 Morning": "Manhã do Dia 1", "Day 1 Evening": "Fim de tarde do Dia 1", "Day 1 Night": "Noite do Dia 1",
@@ -2742,6 +2744,11 @@ function copyText(url, msg) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => window.prompt(tr("Copy this link:"), url));
   else window.prompt(tr("Copy this link:"), url);
 }
+/* notes are private by default: ask before putting them in the link */
+function shareRun(snap, notes) {
+  const n = (notes || "").trim();
+  copyViewLink(n && confirm(tr("Include your run notes in the link? Whoever opens it will read them.")) ? { ...snap, notes: n.slice(0, 5000) } : snap);
+}
 async function copyViewLink(snap) {
   let code;
   try { code = await packView(snap); } catch (e) { toast("Could not build the link."); return; }
@@ -2817,6 +2824,7 @@ function viewerView() {
               btn("Previous", () => goSlide(cur - 1), "small", { disabled: cur === 0 ? "disabled" : null, id: "prevSlide" }),
               h("span", { class: "meta" }, (cur + 1) + " / " + n),
               btn("Next", () => goSlide(cur + 1), "small", { disabled: cur >= n - 1 ? "disabled" : null, id: "nextSlide" })))),
+    v.notes ? h("section", { class: "sec", id: "vnotes" }, h("h2", null, "Run notes"), h("p", { class: "vnotes" }, v.notes)) : null,
     h("section", { class: "sec", id: "vparty" },
       h("h2", null, "Party"),
       v.party.length ? h("div", { class: "vparty" }, v.party.map(m => h("div", { class: "vtile is-" + m.s },
@@ -3266,7 +3274,7 @@ function historyTable() {
   return h("div", { class: "tablewrap" }, h("table", { id: "historyTable" },
     h("thead", null, h("tr", null, ["Date", "Game", "Start", "Mode", "Outcome", "Run rules (persistent)", "Active challenges", "Party", "Notes"].map(c => h("th", null, c)))),
     h("tbody", null, S.history.slice().reverse().map(x => h("tr", { "data-hist": x.id },
-      h("td", null, x.date, x.snap ? h("div", null, btn("Copy run link", () => copyViewLink(x.snap), "quiet small")) : null),
+      h("td", null, x.date, x.snap ? h("div", null, btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small")) : null),
       h("td", null, DATA[x.game].label),
       h("td", null, x.start),
       h("td", null, x.diff),
@@ -3439,7 +3447,7 @@ function activeView() {
         h("div", { class: "d", style: "width:" + (total ? (done / total * 100) : 0) + "%" }),
         h("div", { class: "f", style: "width:" + (total ? (failed / total * 100) : 0) + "%" })),
       meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (curIdx >= 0 ? ". Current: " + (curIdx + 1) + ". " + a.items[curIdx].text : ". All challenges resolved.") : "No active challenges were planned for this run."),
-      h("div", { class: "inline" }, btn("Copy run link", () => copyViewLink(runSnapshot(a)), "small", { id: "runLinkBtn" }), btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
+      h("div", { class: "inline" }, btn("Copy run link", () => shareRun(runSnapshot(a), a.notes), "small", { id: "runLinkBtn" }), btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
     h("section", { class: "sec rulespanel", id: "runrules" },
       h("div", { class: "spread" }, h("h2", null, "Run rules (persistent)"),
         rules.length ? h("span", { class: "rulestally", id: "rulesTally" }, h("span", { class: "kept" }, "Kept " + (rules.length - broken)), h("span", { class: "broken" }, "Broken " + broken)) : null),
