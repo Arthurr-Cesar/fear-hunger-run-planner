@@ -1886,6 +1886,10 @@ const PT = {
  "using the Passages of Ma'habre early can close Nosramus' second laboratory.": "usar as Passages of Ma'habre cedo pode fechar o segundo laboratório do Nosramus.",
  "collecting every soul needs many kills.": "juntar todas as almas exige muitas mortes.",
  "Do not fight early.": "Não lute cedo.",
+ "Light theme": "Tema claro",
+ "Dark theme": "Tema escuro",
+ "Old look": "Visual antigo",
+ "New look": "Visual novo",
  "Give it a name": "Dê um nome",
  "Necromancy on a dead ghoul.": "Necromancy em um ghoul morto.",
  "Necromancy on a dead skeleton. A failed coin flip turns it hostile.": "Necromancy em um skeleton morto. Se perder o cara ou coroa, ele fica hostil.",
@@ -2044,10 +2048,28 @@ function applyHeader() {
   document.documentElement.lang = LANG === "pt" ? "pt-BR" : "en";
   document.getElementById("langBtn").textContent = LANG === "pt" ? "English" : "Português";
 }
+
+/* light or dark plate: follows the system until the person picks one */
+const THEME_KEY = "fh-run-planner-theme";
+function applyTheme() {
+  const tb = document.getElementById("themeBtn");
+  if (!tb) return;
+  let t = null; try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
+  if (t !== "light" && t !== "dark") t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  tb.textContent = tr(t === "dark" ? "Light theme" : "Dark theme");
+  const cl = document.getElementById("classicLink"); if (cl) cl.textContent = tr("Old look");
+}
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  applyTheme();
+}
 function toggleLang() {
   LANG = LANG === "pt" ? "en" : "pt";
   try { localStorage.setItem(LANG_KEY, LANG); } catch (e) {}
   applyHeader();
+  applyTheme();
   render();
 }
 
@@ -3095,6 +3117,8 @@ function render() {
 
 document.getElementById("langBtn").addEventListener("click", toggleLang);
 applyHeader();
+applyTheme();
+if (document.getElementById("themeBtn")) document.getElementById("themeBtn").addEventListener("click", toggleTheme);
 document.getElementById("exportBtn").addEventListener("click", exportJSON);
 document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
 document.getElementById("importFile").addEventListener("change", e => {
