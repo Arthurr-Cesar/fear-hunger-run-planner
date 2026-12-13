@@ -2664,7 +2664,7 @@ const FACE_POSITION = { moonless: "center 70%", demonkid: "center 39%", girl: "c
 /* Termina: what each contestant turns into (wiki "Moonscorch" table). Pav and August have no form. */
 const MOON_FORMS = { levi: "Weeping_scope", marina: "Cocoon", daan: "Pocketcat_Daan", abella: "Chaugnar", osaa: "Mastermind", olivia: "Mechanical_dance", marcoh: "Giant", karin: "Valkyrie", henryk: "Gentleman", samarie: "Dysmorphia", tanaka: "Judgement", caligura: "Monster" };
 /* where the face sits in each form, as x% y% and a zoom */
-const MOON_FACE = { Weeping_scope: [62, 9, 1.3], Cocoon: [64, 10, 1.3], Pocketcat_Daan: [36, 9, 1.3], Chaugnar: [47, 12, 1.3], Mastermind: [50, 14, 1.3], Mechanical_dance: [46, 8, 1.3], Giant: [58, 22, 1.3], Valkyrie: [42, 44, 3], Gentleman: [30, 17, 1.3], Dysmorphia: [42, 12, 1.15], Judgement: [33, 14, 1.15], Monster: [44, 12, 1.3] };
+const MOON_FACE = { Weeping_scope: [62, 9, 1.3], Cocoon: [40, 76, 3], Pocketcat_Daan: [36, 9, 1.3], Chaugnar: [47, 12, 1.3], Mastermind: [50, 14, 1.3], Mechanical_dance: [46, 8, 1.3], Giant: [58, 22, 1.3], Valkyrie: [42, 44, 3], Gentleman: [30, 17, 1.3], Dysmorphia: [42, 12, 1.15], Judgement: [33, 14, 1.15], Monster: [44, 12, 1.3] };
 function portrait(gm, ref, name, cls, state) {
   if (gm === "fh2" && state === "moonscorched" && MOON_FORMS[ref]) {
     const box = h("span", { class: "face monster " + (cls || "") }, h("span", { class: "initial", "aria-hidden": "true" }, name.charAt(0)));
