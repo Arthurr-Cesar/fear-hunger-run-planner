@@ -857,6 +857,9 @@ function partyRuleConflict(game, ruleRef, member) {
   if (ruleRef === "undead" && member.ref && !UNDEAD.includes(member.ref)) return "only the Ghoul and Skeleton may join you.";
   return null;
 }
+/* Two rules that only clash together: Demon seed comes from a book or an Empty scroll (wiki: Demon seed, Demon Kid). */
+const NO_DEMON_SEED = "Demon seed is only learned from a book or an Empty scroll, so with No books on too there is no way to get the Demon Kid.";
+const noDemonSeed = refs => refs.includes("nobooks") && refs.includes("noscroll");
 /* rule vs rule, rule vs chosen start */
 function ruleLevelConflicts(game, refs, startId) {
   const out = [], has = r => refs.includes(r);
@@ -920,7 +923,10 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
       const c = itemRuleConflict(game, ref, it);
       if (c) add({ key: "i:" + it.id + ":" + ref, type: "item", itemId: it.id, ruleRef: ref, short: ruleName(game, ref), text: ruleName(game, ref) + ": " + c.reason, fix: c.fix, fix2: c.fix2 });
     });
+    const who = it.kind === "recruit" ? it.ref : it.kind === "objective" ? (findObjective(game, it.ref) || {}).person : null;
+    if (who === "demonkid" && noDemonSeed(refs)) add({ key: "i:" + it.id + ":demonseed", type: "item", itemId: it.id, ruleRef: "noscroll", short: ruleName(game, "noscroll"), text: ruleName(game, "noscroll") + ": " + NO_DEMON_SEED, fix: { label: "Remove this goal", type: "removeItem" } });
   });
+  if (noDemonSeed(refs)) (party || []).filter(m => m.ref === "demonkid" && m.joined !== false).forEach(m => add({ key: "p:" + m.id + ":demonseed", type: "party", memberId: m.id, ruleRef: "noscroll", short: ruleName(game, "noscroll"), text: ruleName(game, "noscroll") + ": " + NO_DEMON_SEED + " (" + m.name + " joined)", fix: { label: "Mark " + ruleName(game, "noscroll") + " Broken", type: "break", ref: "noscroll" } }));
   (party || []).filter(m => m.joined !== false).forEach(m => refs.forEach(ref => {
     const reason = partyRuleConflict(game, ref, m);
     if (reason) add({ key: "p:" + m.id + ":" + ref, type: "party", memberId: m.id, ruleRef: ref, short: ruleName(game, ref), text: ruleName(game, ref) + ": " + reason + " (" + m.name + " joined)", fix: { label: "Mark " + ruleName(game, ref) + " Broken", type: "break", ref } });
@@ -1313,6 +1319,7 @@ const PT = {
  "The GameFAQs guide calls it the hardest boss. Bring body and mind items; Whispers of Gro-goroth is removable with a Purifying talisman. Vulnerable to poison.": "O guia do GameFAQs chama de chefe mais difícil. Leve itens de body e mind; Whispers of Gro-goroth sai com Purifying talisman. Vulnerável a veneno.",
  "Treat it like a roguelike: you will die and lose progress, so go in expecting to learn.": "Encare como um roguelike: você vai morrer e perder progresso, então entre esperando aprender.",
  "Start on Fear & Hunger difficulty before Terror & Starvation or Hard Mode.": "Comece no Fear & Hunger antes do Terror & Starvation ou Hard Mode.",
+ "Demon seed is only learned from a book or an Empty scroll, so with No books on too there is no way to get the Demon Kid.": "A Demon seed só se aprende em um livro ou com um Empty scroll, então com Sem livros junto não há como conseguir o Demon Kid.",
  "Avoid fights early. There is no EXP, and most fights can be skipped.": "Evite lutas no começo. Não existe EXP, e a maioria das lutas dá para pular.",
  "Avoid fights early. There is no EXP; only two fights are required in the whole game, both late bosses.": "Evite lutas no começo. Não existe EXP; só duas lutas são obrigatórias no jogo todo, ambas chefes do fim.",
  "GameFAQs. Wait for enemy backs to turn, or use Dash.": "GameFAQs. Espere os inimigos virarem de costas ou use Dash.",
