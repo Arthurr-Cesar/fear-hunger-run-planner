@@ -2036,7 +2036,7 @@ function tr(s) {
 /* The header is plain HTML, so it keeps its own two versions. */
 const HEADER_PT = {
   summary: "Sorteia personagem, dificuldade e desafios para Fear &amp; Hunger e Termina, sem combinações impossíveis. Durante a run, guarda seus objetivos, seu grupo e suas notas.",
-  callout: "<b>Feito por fã.</b> Esta página não é oficial e não foi feita pelo Miro Haverinen. Os retratos são arte dos jogos, &copy; Miro Haverinen, tirados da wiki da comunidade. As informações vêm da wiki e dos guias listados nas Fontes. <b>Contém spoilers.</b> O código foi escrito com ajuda de IA. Seu progresso fica salvo neste navegador. <span id=\"storeState\"></span>",
+  callout: "<b>Feito por fã.</b> Esta página não é oficial e não foi feita pelo Miro Haverinen. Os retratos são arte dos jogos, &copy; Miro Haverinen, tirados da wiki da comunidade. As informações vêm da wiki e de guias de fãs. <b>Contém spoilers.</b> O código foi escrito com ajuda de IA. Seu progresso fica salvo neste navegador. <span id=\"storeState\"></span>",
   h1: "Fear &amp; Hunger: planejador de runs", exportBtn: "Exportar JSON", importBtn: "Importar JSON", resetBtn: "Zerar tudo"
 };
 let headerEN = null;
@@ -2923,7 +2923,7 @@ function planningView() {
     h("h3", { class: "refhead" }, "Reference (" + data().label + ")"),
     refStart(), refDiff(), refRoutes(), refCompanions(), refBosses(), refTips(), refMaso(), refMine(),
     secHistory(),
-    footerSources()
+    null
   ];
 }
 
@@ -3075,7 +3075,7 @@ function activeView() {
             btn("Death", () => endRun("death"), null, { id: "outcomeDeath" }),
             btn("Abandoned", () => endRun("abandoned"), null, { id: "outcomeAbandoned" }),
             btn("Cancel", () => { confirmEnd = false; render(); }, "quiet")))),
-    footerSources()
+    null
   ];
   const by = id => sections.find(x => x && x.id === id);
   return [
