@@ -1827,6 +1827,7 @@ const PT = {
  "No active challenges were planned for this run.": "Nenhum desafio foi planejado para esta run.",
  "View plan and reference": "Ver plano e referência",
  "Copy share link": "Copiar link da run",
+ "Report a mistake": "Reportar um erro",
  "Copy this link:": "Copie este link:",
  "This run is too long for a link. Use Export JSON instead.": "Esta run é grande demais para um link. Use Exportar JSON.",
  "Link copied. Whoever opens it gets this run as their plan.": "Link copiado. Quem abrir recebe esta run como plano.",
@@ -2060,6 +2061,7 @@ function applyHeader() {
 /* light or dark plate: follows the system until the person picks one */
 const THEME_KEY = "fh-run-planner-theme";
 function applyTheme() {
+  const bl = document.getElementById("bugLink"); if (bl) bl.textContent = tr("Report a mistake");
   const tb = document.getElementById("themeBtn");
   if (!tb) return;
   let t = null; try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
