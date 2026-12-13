@@ -297,7 +297,7 @@ const FH2 = {
       { id: "m1", text: "Community write-up: Marina worked out best; reset until you roll a useful book and the God of Fear and Hunger Skin Bible.", meta: "One player's account, not an official guide." },
       { id: "m2", text: "Escape tips: raise Agility (Marina's Engrave, items, gear); use the Escape key or menu Run rather than the Escape skill.", meta: "One player reports the skill command failing in this mode." },
       { id: "m3", text: "Resource items the same player valued: Salmonsnake rune, Sylvian's eye, Artificial soul, Arm guard, Bear trap, Book of enlightenment." },
-      { id: "m4", text: "Standing still at the train or PRHVL Bop recovers Mind (jazz bar also has a Perfect Symmetry Circle and firearms)." },
+      { id: "m4", text: "Standing still at the train or PRHVL Bop recovers Mind (jazz bar also has a Perfection Circle and firearms)." },
       { id: "m5", text: "Use the Prehevil Slums non-moonscorched people as safe head material and recovery targets, and one-shot pistol targets for head farming." },
       { id: "m6", text: "Resist looting barrels while the timer is running. Run indoors first." },
       { id: "m7", text: "Rehearse the Deep Woods run to Tunnel 1 on a lower-difficulty daytime save.", meta: "It is the long outdoor leg for Ending A." }
@@ -666,7 +666,7 @@ const OBJECTIVES = {
     { id: "sergal", title: "Beat Rancid and take the Sergal spear", feat: true, combat: "Rancid the Sergal fight", where: "wiki: Rancid the Sergal", detail: "Altar of the One God: destroy at least one arm. Second fight on Day 3 in the Maiden Forest (interact with Iki Turso's corpse). On Masoχ-S/M count only on the first fight: the second one looks unreachable with a Day 3 Night start." },
     { id: "joymask", title: "Get the Joy mask", feat: true, onlyStart: "osaa", onlyWhy: "the White key only comes from O'saa's full text adventure.", where: "wiki: Joy mask / White key", detail: "O'saa only: in the full text adventure, search the desk by the dead archaeologist 11 times in a row without forcing it. White key opens the hidden door between the Mayor's Manor gate and the Orphanage gate." },
     { id: "eyesylvian", title: "Get the Eye of Sylvian", feat: true, where: "wiki: Eye of Sylvian", detail: "Guaranteed loot from a chest behind the Ratkin gang in Foundations of Decay." },
-    { id: "hardheart", title: "Get the Hardened heart from the tied up man", feat: true, where: "wiki: Hardened heart", detail: "Sylvian's Square, Day 3 Night, only if you shooed the crows away from him on each day. Buying it does not count." },
+    { id: "hardheart", ends: ["A", "B"], title: "Get the Hardened heart from the tied up man", feat: true, where: "wiki: Hardened heart", detail: "Sylvian's Square, Day 3 Night, only if you shooed the crows away from him on each day. Buying it does not count." },
     { id: "pinecone", title: "Get the Pinecone Pig", feat: true, where: "wiki: Pinecone Pig", detail: "Draw the Vinushka sigil on the Asymmetric Circle in the Abandoned House basement, then check the left side of the tree on the first floor." },
     { id: "endA", ending: "A", title: "Reach Ending A: The Machine God", basis: "Ending A: The Machine God", src: "bunker", where: "Routes: section title" },
     { id: "endB", ending: "B", title: "Reach Ending B (Day 4)", basis: "B (Day 4)", src: "tower", where: "Planning tip p7", combat: "Eliminate every other contestant, then enter the Hollow Tower" },
@@ -872,6 +872,14 @@ function needsSleep(it) {
   const [, verb, who] = /^(save|sac|kill)_(\w+)$/.exec(it.ref || "") || [];
   return verb ? (verb === "kill" ? who !== "abella" : LATE_JOIN.includes(who)) : ["hardheart", "endB"].includes(it.ref);
 }
+/* Goals that clash in time (wiki: Moonscorch, Abella, Henryk). */
+const NIGHT3 = ["hardheart", "kill_karin", "kill_marina", "kill_osaa"];
+function timeClashes(items) {
+  const open = items.filter(i => !isResolved(i)), ref = i => i.kind === "objective" ? i.ref : "";
+  const saving = open.some(i => /^save_/.test(ref(i))), henryk = open.some(i => ref(i) === "save_henryk");
+  return open.map(it => ({ it, why: saving && NIGHT3.includes(ref(it)) ? "this only happens on Day 3 Night, and the people you save have to be out before then."
+    : henryk && (/^(save|sac)_abella$/.test(ref(it)) || (it.kind === "recruit" && it.ref === "abella")) ? "saving Henryk means entering the Mayor's Manor before meeting Abella, and then she moonscorches." : "" })).filter(x => x.why);
+}
 /* rule vs rule, rule vs chosen start */
 function ruleLevelConflicts(game, refs, startId) {
   const out = [], has = r => refs.includes(r);
@@ -929,6 +937,7 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
       else add({ key: "e:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": only fits Ending " + ends.join(" or ") + ", but this run is heading to Ending " + (possible.join(" or ") || "none") + ".", fix: remove });
     });
   }
+  if (mode && game === "fh2") timeClashes(items).forEach(({ it, why }) => add({ key: "t:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": " + why, fix: { label: "Remove this goal", type: "removeItem" } }));
   items.forEach(it => {
     if (it.status === "done" || it.status === "failed") return;
     refs.forEach(ref => {
@@ -1581,6 +1590,10 @@ const PT = {
  "One player reports the skill command failing in this mode.": "Um jogador relata que o comando da skill falha neste modo.",
  "Resource items the same player valued: Salmonsnake rune, Sylvian's eye, Artificial soul, Arm guard, Bear trap, Book of enlightenment.": "Recursos que o mesmo jogador valorizou: Salmonsnake rune, Sylvian's eye, Artificial soul, Arm guard, Bear trap, Book of enlightenment.",
  "Same source.": "Mesma fonte.",
+ "Standing still at the train or PRHVL Bop recovers Mind (jazz bar also has a Perfection Circle and firearms).": "Ficar parado no trem ou no PRHVL Bop recupera Mind (o jazz bar também tem um Perfection Circle e armas de fogo).",
+ "Day 3 Night: every other contestant moonscorches, your party included.": "Noite do Dia 3: todos os outros contestantes viram moonscorched, inclusive os do seu grupo.",
+ "this only happens on Day 3 Night, and the people you save have to be out before then.": "isso só acontece na noite do Dia 3, e quem você salvar precisa sair antes disso.",
+ "saving Henryk means entering the Mayor's Manor before meeting Abella, and then she moonscorches.": "salvar o Henryk exige entrar na Mayor's Manor antes de encontrar a Abella, e aí ela vira moonscorched.",
  "Standing still at the train or PRHVL Bop recovers Mind (jazz bar also has a Perfect Symmetry Circle and firearms).": "Ficar parado no trem ou no PRHVL Bop recupera Mind (o jazz bar também tem um Perfect Symmetry Circle e armas de fogo).",
  "Use the Prehevil Slums non-moonscorched people as safe head material and recovery targets, and one-shot pistol targets for head farming.": "Use os não moonscorched de Prehevil Slums como fonte segura de cabeças e alvos de recuperação, e alvos de um tiro para farmar cabeças.",
  "Resist looting barrels while the timer is running. Run indoors first.": "Resista a saquear barris com o cronômetro correndo. Entre primeiro.",
@@ -2921,7 +2934,7 @@ function timePanel(a) {
       }))))),
     h("div", { class: "inline" },
       btn("I slept", sleepOnce, "primary small", { id: "sleepBtn", disabled: ph >= PHASES.length - 1 ? "disabled" : null }),
-      meta(ph >= PHASES.length - 1 ? "Day 3 Night: everyone still out there moonscorches." : "Moves the clock to " + tr(PHASES[ph + 1]) + ".")));
+      meta(ph >= PHASES.length - 1 ? "Day 3 Night: every other contestant moonscorches, your party included." : "Moves the clock to " + tr(PHASES[ph + 1]) + ".")));
 }
 function journalSection(a) {
   const log = a.log || [];
