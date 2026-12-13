@@ -340,3 +340,6 @@ footer.src ul{padding-left:18px;margin:6px 0}
 .vitem.failed .rtext{text-decoration:line-through;text-decoration-color:var(--red)}
 @media (max-width:860px){.days{grid-template-columns:1fr}.slide{flex-direction:column;text-align:center}}
 .vnotes{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-width:72ch}
+/* the phone rule above sets display on the rail, which would override [hidden] in the run views */
+nav.toc[hidden]{display:none}
+@media (max-width:860px){.phaserow{flex-direction:row}.phase{flex:1;text-align:center;padding:8px 4px}}
