@@ -2,16 +2,16 @@
 
 **[Abrir / Open](https://arthurr-cesar.github.io/fear-hunger-run-planner/)**
 
-Sorteia personagem, dificuldade e desafios para **Fear & Hunger** e **Fear & Hunger 2: Termina**, sem combinações impossíveis, e acompanha a run (grupo, objetivos, notas). Em português e inglês. **Contém spoilers.**
+Sorteia personagem, dificuldade e desafios para Fear & Hunger e Fear & Hunger 2: Termina, sem combinações impossíveis. Durante a run, guarda seus objetivos, seu grupo e suas notas. Funciona em português e inglês. **Contém spoilers.**
 
-Rolls a character, difficulty and challenges for **Fear & Hunger** and **Fear & Hunger 2: Termina**, avoiding impossible combinations, and tracks the run (party, goals, notes). Portuguese and English. **Contains spoilers.**
+Rolls a character, difficulty and challenges for Fear & Hunger and Fear & Hunger 2: Termina, without impossible combinations. During the run, it keeps your goals, your party and your notes. It works in Portuguese and English. **Contains spoilers.**
 
 ## Créditos / Credits
 
 Ferramenta não oficial feita por fã. / Unofficial fan-made tool.
 
-Fear & Hunger and its art (including the portraits in `fear-hunger-portraits/`) belong to **Miro Haverinen**. Portraits and game facts come from the [community wiki](https://fearandhunger.wiki.gg). They will be removed if the rights holder asks.
+Fear & Hunger and its art belong to Miro Haverinen, and that includes the portraits in `fear-hunger-portraits/`. Portraits and game facts come from the [community wiki](https://fearandhunger.wiki.gg). They will be removed if the rights holder asks.
 
-Ideias, regras e testes meus; código com ajuda de IA. / Ideas, rules and testing are mine; code written with AI help.
+As ideias, as regras e os testes são meus. O código foi escrito com ajuda de IA. / The ideas, rules and testing are mine. The code was written with AI help.
 
-Os desafios são caseiros e nem todos foram testados jogando. Achou algo errado? Abra uma issue. / The challenges are homemade and not all have been play-tested. Found something wrong? Open an issue.
+Fui eu que inventei os desafios, e nem todos foram testados jogando. Achou algo errado? Abra uma issue. / I made up the challenges, and not all of them have been play-tested. Found something wrong? Open an issue.

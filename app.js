@@ -1094,7 +1094,7 @@ function save() {
 }
 function updateStoreMsg() {
   const el = document.getElementById("storeState");
-  if (el) el.textContent = tr(storeOk ? "storage is on." : "storage is blocked in this view, so nothing will persist after you close it.");
+  if (el) el.textContent = tr(storeOk ? "Saving is on." : "This browser blocks saving, so nothing is kept after you close the page.");
 }
 function upd(fn) { S.g[S.game] = fn(S.g[S.game]); relock(); save(); render(); }
 const plan = () => S.plan[S.game];
@@ -1845,8 +1845,8 @@ const PT = {
  "Rules kept": "Regras mantidas",
  "Conflicts": "Conflitos",
  "Started": "Começou",
- "storage is on.": "salvamento ativo.",
- "storage is blocked in this view, so nothing will persist after you close it.": "o navegador bloqueou o salvamento, então nada fica guardado depois de fechar.",
+ "Saving is on.": "O salvamento está ativo.",
+ "This browser blocks saving, so nothing is kept after you close the page.": "Este navegador bloqueia o salvamento, então nada fica guardado depois de fechar a página.",
  "No books + No Book of enlightenment": "Sem livros + Sem Book of enlightenment",
  "No books already covers the Book of enlightenment.": "Sem livros já inclui o Book of enlightenment.",
  "No companions + No Marriage": "Sem companheiros + Sem Marriage",
@@ -2031,8 +2031,8 @@ function tr(s) {
 }
 /* The header is plain HTML, so it keeps its own two versions. */
 const HEADER_PT = {
-  summary: "Um planejador de runs feito por fã para Fear &amp; Hunger e Termina: sorteie ou escolha personagem e dificuldade, defina regras permanentes e desafios em ordem, aperte Começar run e acompanhe tudo, inclusive o grupo e as notas, até a run acabar.",
-  callout: "<b>Ferramenta de fã</b> &mdash; Não é uma página oficial de Fear &amp; Hunger nem do Miro Haverinen. Os retratos são arte dos jogos, &copy; Miro Haverinen, tirados da wiki da comunidade. As informações vêm da wiki e dos guias listados nas fontes. <b>Contém spoilers.</b> Código escrito com ajuda de IA. O progresso é salvo neste navegador quando possível: <span id=\"storeState\"></span>",
+  summary: "Sorteia personagem, dificuldade e desafios para Fear &amp; Hunger e Termina, sem combinações impossíveis. Durante a run, guarda seus objetivos, seu grupo e suas notas.",
+  callout: "<b>Feito por fã.</b> Esta página não é oficial e não foi feita pelo Miro Haverinen. Os retratos são arte dos jogos, &copy; Miro Haverinen, tirados da wiki da comunidade. As informações vêm da wiki e dos guias listados nas Fontes. <b>Contém spoilers.</b> O código foi escrito com ajuda de IA. Seu progresso fica salvo neste navegador. <span id=\"storeState\"></span>",
   h1: "Fear &amp; Hunger: planejador de runs", exportBtn: "Exportar JSON", importBtn: "Importar JSON", resetBtn: "Zerar tudo"
 };
 let headerEN = null;
