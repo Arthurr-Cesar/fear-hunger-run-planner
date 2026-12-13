@@ -2020,7 +2020,7 @@ function ptInit() {
       PT[b.where + ". " + b.note] = (PT[b.where] || b.where) + ". " + (PT[b.note] || b.note);
     });
     DATA[g].companions.forEach(c => names.add(recruitName(c)));
-    FATES[g].forEach(([, l]) => { if (PT[l]) PT[l.toLowerCase()] = PT[l].toLowerCase(); });
+    FATES[g].forEach(([, l]) => { if (PT[l]) PT[l.toLowerCase()] = ptLower(PT[l]); });
   });
   ptNames = names;
 }
@@ -2127,10 +2127,25 @@ const PT_RE = [
     }
     return partial;
   }],
+  [/^(Marina|Abella|Olivia|Karin|Samarie|D'arce|The Girl|Moonless) \(([^()]+)\)$/, (n, fate) => { const k = Object.keys(PT_F).find(x => x.toLowerCase() === fate); return k ? tr(n) + " (" + ptLower(PT_F[k]) + ")" : null; }],
   /* party list in the history: "Name (fate), Name, ..." */
-  [/^((?:[^,()]+(?: \([^()]+\))?, )+[^,()]+(?: \([^()]+\))?)$/, s => s.includes("(") ? s.split(", ").map(tr).join(", ") : null],
+  [/^((?:[^,()]+(?: \([^()]+\))?, )+[^,()]+(?: \([^()]+\))?)$/, s => s.includes("(") ? s.split(/, (?![^()]*\))/).map(tr).join(", ") : null],
   [/^(.+) \((.+)\)$/, (a, b) => { const x = tr(a), y = tr(b); return x === a && y === b ? null : x + " (" + y + ")"; }]
 ];
+/* Portuguese agrees with the person's gender. Saved data stays in English, so this is picked at display time. */
+const FEMALE = new Set(["marina", "abella", "olivia", "karin", "samarie", "darce", "girl", "moonless"]);
+const PT_F = {
+  "Left behind": "Deixada para trás", "Sacrificed": "Sacrificada", "Married": "Casada",
+  "Left on the train": "Deixada no trem", "Left at PRHVL Bop": "Deixada no PRHVL Bop",
+  "Met, still out there": "Encontrada, segue por aí", "{name} was sacrificed.": "{name} foi sacrificada."
+};
+/* no ref means a name the player typed: keep the "(a)" form */
+function trFor(ref, s) {
+  if (LANG !== "pt") return s;
+  if (FEMALE.has(ref) && Object.hasOwn(PT_F, s)) return PT_F[s];
+  return ref ? tr(s).replace("(a)", "") : tr(s);
+}
+const ptLower = s => s.toLowerCase().replace("prhvl bop", "PRHVL Bop");
 function tr(s) {
   if (LANG !== "pt" || typeof s !== "string" || !s) return s;
   if (!ptNames) ptInit();
@@ -2631,7 +2646,13 @@ function setFate(person, state) {
   const a = S.active;
   if (!a) return;
   const cur = person.id ? a.party.find(p => p.id === person.id) : SUMMON_ALLY.includes(person.ref) ? undefined : a.party.find(p => person.ref && p.ref === person.ref);
-  if (state === null) { updActive(x => ({ ...x, party: x.party.filter(p => p !== cur), log: (x.log || []).filter(e => !(cur && e.x === cur.id)) })); return; }
+  if (state === null) {
+    updActive(x => {
+      const log = x.log || [], last = cur ? log.map(e => e.x).lastIndexOf(cur.id) : -1;
+      return { ...x, party: x.party.filter(p => p !== cur), log: log.filter((e, i) => i !== last) };
+    });
+    return;
+  }
   if (state === "with" && (!cur || cur.state !== "with") && a.party.filter(p => p.state === "with").length >= MAX_COMPANIONS) {
     toast("Your party is full. Leave someone behind first.");
     return;
@@ -2692,7 +2713,7 @@ function removeLog(id) { updActive(a => ({ ...a, log: (a.log || []).filter(e => 
 function logLine(e) {
   const fill = (tpl, name) => tr(tpl).replace("{name}", name);
   if (e.k === "note") return e.t;
-  if (e.k === "fate") return fill(FATE_LINE[e.s] || "{name}", e.n);
+  if (e.k === "fate") return trFor(e.r, FATE_LINE[e.s] || "{name}").replace("{name}", e.n);
   if (e.k === "sleep") { const p = tr(PHASES[e.ph] || "?"); return fill(LOG_LINE.sleep, LANG === "pt" ? p.charAt(0).toLowerCase() + p.slice(1) : p); }
   if (e.k === "end") return (Object.hasOwn(END_LINE, e.t) ? tr(END_LINE[e.t]) : "") + (e.n ? " " + e.n : "");
   if (e.k === "start") return fill(LOG_LINE.start, e.n);
@@ -2838,7 +2859,7 @@ function viewerView() {
       v.party.length ? h("div", { class: "vparty" }, v.party.map(m => h("div", { class: "vtile is-" + m.s },
         portrait(v.game, m.r, m.n || "?", null, m.s),
         h("b", null, m.n),
-        h("span", { class: "meta" }, fates[m.s] || "")))) : meta("Nobody joined or was met.")),
+        h("span", { class: "meta" }, trFor(m.r, fates[m.s] || ""))))) : meta("Nobody joined or was met.")),
     h("div", { class: "runcols" },
       h("section", { class: "sec", id: "vchallenges" },
         h("h2", null, "Active challenges"),
@@ -3374,7 +3395,7 @@ function personCard(a, person, entry, cfs, warn) {
       SUMMON_ALLY.includes(person.ref) ? nameField(entry, person.name) : h("h4", null, person.name),
       goals.map(g => h("div", { class: "goalnote " + g.status }, "Goal: " + g.text)),
       h("div", { class: "fates", role: "group", "aria-label": "Where is " + person.name },
-        fates.map(([v, label]) => btn(label, () => setFate(entry, v), "small fate" + (entry.state === v ? " on" : ""), { "aria-pressed": String(entry.state === v) })),
+        fates.map(([v, label]) => btn(trFor(person.ref, label), () => setFate(entry, v), "small fate" + (entry.state === v ? " on" : ""), { "aria-pressed": String(entry.state === v) })),
         btn("Clear", () => setFate(entry, null), "quiet small", { "aria-label": "Clear " + person.name })),
       cfs.filter(c => c.memberId === entry.id).map(warn)));
 }
