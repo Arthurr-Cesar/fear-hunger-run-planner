@@ -983,6 +983,41 @@ function sanitizeParty(arr) {
   if (!Array.isArray(arr)) return [];
   return arr.filter(x => x && typeof x === "object" && typeof x.name === "string").map(x => ({ id: typeof x.id === "string" ? x.id : uid(), name: x.name.replace(/^Ghoul \/ (Skeleton|Black Kalev) \/ Blood golem$/, "Ghoul"), ref: safeRef(x.ref), state: ["with", "left", "train", "bop", "met", "moonscorched", "sacrificed", "married", "dead"].includes(x.state) ? x.state : "with", joined: x.joined !== false })).map(p => (["caligura", "august"].includes(p.ref) && ["train", "bop"].includes(p.state) ? { ...p, state: "met" } : p.ref === "august" && p.state === "moonscorched" ? { ...p, state: "dead" } : p.ref === "pav" && p.state === "bop" ? { ...p, state: "train" } : p));
 }
+/* ---------- run journal: what happened, in order ---------- */
+const PHASES = [1, 2, 3].flatMap(d => ["Morning", "Evening", "Night"].map(p => "Day " + d + " " + p));
+const LOG_KINDS = ["start", "fate", "done", "failed", "broken", "sleep", "note", "end"];
+const FATE_STATES = ["with", "left", "train", "bop", "met", "moonscorched", "sacrificed", "married", "dead"];
+const LOG_MAX = 400;
+const FATE_LINE = { with: "{name} joined the party.", left: "{name} was left behind.", train: "{name} was left on the train.", bop: "{name} was left at PRHVL Bop.", met: "Met {name}.", moonscorched: "{name} turned moonscorched.", sacrificed: "{name} was sacrificed.", married: "{name} was married.", dead: "{name} died." };
+const LOG_LINE = { start: "Run started as {name}.", done: "Done: {name}", failed: "Failed: {name}", broken: "Broke a rule: {name}", sleep: "Slept. Now it is {name}." };
+const END_LINE = { win: "The run ended in a win.", death: "The run ended in death.", abandoned: "The run was abandoned." };
+const clip = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+/* Termina only, and only while the No sleeping rule is not in force */
+const tracksTime = a => a.game === "fh2" && !(a.rules || []).some(r => r.ref === "nosleep" && !r.broken);
+function sanitizeLog(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.filter(e => e && typeof e === "object" && LOG_KINDS.includes(e.k)).slice(-LOG_MAX).map(e => ({
+    id: typeof e.id === "string" ? e.id.slice(0, 20) : uid(),
+    at: clip(e.at, 40),
+    ph: Number.isInteger(e.ph) && e.ph >= 0 && e.ph < PHASES.length ? e.ph : -1,
+    k: e.k, n: clip(e.n, 300), r: safeRef(e.r), s: FATE_STATES.includes(e.s) ? e.s : "", t: clip(e.t, 2000), x: clip(e.x, 20)
+  }));
+}
+/* what a shared run link carries: no notes, no plan, just what happened */
+function sanitizeSnapshot(p) {
+  if (!p || typeof p !== "object" || p.v !== 1 || !["fh1", "fh2"].includes(p.game)) return null;
+  const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === "object") : [];
+  return {
+    v: 1, game: p.game, start: clip(p.start, 120), own: safeRef(p.own), diff: clip(p.diff, 60),
+    started: clip(p.started, 20), ended: clip(p.ended, 20),
+    phase: Number.isInteger(p.phase) && p.phase >= -1 && p.phase < PHASES.length ? p.phase : -1,
+    outcome: ["win", "death", "abandoned"].includes(p.outcome) ? p.outcome : "", ending: clip(p.ending, 200),
+    items: arr(p.items).slice(0, 200).map(i => ({ t: clip(i.t, 500), k: clip(i.k, 20), s: ["done", "failed"].includes(i.s) ? i.s : "open" })),
+    rules: arr(p.rules).slice(0, 100).map(x => ({ t: clip(x.t, 500), b: x.b === true })),
+    party: arr(p.party).slice(0, 60).map(m => ({ n: clip(m.n, 120), r: safeRef(m.r), s: FATE_STATES.includes(m.s) ? m.s : "with" })),
+    log: sanitizeLog(p.log)
+  };
+}
 function sanitizeActive(a) {
   if (!a || typeof a !== "object") return null;
   const gm = a.game === "fh1" ? "fh1" : "fh2";
@@ -1012,7 +1047,9 @@ function sanitizeActive(a) {
     started: typeof a.started === "string" ? a.started : "",
     rules, items,
     party: sanitizeParty(a.party),
-    notes: typeof a.notes === "string" ? a.notes : ""
+    notes: typeof a.notes === "string" ? a.notes : "",
+    phase: Number.isInteger(a.phase) && a.phase >= 0 && a.phase < PHASES.length ? a.phase : 0,
+    log: sanitizeLog(a.log)
   };
 }
 function sanitizeHistory(arr) {
@@ -1041,7 +1078,8 @@ function sanitizeHistory(arr) {
       party: Array.isArray(x.party) ? x.party.map(String) : null,
       outcome: ["win", "death", "abandoned"].includes(x.outcome) ? x.outcome : null,
       ending: typeof x.ending === "string" ? x.ending : "",
-      note: typeof x.note === "string" ? x.note : ""
+      note: typeof x.note === "string" ? x.note : "",
+      snap: x.snap ? sanitizeSnapshot(x.snap) : null
     };
   });
 }
@@ -1826,7 +1864,57 @@ const PT = {
  "Click a face to recruit. Those who never join get marked directly.": "Clique em um rosto para recrutar. Quem nunca entra no grupo é só marcado.",
  "No active challenges were planned for this run.": "Nenhum desafio foi planejado para esta run.",
  "View plan and reference": "Ver plano e referência",
- "Copy share link": "Copiar link da run",
+ "Copy plan link": "Copiar link do plano",
+ "Copy run link": "Copiar link da run",
+ "Morning": "Manhã", "Evening": "Fim de tarde", "Night": "Noite",
+ "Day 1": "Dia 1", "Day 2": "Dia 2", "Day 3": "Dia 3",
+ "Day 1 Morning": "Manhã do Dia 1", "Day 1 Evening": "Fim de tarde do Dia 1", "Day 1 Night": "Noite do Dia 1",
+ "Day 2 Morning": "Manhã do Dia 2", "Day 2 Evening": "Fim de tarde do Dia 2", "Day 2 Night": "Noite do Dia 2",
+ "Day 3 Morning": "Manhã do Dia 3", "Day 3 Evening": "Fim de tarde do Dia 3", "Day 3 Night": "Noite do Dia 3",
+ "{name} joined the party.": "{name} entrou no grupo.",
+ "{name} was left behind.": "{name} ficou para trás.",
+ "{name} was left on the train.": "{name} ficou no trem.",
+ "{name} was left at PRHVL Bop.": "{name} ficou no PRHVL Bop.",
+ "Met {name}.": "Encontrou {name}.",
+ "{name} turned moonscorched.": "{name} virou moonscorched.",
+ "{name} was sacrificed.": "{name} foi sacrificado(a).",
+ "{name} was married.": "{name} se casou.",
+ "{name} died.": "{name} morreu.",
+ "Run started as {name}.": "A run começou com {name}.",
+ "Done: {name}": "Concluído: {name}",
+ "Failed: {name}": "Falhou: {name}",
+ "Broke a rule: {name}": "Quebrou uma regra: {name}",
+ "Slept. Now it is {name}.": "Dormiu. Agora é {name}.",
+ "The run ended in a win.": "A run terminou em vitória.",
+ "The run ended in death.": "A run terminou em morte.",
+ "The run was abandoned.": "A run foi abandonada.",
+ "Time": "Tempo",
+ "Termina lasts three days of Morning, Evening and Night. Mark each sleep here and it goes in the journal. Click a phase to fix the time.": "O Termina dura três dias, cada um com manhã, fim de tarde e noite. Marque aqui cada vez que dormir e isso entra no diário. Clique numa fase para corrigir o horário.",
+ "I slept": "Dormi",
+ "Day 3 Night: everyone still out there moonscorches.": "Noite do Dia 3: todo mundo que ainda está por aí vira moonscorched.",
+ "Journal": "Diário",
+ "Recruits, fates, finished challenges, broken rules and sleep go in by themselves. Add your own comments too. The run link shows this journal as slides.": "Recrutas, destinos, desafios concluídos, regras quebradas e sono entram sozinhos. Você também pode escrever seus comentários. O link da run mostra este diário em slides.",
+ "Write what happened": "Escreva o que aconteceu",
+ "Journal entry": "Registro do diário",
+ "Nothing yet.": "Nada ainda.",
+ "Could not build the link.": "Não deu para montar o link.",
+ "Link copied. It is long, so some apps may cut it.": "Link copiado. Ele é longo, então alguns apps podem cortar.",
+ "Link copied. Whoever opens it sees this run and its journal.": "Link copiado. Quem abrir vê esta run e o diário dela.",
+ "Ended": "Terminou",
+ "Status": "Situação",
+ "In progress": "Em andamento",
+ "Someone shared this run with you. Nothing here changes your own planner.": "Alguém compartilhou esta run com você. Nada aqui muda o seu planejador.",
+ "Close and open my planner": "Fechar e abrir meu planejador",
+ "Show as slides": "Ver em slides",
+ "Show all entries": "Ver todos os registros",
+ "This run has no journal entries.": "Esta run não tem registros no diário.",
+ "Previous": "Anterior",
+ "Next": "Próximo",
+ "Nobody joined or was met.": "Ninguém entrou nem foi encontrado.",
+ "No active challenges.": "Nenhum desafio ativo.",
+ "No persistent rules.": "Nenhuma regra permanente.",
+ "Open": "Aberto",
+ "Kept": "Mantida",
  "Report a mistake": "Reportar um erro",
  "Copy this link:": "Copie este link:",
  "This run is too long for a link. Use Export JSON instead.": "Esta run é grande demais para um link. Use Exportar JSON.",
@@ -1936,6 +2024,13 @@ const ptRolled = s => s.replace(" on ", " em ").replace("no house rules", "sem r
    so a goal typed by the player is never half-translated. */
 const known = (n, out) => ptNames.has(n) ? out : null;
 const PT_RE = [
+  [/^(.+)'s run$/, n => "Run de " + n],
+  [/^(\d+) entries$/, n => n + (n === "1" ? " registro" : " registros")],
+  [/^Entry (\d+) of (\d+)(.*)$/, (i, n, rest) => "Registro " + i + " de " + n + rest],
+  [/^Moves the clock to (.+)\.$/, p => "Avança o relógio para " + p.charAt(0).toLowerCase() + p.slice(1) + "."],
+  [/^Remove entry: (.+)$/, t => "Remover registro: " + t],
+  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\. Rules kept: (\d+)\/(\d+)\.$/, (a, b, c, d, e) => "Desafios ativos: " + a + " concluídos, " + b + " falharam, " + c + " abertos. Regras mantidas: " + d + "/" + e + "."],
+  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\.$/, (a, b, c) => "Desafios ativos: " + a + " concluídos, " + b + " falharam, " + c + " abertos."],
   [/^Load the shared run as your (.+) plan\? It replaces that plan\. Your active run and history stay\.$/, l => "Carregar a run compartilhada como seu plano de " + l + "? Ela substitui esse plano. Sua run ativa e o histórico continuam."],
   /* history cells add a space after the text */
   [/^(.*\S)(\s+)$/, (a, sp) => tr(a) + sp],
@@ -2409,8 +2504,9 @@ function startRun() {
     keep: plan().keep.slice(),
     rules: plan().rules.map(it => ({ ...it, broken: false, brokenAt: "" })),
     items: plan().items.map(it => ({ ...it, status: "open" })),
-    party: [], notes: ""
+    party: [], notes: "", phase: 0, log: []
   };
+  S.active.log = [logEntry(S.active, "start", { n: start.name, r: start.id })];
   confirmEnd = false; viewPlan = false; rolled = "";
   save(); render();
   window.scrollTo(0, 0);
@@ -2425,8 +2521,17 @@ function addSection() {
 }
 
 /* ======================= active run actions ======================= */
+function logEntry(a, k, fields) { return { id: uid(), at: nowStamp(), ph: tracksTime(a) ? (a.phase || 0) : -1, k, n: "", r: null, s: "", t: "", x: "", ...fields }; }
+const addLog = (a, e) => (a.log || []).concat([e]).slice(-LOG_MAX);
 function setStatus(id, status) {
-  updActive(a => ({ ...a, items: a.items.map(it => it.id === id ? { ...it, status: it.status === status ? "open" : status } : it) }));
+  updActive(a => {
+    const it = a.items.find(x => x.id === id);
+    if (!it) return a;
+    const next = it.status === status ? "open" : status;
+    let log = (a.log || []).filter(e => !(e.x === id && (e.k === "done" || e.k === "failed")));
+    if (next !== "open") log = addLog({ log }, logEntry(a, next, { n: it.text, x: id }));
+    return { ...a, items: a.items.map(x => x.id === id ? { ...x, status: next } : x), log };
+  });
 }
 function setRunAction(id, action) {
   updActive(a => ({ ...a, items: a.items.map(it => it.id === id && it.kind === "boss" ? withAction(a.game, it, action, true) : it) }));
@@ -2439,12 +2544,24 @@ function runFix(c, f) {
   else if (f.type === "removeItem") removeRunItem(c.itemId);
   else if (f.type === "break") { const r = (S.active.rules || []).find(x => x.kind === "rule" && x.ref === f.ref && !x.broken); if (r) toggleBroken(r.id); }
 }
+function brokenLog(a, r, on) {
+  const log = (a.log || []).filter(e => !(e.x === r.id && e.k === "broken"));
+  return on ? addLog({ log }, logEntry(a, "broken", { n: r.text, x: r.id })) : log;
+}
 function toggleBroken(id) {
-  updActive(a => ({ ...a, rules: a.rules.map(r => r.id === id ? { ...r, broken: !r.broken, brokenAt: r.broken ? "" : nowStamp(), brokenBy: "" } : r) }));
+  updActive(a => {
+    const r = a.rules.find(x => x.id === id);
+    if (!r) return a;
+    return { ...a, rules: a.rules.map(x => x.id === id ? { ...x, broken: !x.broken, brokenAt: x.broken ? "" : nowStamp(), brokenBy: "" } : x), log: brokenLog(a, r, !r.broken) };
+  });
 }
 /* "Fought it" on a boss in a rule's list: the rule is Broken and remembers which boss. */
 function foughtIt(ruleId, bossName) {
-  updActive(a => ({ ...a, rules: a.rules.map(r => r.id === ruleId && !r.broken ? { ...r, broken: true, brokenAt: nowStamp(), brokenBy: bossName } : r) }));
+  updActive(a => {
+    const r = a.rules.find(x => x.id === ruleId && !x.broken);
+    if (!r) return a;
+    return { ...a, rules: a.rules.map(x => x === r ? { ...x, broken: true, brokenAt: nowStamp(), brokenBy: bossName } : x), log: brokenLog(a, r, true) };
+  });
 }
 /* ---- roster: portraits are the game's own art, saved from the community wiki next to this file ---- */
 const PORTRAIT_FILES = {
@@ -2505,14 +2622,15 @@ function setFate(person, state) {
   const a = S.active;
   if (!a) return;
   const cur = person.id ? a.party.find(p => p.id === person.id) : SUMMON_ALLY.includes(person.ref) ? undefined : a.party.find(p => person.ref && p.ref === person.ref);
-  if (state === null) { updActive(x => ({ ...x, party: x.party.filter(p => p !== cur) })); return; }
+  if (state === null) { updActive(x => ({ ...x, party: x.party.filter(p => p !== cur), log: (x.log || []).filter(e => !(cur && e.x === cur.id)) })); return; }
   if (state === "with" && (!cur || cur.state !== "with") && a.party.filter(p => p.state === "with").length >= MAX_COMPANIONS) {
     toast("Your party is full. Leave someone behind first.");
     return;
   }
   const twins = SUMMON_ALLY.includes(person.ref) ? a.party.filter(p => p.ref === person.ref).length : 0;
   const next = { ...(cur || { id: uid(), name: person.name + (twins ? " " + (twins + 1) : ""), ref: person.ref || null }), state, joined: ["with", "sacrificed", "married"].includes(state) || !!(cur && cur.joined) };
-  updActive(x => ({ ...x, party: cur ? x.party.map(p => (p === cur ? next : p)) : x.party.concat([next]) }));
+  const changed = !cur || cur.state !== state;
+  updActive(x => ({ ...x, party: cur ? x.party.map(p => (p === cur ? next : p)) : x.party.concat([next]), log: changed ? addLog(x, logEntry(x, "fate", { n: next.name, r: next.ref, s: state, x: next.id })) : x.log }));
   if (state === "with") {
     const cs = collectConflicts(a.game, "", a.rules, [], [], [next], false);
     if (cs.length) toast("Heads up: " + cs[0].text);
@@ -2534,6 +2652,8 @@ function endRun(outcome) {
     outcome, ending: outcome === "win" ? (drafts.ending || "").trim() : "",
     note: a.notes
   };
+  const closing = { ...a, log: addLog(a, logEntry(a, "end", { t: outcome, n: entry.ending })) };
+  entry.snap = runSnapshot(closing, { outcome, ending: entry.ending, date: entry.date });
   S.history = S.history.concat([entry]);
   S.game = a.game;
   S.active = null;
@@ -2541,6 +2661,205 @@ function endRun(outcome) {
   save(); render();
   window.scrollTo(0, 0);
   toast("Run saved to history.");
+}
+
+/* ---------- sleep and time (Termina) ---------- */
+function sleepOnce() {
+  updActive(a => {
+    const ph = a.phase || 0;
+    if (ph >= PHASES.length - 1) return a;
+    const b = { ...a, phase: ph + 1 };
+    return { ...b, log: addLog(b, logEntry(b, "sleep", {})) };
+  });
+}
+function setPhase(i) { updActive(a => ({ ...a, phase: i })); }
+function addJournalNote() {
+  const v = (drafts.journal || "").trim();
+  if (!v || !S.active) return;
+  drafts.journal = "";
+  updActive(a => ({ ...a, log: addLog(a, logEntry(a, "note", { t: v.slice(0, 2000) })) }));
+}
+function removeLog(id) { updActive(a => ({ ...a, log: (a.log || []).filter(e => e.id !== id) })); }
+function logLine(e) {
+  const fill = (tpl, name) => tr(tpl).replace("{name}", name);
+  if (e.k === "note") return e.t;
+  if (e.k === "fate") return fill(FATE_LINE[e.s] || "{name}", e.n);
+  if (e.k === "sleep") { const p = tr(PHASES[e.ph] || "?"); return fill(LOG_LINE.sleep, LANG === "pt" ? p.charAt(0).toLowerCase() + p.slice(1) : p); }
+  if (e.k === "end") return (Object.hasOwn(END_LINE, e.t) ? tr(END_LINE[e.t]) : "") + (e.n ? " " + e.n : "");
+  if (e.k === "start") return fill(LOG_LINE.start, e.n);
+  return fill(LOG_LINE[e.k] || "{name}", tr(e.n));
+}
+function logWhen(e) { return [e.ph >= 0 ? tr(PHASES[e.ph]) : "", e.at].filter(Boolean).join(", "); }
+
+/* ---------- sharing a run as a read-only page ---------- */
+const VIEW_MAX = 60000;
+function runSnapshot(a, end) {
+  return {
+    v: 1, game: a.game, start: a.start, own: ownRef(a), diff: a.diff, started: a.started,
+    ended: end ? end.date : "", outcome: end ? end.outcome : "", ending: end ? end.ending : "",
+    phase: tracksTime(a) ? (a.phase || 0) : -1,
+    items: a.items.map(it => ({ t: it.text, k: it.kind, s: it.status })),
+    rules: (a.rules || []).map(x => ({ t: x.text, b: !!x.broken })),
+    party: a.party.map(p => ({ n: p.name, r: p.ref, s: p.state })),
+    log: (a.log || []).map(({ id, x, ...e }) => e)
+  };
+}
+const toB64url = bytes => { let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const fromB64url = str => Uint8Array.from(atob(str.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function packView(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (typeof CompressionStream === "function") {
+    try {
+      const z = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+      return "z" + toB64url(z);
+    } catch (e) { /* fall through to plain */ }
+  }
+  return "j" + toB64url(bytes);
+}
+async function unpackView(code) {
+  if (typeof code !== "string" || code.length > VIEW_MAX || !/^[jz][A-Za-z0-9_-]+$/.test(code)) return null;
+  try {
+    let bytes = fromB64url(code.slice(1));
+    if (code[0] === "z") {
+      if (typeof DecompressionStream !== "function") return null;
+      const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+      const chunks = []; let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > 2000000) { reader.cancel(); return null; } // a tiny link that inflates to megabytes is not a run
+        chunks.push(value);
+      }
+      bytes = new Uint8Array(total);
+      let o = 0; chunks.forEach(c => { bytes.set(c, o); o += c.length; });
+    }
+    return sanitizeSnapshot(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch (e) { return null; }
+}
+function copyText(url, msg) {
+  const done = () => toast(msg);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => window.prompt(tr("Copy this link:"), url));
+  else window.prompt(tr("Copy this link:"), url);
+}
+async function copyViewLink(snap) {
+  let code;
+  try { code = await packView(snap); } catch (e) { toast("Could not build the link."); return; }
+  const url = window.location.origin + window.location.pathname + "#view=" + code;
+  if (url.length > VIEW_MAX) { toast("This run is too long for a link. Use Export JSON instead."); return; }
+  copyText(url, url.length > 8000 ? "Link copied. It is long, so some apps may cut it." : "Link copied. Whoever opens it sees this run and its journal.");
+}
+let viewing = null, slide = 0, viewAll = false;
+async function loadHash() {
+  const loc = window.location;
+  if (!loc || typeof loc.hash !== "string") return;
+  if (loc.hash.startsWith("#view=")) {
+    const snap = await unpackView(loc.hash.slice(6));
+    if (!snap) { window.history.replaceState(null, "", loc.pathname + loc.search); toast("This share link is broken or incomplete."); return; }
+    viewing = snap; slide = 0; viewAll = false;
+    render(); window.scrollTo(0, 0);
+    return;
+  }
+  loadShared();
+}
+function closeViewer() {
+  viewing = null;
+  const loc = window.location;
+  window.history.replaceState(null, "", loc.pathname + loc.search);
+  render(); window.scrollTo(0, 0);
+}
+function goSlide(i) {
+  if (!viewing) return;
+  slide = Math.max(0, Math.min(viewing.log.length - 1, i));
+  render();
+}
+const FATE_TEXT = gm => Object.fromEntries(FATES[gm]);
+function slideCard(v, e, i, n) {
+  const ref = e.k === "fate" ? e.r : e.k === "start" ? v.own : null;
+  const face = e.k === "fate" || e.k === "start" ? portrait(v.game, ref, e.n || "?", "slideface", e.s) : null;
+  return h("figure", { class: "slide k-" + e.k + (e.s ? " is-" + e.s : "") },
+    face,
+    h("figcaption", null,
+      h("div", { class: "jmeta" }, "Entry " + (i + 1) + " of " + n + (logWhen(e) ? ", " + logWhen(e) : "")),
+      h("p", { class: "slidetext" }, logLine(e))));
+}
+function viewerView() {
+  const v = viewing, d = DATA[v.game];
+  const name = v.start.replace(/\s*\(.*\)$/, "") || "?";
+  const done = v.items.filter(i => i.s === "done").length, failed = v.items.filter(i => i.s === "failed").length;
+  const outcomeLabel = { win: "Win / ending", death: "Death", abandoned: "Abandoned" };
+  const n = v.log.length, cur = Math.min(slide, Math.max(0, n - 1));
+  const fates = FATE_TEXT(v.game);
+  return [
+    h("section", { class: "sec hero", id: "viewer" },
+      portrait(v.game, v.own, name, "you"),
+      h("div", { class: "heroinfo" },
+        h("h2", null, name + "'s run"),
+        h("div", { class: "runhead" },
+          h("span", { class: "pill" }, h("b", null, "Game"), d.label),
+          h("span", { class: "pill" }, h("b", null, "Start"), v.start),
+          h("span", { class: "pill" }, h("b", null, "Difficulty"), v.diff),
+          v.started ? h("span", { class: "pill" }, h("b", null, "Started"), v.started) : null,
+          v.ended ? h("span", { class: "pill" }, h("b", null, "Ended"), v.ended) : null,
+          v.outcome ? h("span", { class: "pill" }, h("b", null, "Outcome"), tr(outcomeLabel[v.outcome]) + (v.ending ? ": " + v.ending : "")) : h("span", { class: "pill" }, h("b", null, "Status"), "In progress"),
+          v.phase >= 0 ? h("span", { class: "pill" }, h("b", null, "Time"), tr(PHASES[v.phase])) : null),
+        meta("Active challenges: " + done + " done, " + failed + " failed, " + (v.items.length - done - failed) + " open" + (v.rules.length ? ". Rules kept: " + v.rules.filter(x => !x.b).length + "/" + v.rules.length + "." : ".")),
+        h("p", { class: "meta" }, "Someone shared this run with you. Nothing here changes your own planner."),
+        h("div", { class: "inline" }, btn("Close and open my planner", closeViewer, "primary small", { id: "closeViewer" })))),
+    h("section", { class: "sec", id: "vjournal" },
+      h("div", { class: "spread" }, h("h2", null, "Journal"),
+        n > 1 ? btn(viewAll ? "Show as slides" : "Show all entries", () => { viewAll = !viewAll; render(); }, "quiet small") : null),
+      !n ? meta("This run has no journal entries.") :
+        viewAll ? h("div", { class: "slidelist" }, v.log.map((e, i) => slideCard(v, e, i, n))) :
+          h("div", { class: "slider" },
+            slideCard(v, v.log[cur], cur, n),
+            h("div", { class: "slidenav" },
+              btn("Previous", () => goSlide(cur - 1), "small", { disabled: cur === 0 ? "disabled" : null, id: "prevSlide" }),
+              h("span", { class: "meta" }, (cur + 1) + " / " + n),
+              btn("Next", () => goSlide(cur + 1), "small", { disabled: cur >= n - 1 ? "disabled" : null, id: "nextSlide" })))),
+    h("section", { class: "sec", id: "vparty" },
+      h("h2", null, "Party"),
+      v.party.length ? h("div", { class: "vparty" }, v.party.map(m => h("div", { class: "vtile is-" + m.s },
+        portrait(v.game, m.r, m.n || "?", null, m.s),
+        h("b", null, m.n),
+        h("span", { class: "meta" }, fates[m.s] || "")))) : meta("Nobody joined or was met.")),
+    h("div", { class: "runcols" },
+      h("section", { class: "sec", id: "vchallenges" },
+        h("h2", null, "Active challenges"),
+        v.items.length ? h("ol", { class: "vlist" }, v.items.map(i => h("li", { class: "vitem " + i.s }, h("span", { class: "rtext" }, i.t), " ", h("span", { class: "meta" }, i.s === "done" ? "Done" : i.s === "failed" ? "Failed" : "Open")))) : meta("No active challenges.")),
+      h("section", { class: "sec", id: "vrules" },
+        h("h2", null, "Run rules (persistent)"),
+        v.rules.length ? h("ul", { class: "vlist" }, v.rules.map(x => h("li", { class: "vitem " + (x.b ? "failed" : "done") }, h("span", { class: "rtext" }, x.t), " ", h("span", { class: "meta" }, x.b ? "Broken" : "Kept")))) : meta("No persistent rules.")))
+  ];
+}
+
+/* ---------- run view panels ---------- */
+function timePanel(a) {
+  if (!tracksTime(a)) return null;
+  const ph = a.phase || 0;
+  return h("section", { class: "sec", id: "time" },
+    h("div", { class: "spread" }, h("h2", null, "Time"), h("span", { class: "count", id: "phaseNow" }, tr(PHASES[ph]))),
+    h("p", { class: "t meta" }, "Termina lasts three days of Morning, Evening and Night. Mark each sleep here and it goes in the journal. Click a phase to fix the time."),
+    h("div", { class: "days" }, [1, 2, 3].map(dn => h("div", { class: "day" },
+      h("span", { class: "dayname" }, "Day " + dn),
+      h("div", { class: "phaserow" }, ["Morning", "Evening", "Night"].map((p, k) => {
+        const i = (dn - 1) * 3 + k;
+        return h("button", { type: "button", class: "phase" + (i < ph ? " past" : i === ph ? " now" : ""), "aria-pressed": String(i === ph), "aria-label": PHASES[i], onclick: () => setPhase(i) }, p);
+      }))))),
+    h("div", { class: "inline" },
+      btn("I slept", sleepOnce, "primary small", { id: "sleepBtn", disabled: ph >= PHASES.length - 1 ? "disabled" : null }),
+      meta(ph >= PHASES.length - 1 ? "Day 3 Night: everyone still out there moonscorches." : "Moves the clock to " + tr(PHASES[ph + 1]) + ".")));
+}
+function journalSection(a) {
+  const log = a.log || [];
+  return h("section", { class: "sec", id: "journal" },
+    h("div", { class: "spread" }, h("h2", null, "Journal"), h("span", { class: "count" }, log.length + " entries")),
+    h("p", { class: "t meta" }, "Recruits, fates, finished challenges, broken rules and sleep go in by themselves. Add your own comments too. The run link shows this journal as slides."),
+    h("div", { class: "addline" }, textInput("journal", "Write what happened", addJournalNote, "Journal entry"), btn("Add", addJournalNote, null, { id: "addJournal" })),
+    log.length ? h("ol", { class: "journal" }, log.slice().reverse().map(e => h("li", { class: "jentry k-" + e.k },
+      h("div", { class: "jmeta" }, logWhen(e)),
+      h("div", { class: "jrow" }, h("span", { class: "jtext" }, logLine(e)),
+        e.k !== "start" ? btn("Remove", () => removeLog(e.id), "quiet small", { "aria-label": "Remove entry: " + logLine(e) }) : null)))) : meta("Nothing yet."));
 }
 
 /* ======================= export / import / reset ======================= */
@@ -2575,13 +2894,12 @@ function importJSONText(text) {
 const SHARE_MAX = 16000;
 const slimItem = it => { const o = { kind: it.kind, text: it.text }; if (it.ref) o.ref = it.ref; if (it.action) o.action = it.action; if (it.cond) o.cond = it.cond; return o; };
 function shareLink() {
-  const gm = S.active && !viewPlan ? S.active.game : game();
+  const gm = game();
   const g = S.g[gm];
-  const src = S.active && !viewPlan ? S.active : plan();
+  const src = plan();
   const payload = { v: 1, game: gm, g: { start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }, rules: src.rules.map(slimItem), items: src.items.map(slimItem) };
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
-  let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); });
-  const code = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const code = toB64url(bytes);
   return window.location.origin + window.location.pathname + "#run=" + code;
 }
 function copyShareLink() {
@@ -2818,7 +3136,7 @@ function secStart() {
     meta("Off: the run starts with exactly what is on screen. On: Start Run draws a new set first (4 to 8, or the Ending S route plus 1 to 3 extras, compatible with difficulty, target ending and rules). Your own challenges stay."),
     h("div", { class: "startbar" },
       btn("▶ Start Run", startRun, "primary big", { disabled: locked, id: "startRunBtn" }),
-      btn("Copy share link", copyShareLink, null, { id: "shareBtn" }),
+      btn("Copy plan link", copyShareLink, null, { id: "shareBtn" }),
       meta(locked ? "A run is already in progress." : "Locks this plan into the active-run view: " + d.label + ", " + (d.starts.find(s => s.id === g.start) || d.starts[0]).name + ", " + (d.diffs.find(x => x.id === g.diff) || d.diffs[0]).name + ", " + nr + " persistent rule" + (nr === 1 ? "" : "s") + ", " + ni + " active challenge" + (ni === 1 ? "" : "s") + ".")));
 }
 
@@ -2948,7 +3266,7 @@ function historyTable() {
   return h("div", { class: "tablewrap" }, h("table", { id: "historyTable" },
     h("thead", null, h("tr", null, ["Date", "Game", "Start", "Mode", "Outcome", "Run rules (persistent)", "Active challenges", "Party", "Notes"].map(c => h("th", null, c)))),
     h("tbody", null, S.history.slice().reverse().map(x => h("tr", { "data-hist": x.id },
-      h("td", null, x.date),
+      h("td", null, x.date, x.snap ? h("div", null, btn("Copy run link", () => copyViewLink(x.snap), "quiet small")) : null),
       h("td", null, DATA[x.game].label),
       h("td", null, x.start),
       h("td", null, x.diff),
@@ -3121,7 +3439,7 @@ function activeView() {
         h("div", { class: "d", style: "width:" + (total ? (done / total * 100) : 0) + "%" }),
         h("div", { class: "f", style: "width:" + (total ? (failed / total * 100) : 0) + "%" })),
       meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (curIdx >= 0 ? ". Current: " + (curIdx + 1) + ". " + a.items[curIdx].text : ". All challenges resolved.") : "No active challenges were planned for this run."),
-      h("div", { class: "inline" }, btn("Copy share link", copyShareLink, "small"), btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
+      h("div", { class: "inline" }, btn("Copy run link", () => copyViewLink(runSnapshot(a)), "small", { id: "runLinkBtn" }), btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
     h("section", { class: "sec rulespanel", id: "runrules" },
       h("div", { class: "spread" }, h("h2", null, "Run rules (persistent)"),
         rules.length ? h("span", { class: "rulestally", id: "rulesTally" }, h("span", { class: "kept" }, "Kept " + (rules.length - broken)), h("span", { class: "broken" }, "Broken " + broken)) : null),
@@ -3161,7 +3479,7 @@ function activeView() {
     rosterBoard(a, cfs, warn),
     h("div", { class: "runcols" },
       h("div", null, by("activechallenges"), by("runrules")),
-      h("div", { class: "side" }, by("runnotes"), by("endrun"))),
+      h("div", { class: "side" }, timePanel(a), journalSection(a), by("runnotes"), by("endrun"))),
     sections[sections.length - 1]
   ];
 }
@@ -3171,8 +3489,16 @@ function render() {
   const active = document.activeElement;
   const focusKey = active && active.dataset ? (active.dataset.draft ? ["draft", active.dataset.draft] : active.dataset.note ? ["note", active.dataset.note] : active.id ? ["id", active.id] : null) : null;
   const selStart = active && active.selectionStart, selEnd = active && active.selectionEnd;
-  const showActive = !!S.active && !viewPlan;
   const app = document.getElementById("app");
+  if (viewing) {
+    app.replaceChildren(...viewerView().filter(Boolean));
+    document.querySelector(".layout").classList.add("norail");
+    document.getElementById("toc").hidden = true;
+    document.body.dataset.view = "viewer";
+    updateStoreMsg();
+    return;
+  }
+  const showActive = !!S.active && !viewPlan;
   app.replaceChildren(...(showActive ? activeView() : planningView()).filter(Boolean));
   const layout = document.querySelector(".layout");
   const toc = document.getElementById("toc");
@@ -3196,8 +3522,15 @@ function render() {
 document.getElementById("langBtn").addEventListener("click", toggleLang);
 applyHeader();
 applyTheme();
-loadShared();
-window.addEventListener("hashchange", loadShared);
+loadHash();
+window.addEventListener("hashchange", loadHash);
+document.addEventListener("keydown", e => {
+  if (!viewing || viewAll || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target && e.target.tagName;
+  if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+  if (e.key === "ArrowRight") goSlide(slide + 1);
+  else if (e.key === "ArrowLeft") goSlide(slide - 1);
+});
 if (document.getElementById("themeBtn")) document.getElementById("themeBtn").addEventListener("click", toggleTheme);
 document.getElementById("exportBtn").addEventListener("click", exportJSON);
 document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());

@@ -292,3 +292,50 @@ footer.src ul{padding-left:18px;margin:6px 0}
   .statusbtns{grid-column:2}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.person{animation:none}.facebtn .face,.toast{transition:none}}
+
+/* Termina clock: three days, three phases each */
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 4px}
+.dayname{display:block;font:400 17px "IM Fell English",serif;color:var(--ink);border-bottom:1px solid var(--ink);margin-bottom:6px;padding-bottom:2px}
+.phaserow{display:flex;flex-direction:column;gap:3px}
+.phase{font:inherit;font-size:14.5px;text-align:left;cursor:pointer;background:transparent;color:var(--ink3);border:1px solid var(--rule);border-radius:2px;padding:3px 8px}
+.phase:hover{border-color:var(--ink);color:var(--ink)}
+.phase.past{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--rule2)}
+.phase.now{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+
+/* journal: newest first, each entry dated in the margin */
+.journal{list-style:none;margin:12px 0 0;padding:0;max-height:420px;overflow-y:auto}
+.jentry{padding:7px 0;border-top:1px solid var(--rule)}
+.jmeta{font-size:13.5px;font-style:italic;color:var(--ink3);font-variant-numeric:lining-nums tabular-nums}
+.jrow{display:flex;gap:8px;justify-content:space-between;align-items:baseline}
+.jtext{min-width:0;overflow-wrap:anywhere}
+.jentry.k-note .jtext{font-style:italic}
+.jentry.k-sleep .jtext{color:var(--ink)}
+.jentry.k-failed .jtext,.jentry.k-broken .jtext{color:var(--red)}
+.jentry.k-done .jtext{color:var(--done)}
+
+/* shared run: the journal as plates, one figure per entry */
+.slider{display:flex;flex-direction:column;gap:12px}
+.slide{display:flex;gap:22px;align-items:center;margin:0;padding:18px 20px;min-height:200px;border:1px solid var(--rule2);outline:1px solid var(--rule);outline-offset:-6px}
+.slide .face.slideface{width:150px;height:150px}
+.slide figcaption{min-width:0;flex:1}
+.slidetext{font:400 clamp(20px,2.6vw,28px)/1.25 "IM Fell English",Georgia,serif;margin:6px 0 0;overflow-wrap:anywhere}
+.slide.k-note .slidetext{font-style:italic}
+.slide.k-failed .slidetext,.slide.k-broken .slidetext{color:var(--red)}
+.slide.k-done .slidetext{color:var(--done)}
+.slide.is-dead .face img{filter:grayscale(1) brightness(.55)}
+.slide.is-sacrificed .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.6)}
+.slidenav{display:flex;gap:14px;align-items:center;justify-content:center}
+.slidelist{display:flex;flex-direction:column;gap:10px}
+.slidelist .slide{min-height:0}
+.vparty{display:flex;flex-wrap:wrap;gap:16px 14px}
+.vtile{display:flex;flex-direction:column;align-items:center;gap:3px;width:104px;text-align:center}
+.vtile .face{width:96px;height:96px}
+.vtile.is-dead .face img{filter:grayscale(1) brightness(.55)}
+.vtile.is-sacrificed .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.6)}
+.vtile.is-dead b{text-decoration:line-through;color:var(--ink3)}
+.vlist{margin:6px 0;padding-left:22px}
+.vitem{padding:3px 0}
+.vitem.done .meta{color:var(--done)}
+.vitem.failed .meta{color:var(--red)}
+.vitem.failed .rtext{text-decoration:line-through;text-decoration-color:var(--red)}
+@media (max-width:860px){.days{grid-template-columns:1fr}.slide{flex-direction:column;text-align:center}}
