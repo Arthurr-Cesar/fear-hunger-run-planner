@@ -15,3 +15,9 @@ Fear & Hunger and its art belong to Miro Haverinen, and that includes the portra
 As ideias, as regras e os testes são meus. O código foi escrito com ajuda de IA. / The ideas, rules and testing are mine. The code was written with AI help.
 
 Fui eu que inventei os desafios, e nem todos foram testados jogando. Achou algo errado? Abra uma issue. / I made up the challenges, and not all of them have been play-tested. Found something wrong? Open an issue.
+
+## License / Licença
+
+Code under the MIT license, see [LICENSE](LICENSE). The portraits are (c) Miro Haverinen and are not covered by it.
+
+Código sob licença MIT, veja [LICENSE](LICENSE). Os retratos são (c) Miro Haverinen e não entram na licença.
