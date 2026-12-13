@@ -2468,7 +2468,7 @@ const FACE_POSITION = { moonless: "center 70%", demonkid: "center 39%", girl: "c
 /* Termina: what each contestant turns into (wiki "Moonscorch" table). Pav and August have no form. */
 const MOON_FORMS = { levi: "Weeping_scope", marina: "Cocoon", daan: "Pocketcat_Daan", abella: "Chaugnar", osaa: "Mastermind", olivia: "Mechanical_dance", marcoh: "Giant", karin: "Valkyrie", henryk: "Gentleman", samarie: "Dysmorphia", tanaka: "Judgement", caligura: "Monster" };
 /* where the face sits in each form, as x% y% and a zoom */
-const MOON_FACE = { Weeping_scope: [62, 9, 1.7], Cocoon: [64, 10, 1.9], Pocketcat_Daan: [43, 9, 1.5], Chaugnar: [47, 12, 1.7], Mastermind: [50, 14, 1.7], Mechanical_dance: [46, 8, 1.8], Giant: [58, 22, 1.8], Valkyrie: [42, 44, 3], Gentleman: [30, 17, 1.8], Dysmorphia: [42, 12, 2], Judgement: [33, 14, 1.6], Monster: [44, 12, 1.6] };
+const MOON_FACE = { Weeping_scope: [62, 9, 1.3], Cocoon: [64, 10, 1.3], Pocketcat_Daan: [36, 9, 1.3], Chaugnar: [47, 12, 1.3], Mastermind: [50, 14, 1.3], Mechanical_dance: [46, 8, 1.3], Giant: [58, 22, 1.3], Valkyrie: [42, 44, 3], Gentleman: [30, 17, 1.3], Dysmorphia: [42, 12, 1.15], Judgement: [33, 14, 1.15], Monster: [44, 12, 1.3] };
 function portrait(gm, ref, name, cls, state) {
   if (gm === "fh2" && state === "moonscorched" && MOON_FORMS[ref]) {
     const box = h("span", { class: "face monster " + (cls || "") }, h("span", { class: "initial", "aria-hidden": "true" }, name.charAt(0)));
@@ -2479,7 +2479,7 @@ function portrait(gm, ref, name, cls, state) {
     /* scale the art so its width is z times the frame, then slide the face to the middle */
     img.addEventListener("load", () => {
       const ratio = img.naturalHeight / img.naturalWidth;
-      img.style.cssText = "position:absolute;max-width:none;width:" + (z * 100) + "%;height:auto;left:" + (50 - fx * z) + "%;top:calc(45% - " + (fy / 100 * z * ratio * 100) + "cqw)";
+      img.style.cssText = "position:absolute;max-width:none;width:" + (z * 100) + "%;height:auto;left:" + (50 - fx * z) + "%;top:calc(" + (z > 2 ? 45 : 28) + "% - " + (fy / 100 * z * ratio * 100) + "cqw)";
     });
     box.appendChild(img);
     return box;
