@@ -470,7 +470,7 @@ const BOSS_ACTIONS = { defeat: "Defeat", escape: "Escape", spare: "Do not kill" 
 const ESCAPABLE = { fh1: ["crow"], fh2: ["needles", "gull"] };
 const SUMMONED = { fh1: [], fh2: ["heartless", "tormented"] };
 const canEscape = (game, id) => ESCAPABLE[game].includes(id);
-const bossActions = (game, id) => ["defeat"].concat(canEscape(game, id) ? ["escape"] : [], isOptionalBoss(game, id) ? ["spare"] : []);
+const bossActions = (game, id) => ["defeat"].concat(canEscape(game, id) ? ["escape"] : isOptionalBoss(game, id) ? ["spare"] : []);
 const KNOWN_ACTIONS = ["defeat", "escape", "spare", "avoid"]; /* "avoid" only exists in saves from before v5 (migrated away, kept in history) */
 const BOSS_CLASS = {
   fh1: {
@@ -526,6 +526,7 @@ function normalizeBosses(game, items, refs) {
     let action = ["defeat", "escape", "spare"].includes(it.action) ? it.action : null, userSet = !!it.userSet;
     if (it.action === "avoid") { if (pac && !done) return; action = "escape"; userSet = false; }
     else if (!action) { if (pac && !done && isOptionalBoss(game, it.ref)) return; action = "defeat"; userSet = false; }
+    if (action === "spare" && canEscape(game, it.ref)) action = "escape"; /* bosses you can outrun no longer have "Do not kill" */
     if (!done && !bossActions(game, it.ref).includes(action)) action = isOptionalBoss(game, it.ref) ? "spare" : "defeat";
     out.push(withAction(game, it, action, userSet));
   });
@@ -624,7 +625,7 @@ function banReason(game, kind, ref, ctx) {
 }
 /* Which endings an item fits, or null for "any". */
 const SOUL_BOSSES = ["valteil", "tormented", "granny"];
-const sparesSoul = (game, it) => game === "fh1" && it.kind === "boss" && it.action === "spare" && SOUL_BOSSES.includes(it.ref);
+const sparesSoul = (game, it) => game === "fh1" && it.kind === "boss" && (it.action === "spare" || it.action === "escape") && SOUL_BOSSES.includes(it.ref);
 function itemEndings(game, it) {
   if (sparesSoul(game, it)) return ["A", "B", "E", "S"];
   if (it.kind === "boss") return BOSS_ENDINGS[game][it.ref] || null;
@@ -916,7 +917,7 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
     /* Walk the list narrowing the endings still reachable: an item that leaves none is the contradiction. */
     let possible = mode.ending && mode.ending !== "random" ? [mode.ending] : openEndings(game, ctx.diff);
     const people = new Set();
-    const spared = items.filter(i => i.kind === "boss" && i.action === "spare").map(i => i.ref);
+    const spared = items.filter(i => i.kind === "boss" && (i.action === "spare" || i.action === "escape")).map(i => i.ref);
     items.forEach(it => {
       if (it.status === "done" || it.status === "failed") return;
       const ob = it.kind === "objective" ? findObjective(game, it.ref) : null;
@@ -1795,6 +1796,7 @@ const PT = {
  "▼ Down": "▼ Descer",
  "Make persistent": "Tornar permanente",
  "Move to run rules": "Mover para regras da run",
+ "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill or, for optional bosses, Do not kill (no drops). Bosses you can outrun have Escape in place of Do not kill. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list.": "Objetivos que você cumpre durante a run, como matar um chefe ou chegar a um final. Coloque na ordem que quiser: arraste pela alça ou use Subir/Descer. Metas de chefe adicionadas juntas seguem a ordem de prioridade da seção de referência. Cada uma é Matar ou, nos chefes opcionais, Não matar (sem drops). Nos chefes dos quais dá para fugir, Escapar fica no lugar de Não matar. Com Quase pacifista, chefes opcionais ficam na lista \"Chefes que você não vai enfrentar\" da regra.",
  "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill, Do not kill (no drops) or, only for bosses you can outrun, Escape. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list.": "Objetivos que você cumpre durante a run, como matar um chefe ou chegar a um final. Coloque na ordem que quiser: arraste pela alça ou use Subir/Descer. Metas de chefe adicionadas juntas seguem a ordem de prioridade da seção de referência. Cada uma é Matar, Não matar (sem drops) ou, só para quem dá para fugir, Escapar. Com Quase pacifista, chefes opcionais ficam na lista \"Chefes que você não vai enfrentar\" da regra.",
  "No active challenges yet. Add a goal, a boss goal, or your own challenge in step 2.": "Nenhum desafio ainda. Adicione uma meta, um chefe ou um desafio seu no passo 2.",
  "Add a goal": "Adicionar meta",
@@ -2443,7 +2445,7 @@ function genCandidates(gm, refs) {
     // Under a rule that forbids optional fights, optional bosses are only ever Escape challenges (or left out).
     if (!(pac && opt)) out.push({ kind: "boss", ref: b.id, action: "defeat" });
     if (canEscape(gm, b.id)) out.push({ kind: "boss", ref: b.id, action: "escape" });
-    if (opt && !pac && !SUMMONED[gm].includes(b.id)) out.push({ kind: "boss", ref: b.id, action: "spare" });
+    if (opt && !pac && !canEscape(gm, b.id) && !SUMMONED[gm].includes(b.id)) out.push({ kind: "boss", ref: b.id, action: "spare" });
   });
   objectivesFor(gm).forEach(o => {
     if (pac && o.combat) return; // endings the data says need kills are never generated under Pacifist-ish
@@ -3199,7 +3201,7 @@ function secChallenges() {
   });
   return h("section", { class: "sec", id: "challenges" },
     h("h2", null, h("span", { class: "steplabel" }, "3"), "Active challenges"),
-    h("p", { class: "t" }, "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill, Do not kill (no drops) or, only for bosses you can outrun, Escape. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list."),
+    h("p", { class: "t" }, "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill or, for optional bosses, Do not kill (no drops). Bosses you can outrun have Escape in place of Do not kill. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list."),
     soulBoard(items, false, () => updPlan(p => ({ ...p, items: drawSoulChallenges(p.items, activeRuleRefs(p.rules)) }))),
     items.length ? rows : meta("No active challenges yet. Add a goal, a boss goal, or your own challenge in step 2."),
     h("label", { class: "field" }, h("span", null, "Add a goal"), h("div", { class: "addline" }, ginput, btn("Add", addGoal))),
