@@ -3,7 +3,7 @@ const FH1 = {
   starts: [
     { id: "cahara", name: "Cahara", role: "Mercenary", soul: "Endless soul (Endless skill tree)", gear: "Scimitar, Leather vest. 3 Torch + 2 Lucky coin if main character. Stats 30 Atk / 16 Def / 16 MAtk / 16 MDef / 10 Agi / 32 Luck.", limits: "Any weapon except Dagger and Skeletal arm; no armor limits. Can be a Marriage and a Marriage (Fusion). Cannot be sacrificed at ritual circles.", skipGain: "Skipping the intro gives Lockpicking and Escape plan.", picks: "Avoid-everything line: Become a burglar (Lockpicking), Abandon your comrades (Escape plan), Rush straight to the mission (Dash). Cahara needs only one choice for Dash. Beginner-friendly per the GameFAQs guide." },
     { id: "darce", name: "D'arce", role: "Holy knight", soul: "Domination soul (Domination skill tree)", gear: "Intro choice sets the kit. Skipping gives Long sword, Eagle crest shield, Plate mail. Stats 30 / 16 / 16 / 16 / 10 / 32.", limits: "Any weapon except Dagger and Skeletal arm; no armor limits. Can be a Marriage but refuses Fusion. Cannot be sacrificed.", skipGain: "Skipping the intro gives Long sword, Eagle crest shield, Plate mail, plus Fast attack and Defence stance.", picks: "Do not skip. Wiki best-start line: dodge the sword (Fast stance), Break ties with family (enables Dash), Spearhead the assault (Iron spear, Iron cuirass, Arm guards) or Take the rear (Long sword, Eagle crest shield, Plate mail, Leg guards), then Rush straight after him (teaches Dash). Fighter pick." },
-    { id: "enki", name: "Enki", role: "High priest", soul: "Enlightened soul (Enlightenment skill tree)", gear: "Short sword, High priest's robe. 3 Torch + 2 Lucky coin if main character. Stats 30 / 16 / 16 / 16 / 10 / 32.", limits: "ONLY one-handed swords and maces. Cannot wear Plate helmet, Gaunt bascinet, Plate mail, Iron cuirass, Gaunt plate armor, Arm guards or Leg guards. Can be a Marriage, refuses Fusion.", skipGain: "Skipping the intro gives Necromancy and Needle worm.", picks: "Magic-leaning start with a restricted loadout. Good for a variety run if you want to lean on spells and companions." },
+    { id: "enki", name: "Enki", role: "High priest", soul: "Enlightened soul (Enlightenment skill tree)", gear: "Short sword, High priest's robe, Counter-magic skill. 3 Torch + 2 Lucky coin if main character. Stats 30 / 16 / 16 / 16 / 10 / 32.", limits: "ONLY one-handed swords and maces. Cannot wear Plate helmet, Gaunt bascinet, Plate mail, Iron cuirass, Gaunt plate armor, Arm guards or Leg guards. Can be a Marriage, refuses Fusion.", skipGain: "Skipping the intro gives Necromancy and Needle worm.", picks: "Magic-leaning start with a restricted loadout. Good for a variety run if you want to lean on spells and companions." },
     { id: "ragnvaldr", name: "Ragnvaldr", role: "Outlander", soul: "Tormented soul (Torment skill tree)", gear: "Attack 40 instead of 30 (the only start with it). 3 Torch + 2 Lucky coin if main character. Intro picks set weapons.", limits: "Any weapon except Dagger and Skeletal arm; no armor limits. Can be a Marriage but refuses Fusion. Cannot be sacrificed.", skipGain: "Skipping the intro gives 5 Iron arrows, 1 Bear trap, plus Devour and War cry.", picks: "Wiki calls it the most limited intro, recommended for players with some experience. Best-start line: Choose bow and arrows, Devour your fallen comrades, Don't touch anything and flee (enables Dash; avoids the Vinland coin flip), Rush straight after him (teaches Dash)." }
   ],
   diffs: [
@@ -53,8 +53,8 @@ const FH1 = {
     { id: "cahara", text: "Cahara (if not chosen)", meta: "Level 3 Prisons. He leaves with some supplies when you change area; find him again at the Mines to Catacombs passage to make him stay." },
     { id: "darce", text: "D'arce (if not chosen)", meta: "Cavedweller village, being attacked. Killing the Cavedweller recruits her but the village turns hostile. Wiki suggests getting the Cube of the Depths or Stone crown first. Needs Fear & Hunger or Terror & Starvation." },
     { id: "enki", text: "Enki (if not chosen)", meta: "Library: ask only his name. Get the Eclipse Talisman, talk to him again in the Catacombs library, refuse to give the talisman, then accept his services." },
-    { id: "ragnvaldr", text: "Ragnvaldr (if not chosen)", meta: "Backyard, exhaust dialogue; find him again on the fourth Thicket level and exhaust dialogue again. Dies before Ma'habre in Terror & Starvation if not recruited." },
-    { id: "nashrah", text: "Nas'hrah", meta: "Needs the Eclipse Talisman equipped and the Cube of the Depths in your inventory. Talk each turn and answer his questions correctly." },
+    { id: "ragnvaldr", text: "Ragnvaldr (if not chosen)", meta: "Courtyard, exhaust dialogue; find him again on the fourth Thicket level and exhaust dialogue again. Dies before Ma'habre in Terror & Starvation if not recruited." },
+    { id: "nashrah", text: "Nas'hrah", meta: "Level 2 Blood Pit, search the piles of bodies. Needs the Eclipse Talisman equipped and the Cube of the Depths in your inventory. Talk each turn and answer his questions correctly. Not in Hard Mode." },
     { id: "moonless", text: "Moonless", meta: "Cavern below the blood pit. Use Talk in battle and offer two Rotten Meats, one after another." },
     { id: "demonkid", text: "Demon Kid", meta: "Use the Demon Seed on a corpse. Grows large enough to help in fights after a while." },
     { id: "undead", text: "Ghoul", meta: "Necromancy on a dead ghoul." },
@@ -65,7 +65,7 @@ const FH1 = {
       { id: "torch", text: "Light a torch (T) before entering the Basement or main dungeon", meta: "Do not idle on the start screen: dogs attack if you wait too long." },
       { id: "bed1", text: "First save: bed in Level 1 Inner Hall near Buckman", meta: "Saving needs a won coin flip (hold Shift to add an extra coin). A loss spawns an enemy; leave the room and re-enter to retry." },
       { id: "priests", text: "Kill the two dark priests at the Inner Hall entrance", meta: "Cut the arm holding the lantern and they only have the coin flip. One drops a Soul stone, the other a Purifying talisman." },
-      { id: "blood", text: "Alll-mer affinity, then Blood Portal", meta: "Pray at the Level 1 ritual circle and at the Backyard Alll-mer statue, and sacrifice the crucified man in the Courtyard. Learn Blood Portal at the Hexen Table behind the Eastern-symbol door (dispel it with Purifying talisman or counter magic). Then open portals at ritual circles for fast travel." },
+      { id: "blood", text: "Alll-mer affinity, then Blood Portal", meta: "Pray at the Level 1 ritual circle and at the Backyard Alll-mer statue, and sacrifice the crucified man in the Inner Hall, next to the dark priests. Learn Blood Portal at the Hexen Table behind the Eastern-symbol door (dispel it with Purifying talisman or counter magic). Then open portals at ritual circles for fast travel." },
       { id: "soul", text: "Use Soul stones on normal corpses for Lesser Souls", meta: "Lesser Souls pay for Hexen Table skills." }
     ] },
     { title: "First path split: Thicket or Mines", items: [
@@ -80,7 +80,7 @@ const FH1 = {
       { id: "beacon", text: "Cube in the Center Square Beacon, then pray to Gro-goroth at the Past statue", meta: "The Present statue then tells you to collect souls." },
       { id: "enlsoul", text: "Enlightened soul", meta: "Valteil in the Grand Library, or Enki's corpse with a Soul stone." },
       { id: "tormsoul", text: "Tormented soul", meta: "The Tormented One in the Temple of Torment, or Ragnvaldr's corpse with a Soul stone." },
-      { id: "endsoul", text: "Endless soul", meta: "Dream sequence in the Tower of Endless (the bed there is the only fully safe save), or Cahara's corpse with a Soul stone." },
+      { id: "endsoul", text: "Endless soul", meta: "Sleep in the Tower of Endless bed for the dream sequence, or use a Soul stone on Cahara's corpse." },
       { id: "francois", text: "Kill Francois and sit on the Throne of Ascension", meta: "Needed for Endings C, C-II and D. It drops you into the Void." }
     ] },
     { title: "Pick an ending target", items: [
@@ -93,22 +93,22 @@ const FH1 = {
     ] }
   ],
   bosses: [
-    { id: "crow", name: "Crow Mauler (avoid)", where: "Starts spawning after certain areas (Thicket stairs, Cavern door)", note: "Do not fight early. The double-headed version is worse, and falling through floor holes in the Gauntlet spawns it." },
+    { id: "crow", name: "Crow Mauler (avoid)", where: "Starts spawning once you enter the Mines, the Thicket or the stairs from the Prisons to the Catacombs", note: "Do not fight early. The double-headed version is worse, and falling through floor holes in the Gauntlet spawns it." },
     { id: "salmon", name: "Salmonsnake (optional)", where: "Level 5 Mines", note: "Drops the Stone crown and 6 Salmonsnake meat. Leg guards or the Salmonsnake soul help against limb loss." },
-    { id: "valteil", name: "Valteil", where: "Grand Library, Past Ma'habre", note: "Kill the right brain first (Hurting and Black Orb), the third eye next (Whispers of Gro-goroth kills in 5 turns), left brain last. Talk and answer the trivia right for 500 damage to every part. Gives the Enlightened soul." },
-    { id: "tormented", name: "The Tormented One", where: "Temple of Torment", note: "Needs a husk sacrificed on the chains. Two phases: take his arms first, then attack the 1st circle after damaging the 2nd and 3rd. Gives the Tormented soul." },
+    { id: "valteil", name: "Valteil", where: "Grand Library, Past Ma'habre", note: "Kill the right brain first (Hurting and Black Orb), the third eye next (Whispers of Gro-goroth kills in 5 turns), left brain last. Talk and answer the trivia right for 400 to 600 damage to every part. Gives the Enlightened soul." },
+    { id: "tormented", name: "The Tormented One", where: "Temple of Torment", note: "Needs a husk or party member sacrificed. Phase 1: cut the right arm and keep the left, because losing both makes it cast Chains of torment. Phase 2: jam both outer wheels in the same turn, then hit the 1st circle. Gives the Tormented soul." },
     { id: "granny", name: "Skin Granny (dream)", where: "Tower of Endless dream", note: "Does not attack on turn 1, transforms on turn 2, coin flip on turn 3. Arms first." },
     { id: "angel", name: "White Angel (optional)", where: "Past Ma'habre, on the way to the Center", note: "A Soul stone on it gives a soul that grants an extra turn to whoever equips it." },
-    { id: "francois", name: "Francois", where: "Golden Temple throne room", note: "Two phases. Cut both arms, ignore the head, work the body. One Talk option makes him skip two turns." },
+    { id: "francois", name: "Francois", where: "Golden Temple throne room", note: "Two phases. Cut both arms, ignore the head, work the body. The right Talk lines make him skip three turns." },
     { id: "sylvian", name: "Traces of Sylvian", where: "The Void (Terror & Starvation and Hard Mode only)", note: "Fought on the way to the Yellow King or the new god." },
-    { id: "yellow", name: "Yellow King", where: "The Void", note: "Kill the snake first so he cannot heal. Black Orb is devastating, so keep everyone topped up." },
+    { id: "yellow", name: "Yellow King", where: "The Void", note: "The snake heals him a little, but the wiki advises against spending turns on it. Guard on Salvation, a coin flip every fifth turn from turn 3. Black Orb hits hard, so keep everyone topped up." },
     { id: "godfh", name: "God of Fear and Hunger", where: "Bottom of the Gauntlet, with the Girl", note: "Five stages. Spend the first four turns setting up; damage before the final stage does not matter." },
     { id: "gro", name: "Traces of Gro-goroth", where: "Bottom of the Gauntlet, without the Girl", note: "The GameFAQs guide calls it the hardest boss. Bring body and mind items; Whispers of Gro-goroth is removable with a Purifying talisman. Vulnerable to poison." }
   ],
   tips: [
     { id: "t1", text: "Treat it like a roguelike: you will die and lose progress, so go in expecting to learn.", meta: "GameFAQs, ABSOLUTE BASICS" },
     { id: "t2", text: "Start on Fear & Hunger difficulty before Terror & Starvation or Hard Mode." },
-    { id: "t3", text: "Avoid fights early. There is no EXP; only two fights are required in the whole game, both late bosses.", meta: "GameFAQs. Wait for enemy backs to turn, or use Dash." },
+    { id: "t3", text: "Avoid fights early. There is no EXP, and most fights can be skipped.", meta: "GameFAQs. Wait for enemy backs to turn, or use Dash." },
     { id: "t4", text: "Search every barrel, chest and bed. Loot is randomized, and re-rolls after you die.", meta: "Hold off on coin-flip searches until you have spare Lucky coins." },
     { id: "t5", text: "Guard on the turn a coin-flip attack lands. Guards use theirs on turn 2, then every two turns, with no warning.", meta: "Guard also stops limb loss and cuts damage. Attack the cleaver arm first." },
     { id: "t6", text: "Kite: destroy a leg, Run, then take the headshot when the fight restarts.", meta: "Body parts do not regenerate for most enemies." },
@@ -650,7 +650,7 @@ const OBJECTIVES = {
     { id: "sergal", title: "Get the Sergal spear", feat: true, where: "wiki: Sergal spear", detail: "In the chasm in the Ancient city. Open it by offering four limbs to the altar slab (arms from Ghoul, Skeleton or Demon Kid). Works in Hard Mode: your own arms, a Ghoul's or Skeleton's, or a Guard's." },
     { id: "miasma", title: "Get the Miasma", feat: true, where: "wiki: Items List", detail: "Behind the far left door in the basement: break it down or use the Crow emblem key dropped by the Crow Mauler." },
     { id: "stonecrown", boss: "salmon", title: "Get the Stone crown (beat the Salmonsnake)", feat: true, combat: "Defeating the Salmonsnake", where: "wiki: Salmonsnake", detail: "Level 5 Mines, behind a door in a room with water. Defeat the Salmonsnake." },
-    { id: "bluesin", title: "Get the Blue sin", feat: true, where: "wiki: Items List", detail: "Draw it from the stone in the cave, then use Passages of Ma'habre right away to prevent a game over." },
+    { id: "bluesin", title: "Get the Blue sin", feat: true, where: "wiki: Items List", detail: "Take it in the Level 6 Mines, then use Passages of Ma'habre right away to prevent a game over." },
     { id: "endsoul", boss: "granny", title: "Get the Endless soul", basis: "Endless soul", src: "endsoul", where: "Routes: Ma'habre and souls" },
     { id: "legtimer", title: "Save Le'garde (reach his cell inside 30 minutes)", verb: "save", person: "legarde", basis: "Reach Le'garde's cell inside 30 minutes", src: "legtimer", where: "Routes: First path split" },
     { id: "endA", ending: "A", title: "Reach Ending A: The God of Fear and Hunger", basis: "Ending A: The God of Fear and Hunger", src: "endA", where: "Routes: Pick an ending target", party: "Keep the Girl alive in the party" },
@@ -1168,6 +1168,7 @@ const PT = {
  "Do not skip. Wiki best-start line: dodge the sword (Fast stance), Break ties with family (enables Dash), Spearhead the assault (Iron spear, Iron cuirass, Arm guards) or Take the rear (Long sword, Eagle crest shield, Plate mail, Leg guards), then Rush straight after him (teaches Dash). Fighter pick.": "Não pule. Melhor linha segundo a wiki: desvie da espada (Fast stance), Break ties with family (libera Dash), Spearhead the assault (Iron spear, Iron cuirass, Arm guards) ou Take the rear (Long sword, Eagle crest shield, Plate mail, Leg guards), depois Rush straight after him (ensina Dash). Escolha de lutadora.",
  "High priest": "Alto sacerdote",
  "Enlightened soul (Enlightenment skill tree)": "Enlightened soul (árvore de skills Enlightenment)",
+ "Short sword, High priest's robe, Counter-magic skill. 3 Torch + 2 Lucky coin if main character. Stats 30 / 16 / 16 / 16 / 10 / 32.": "Short sword, High priest's robe, skill Counter-magic. 3 Torch + 2 Lucky coin se for o personagem principal. Atributos: 30 / 16 / 16 / 16 / 10 / 32.",
  "Short sword, High priest's robe. 3 Torch + 2 Lucky coin if main character. Stats 30 / 16 / 16 / 16 / 10 / 32.": "Short sword, High priest's robe. 3 Torch + 2 Lucky coin se for o personagem principal. Atributos: 30 / 16 / 16 / 16 / 10 / 32.",
  "ONLY one-handed swords and maces. Cannot wear Plate helmet, Gaunt bascinet, Plate mail, Iron cuirass, Gaunt plate armor, Arm guards or Leg guards. Can be a Marriage, refuses Fusion.": "SÓ espadas e maças de uma mão. Não usa Plate helmet, Gaunt bascinet, Plate mail, Iron cuirass, Gaunt plate armor, Arm guards nem Leg guards. Pode virar Marriage, recusa Fusion.",
  "Skipping the intro gives Necromancy and Needle worm.": "Pular a intro dá Necromancy e Needle worm.",
@@ -1230,7 +1231,9 @@ const PT = {
  "Enki (if not chosen)": "Enki (se não escolhido)",
  "Library: ask only his name. Get the Eclipse Talisman, talk to him again in the Catacombs library, refuse to give the talisman, then accept his services.": "Library: pergunte só o nome dele. Pegue o Eclipse Talisman, fale de novo com ele na biblioteca das Catacombs, recuse entregar o talismã e depois aceite os serviços dele.",
  "Ragnvaldr (if not chosen)": "Ragnvaldr (se não escolhido)",
+ "Courtyard, exhaust dialogue; find him again on the fourth Thicket level and exhaust dialogue again. Dies before Ma'habre in Terror & Starvation if not recruited.": "Courtyard: esgote o diálogo; encontre-o de novo no quarto nível da Thicket e esgote o diálogo outra vez. Em Terror & Starvation, morre antes de Ma'habre se não for recrutado.",
  "Backyard, exhaust dialogue; find him again on the fourth Thicket level and exhaust dialogue again. Dies before Ma'habre in Terror & Starvation if not recruited.": "Backyard, esgote o diálogo; encontre-o de novo no quarto nível da Thicket e esgote o diálogo outra vez. Em Terror & Starvation, morre antes de Ma'habre se não for recrutado.",
+ "Level 2 Blood Pit, search the piles of bodies. Needs the Eclipse Talisman equipped and the Cube of the Depths in your inventory. Talk each turn and answer his questions correctly. Not in Hard Mode.": "Level 2 Blood Pit: vasculhe as pilhas de corpos. Precisa do Eclipse Talisman equipado e do Cube of the Depths no inventário. Use Talk a cada turno e responda certo. Não dá no Hard Mode.",
  "Needs the Eclipse Talisman equipped and the Cube of the Depths in your inventory. Talk each turn and answer his questions correctly.": "Precisa do Eclipse Talisman equipado e do Cube of the Depths no inventário. Use Talk a cada turno e responda certo.",
  "Cavern below the blood pit. Use Talk in battle and offer two Rotten Meats, one after another.": "Caverna abaixo do poço de sangue. Use Talk na batalha e ofereça duas Rotten Meats, uma depois da outra.",
  "Use the Demon Seed on a corpse. Grows large enough to help in fights after a while.": "Use o Demon Seed em um cadáver. Depois de um tempo cresce o bastante para ajudar nas lutas.",
@@ -1243,6 +1246,7 @@ const PT = {
  "Kill the two dark priests at the Inner Hall entrance": "Mate os dois dark priests na entrada do Inner Hall",
  "Cut the arm holding the lantern and they only have the coin flip. One drops a Soul stone, the other a Purifying talisman.": "Corte o braço que segura a lanterna e eles ficam só com o ataque de cara ou coroa. Um dropa Soul stone, o outro Purifying talisman.",
  "Alll-mer affinity, then Blood Portal": "Afinidade com Alll-mer e depois Blood Portal",
+ "Pray at the Level 1 ritual circle and at the Backyard Alll-mer statue, and sacrifice the crucified man in the Inner Hall, next to the dark priests. Learn Blood Portal at the Hexen Table behind the Eastern-symbol door (dispel it with Purifying talisman or counter magic). Then open portals at ritual circles for fast travel.": "Reze no círculo de ritual do nível 1 e na estátua de Alll-mer no Backyard, e sacrifique o homem crucificado no Inner Hall, ao lado dos dark priests. Aprenda Blood Portal no Hexen Table atrás da porta com o símbolo oriental (dissipe com Purifying talisman ou counter magic). Depois abra portais nos círculos de ritual para viajar rápido.",
  "Pray at the Level 1 ritual circle and at the Backyard Alll-mer statue, and sacrifice the crucified man in the Courtyard. Learn Blood Portal at the Hexen Table behind the Eastern-symbol door (dispel it with Purifying talisman or counter magic). Then open portals at ritual circles for fast travel.": "Reze no círculo de ritual do nível 1 e na estátua de Alll-mer no Backyard, e sacrifique o homem crucificado no Courtyard. Aprenda Blood Portal no Hexen Table atrás da porta com o símbolo oriental (dissipe com Purifying talisman ou counter magic). Depois abra portais nos círculos de ritual para viajar rápido.",
  "Use Soul stones on normal corpses for Lesser Souls": "Use Soul stones em cadáveres comuns para obter Lesser Souls",
  "Lesser Souls pay for Hexen Table skills.": "Lesser Souls pagam as skills do Hexen Table.",
@@ -1262,6 +1266,7 @@ const PT = {
  "The Present statue then tells you to collect souls.": "A estátua do Presente então manda você coletar almas.",
  "Valteil in the Grand Library, or Enki's corpse with a Soul stone.": "Valteil na Grand Library, ou o cadáver do Enki com uma Soul stone.",
  "The Tormented One in the Temple of Torment, or Ragnvaldr's corpse with a Soul stone.": "O Tormented One no Temple of Torment, ou o cadáver do Ragnvaldr com uma Soul stone.",
+ "Sleep in the Tower of Endless bed for the dream sequence, or use a Soul stone on Cahara's corpse.": "Durma na cama da Tower of Endless para entrar na sequência de sonho, ou use uma Soul stone no cadáver do Cahara.",
  "Dream sequence in the Tower of Endless (the bed there is the only fully safe save), or Cahara's corpse with a Soul stone.": "Sequência de sonho na Tower of Endless (a cama de lá é o único save totalmente seguro), ou o cadáver do Cahara com uma Soul stone.",
  "Kill Francois and sit on the Throne of Ascension": "Mate Francois e sente no Throne of Ascension",
  "Needed for Endings C, C-II and D. It drops you into the Void.": "Necessário para os Finais C, C-II e D. Te joga no Void.",
@@ -1279,12 +1284,15 @@ const PT = {
  "Ending S (Hard Mode, one per starter)": "Final S (Hard Mode, um por personagem)",
  "Cahara: all three Isayah map treasures in Ma'habre. D'arce: find Le'garde dead and resurrect him with Rebirth of the beloved. Enki: befriend Nosramus and get the Soul anchor, then follow the Ending D path. Ragnvaldr: collect every specific soul and solve the tomb statue puzzle.": "Cahara: os três tesouros dos mapas do Isayah em Ma'habre. D'arce: ache o Le'garde morto e ressuscite com Rebirth of the beloved. Enki: faça amizade com Nosramus, pegue o Soul anchor e siga o caminho do Final D. Ragnvaldr: colete cada alma específica e resolva o puzzle das estátuas da tumba.",
  "Crow Mauler (avoid)": "Crow Mauler (evitar)",
+ "Starts spawning once you enter the Mines, the Thicket or the stairs from the Prisons to the Catacombs": "Começa a aparecer depois que você entra nas Mines, na Thicket ou na escada das Prisons para as Catacombs",
  "Starts spawning after certain areas (Thicket stairs, Cavern door)": "Começa a aparecer depois de certas áreas (escadas da Thicket, porta da Cavern)",
  "Do not fight early. The double-headed version is worse, and falling through floor holes in the Gauntlet spawns it.": "Não lute cedo. A versão de duas cabeças é pior, e cair em buracos no Gauntlet faz ele aparecer.",
  "Salmonsnake (optional)": "Salmonsnake (opcional)",
  "Drops the Stone crown and 6 Salmonsnake meat. Leg guards or the Salmonsnake soul help against limb loss.": "Dropa a Stone crown e 6 Salmonsnake meat. Leg guards ou a alma da Salmonsnake ajudam contra perda de membros.",
  "Grand Library, Past Ma'habre": "Grand Library, Ma'habre do Passado",
+ "Kill the right brain first (Hurting and Black Orb), the third eye next (Whispers of Gro-goroth kills in 5 turns), left brain last. Talk and answer the trivia right for 400 to 600 damage to every part. Gives the Enlightened soul.": "Mate primeiro o cérebro direito (Hurting e Black Orb), depois o terceiro olho (Whispers of Gro-goroth mata em 5 turnos) e por último o cérebro esquerdo. Use Talk e acerte o quiz para causar de 400 a 600 de dano em cada parte. Dá a Enlightened soul.",
  "Kill the right brain first (Hurting and Black Orb), the third eye next (Whispers of Gro-goroth kills in 5 turns), left brain last. Talk and answer the trivia right for 500 damage to every part. Gives the Enlightened soul.": "Mate primeiro o cérebro direito (Hurting e Black Orb), depois o terceiro olho (Whispers of Gro-goroth mata em 5 turnos) e por último o cérebro esquerdo. Use Talk e acerte o quiz para causar 500 de dano em cada parte. Dá a Enlightened soul.",
+ "Needs a husk or party member sacrificed. Phase 1: cut the right arm and keep the left, because losing both makes it cast Chains of torment. Phase 2: jam both outer wheels in the same turn, then hit the 1st circle. Gives the Tormented soul.": "Precisa sacrificar um husk ou um companheiro. Fase 1: corte o braço direito e deixe o esquerdo, porque sem os dois ele usa Chains of torment. Fase 2: trave as duas rodas externas no mesmo turno e então ataque o 1º círculo. Dá a Tormented soul.",
  "Needs a husk sacrificed on the chains. Two phases: take his arms first, then attack the 1st circle after damaging the 2nd and 3rd. Gives the Tormented soul.": "Precisa de um husk sacrificado nas correntes. Duas fases: tire os braços primeiro, depois ataque o 1º círculo após danificar o 2º e o 3º. Dá a Tormented soul.",
  "Skin Granny (dream)": "Skin Granny (sonho)",
  "Tower of Endless dream": "Sonho da Tower of Endless",
@@ -1293,9 +1301,11 @@ const PT = {
  "Past Ma'habre, on the way to the Center": "Ma'habre do Passado, a caminho do Center",
  "A Soul stone on it gives a soul that grants an extra turn to whoever equips it.": "Uma Soul stone nele dá uma alma que concede um turno extra a quem equipar.",
  "Golden Temple throne room": "Sala do trono do Golden Temple",
+ "Two phases. Cut both arms, ignore the head, work the body. The right Talk lines make him skip three turns.": "Duas fases. Corte os dois braços, ignore a cabeça e ataque o corpo. As falas certas no Talk fazem ele perder três turnos.",
  "Two phases. Cut both arms, ignore the head, work the body. One Talk option makes him skip two turns.": "Duas fases. Corte os dois braços, ignore a cabeça e ataque o corpo. Uma opção de Talk faz ele perder dois turnos.",
  "The Void (Terror & Starvation and Hard Mode only)": "The Void (só Terror & Starvation e Hard Mode)",
  "Fought on the way to the Yellow King or the new god.": "Enfrentada a caminho do Yellow King ou do novo deus.",
+ "The snake heals him a little, but the wiki advises against spending turns on it. Guard on Salvation, a coin flip every fifth turn from turn 3. Black Orb hits hard, so keep everyone topped up.": "A cobra cura um pouco, mas a wiki desaconselha gastar turnos nela. Defenda no Salvation, um cara ou coroa a cada cinco turnos a partir do turno 3. Black Orb bate forte, então mantenha todos com vida cheia.",
  "Kill the snake first so he cannot heal. Black Orb is devastating, so keep everyone topped up.": "Mate a cobra primeiro para ele não se curar. Black Orb é devastador, então mantenha todos com vida cheia.",
  "Bottom of the Gauntlet, with the Girl": "Fundo do Gauntlet, com a Girl",
  "Five stages. Spend the first four turns setting up; damage before the final stage does not matter.": "Cinco estágios. Gaste os quatro primeiros turnos se preparando; o dano antes do estágio final não importa.",
@@ -1303,6 +1313,7 @@ const PT = {
  "The GameFAQs guide calls it the hardest boss. Bring body and mind items; Whispers of Gro-goroth is removable with a Purifying talisman. Vulnerable to poison.": "O guia do GameFAQs chama de chefe mais difícil. Leve itens de body e mind; Whispers of Gro-goroth sai com Purifying talisman. Vulnerável a veneno.",
  "Treat it like a roguelike: you will die and lose progress, so go in expecting to learn.": "Encare como um roguelike: você vai morrer e perder progresso, então entre esperando aprender.",
  "Start on Fear & Hunger difficulty before Terror & Starvation or Hard Mode.": "Comece no Fear & Hunger antes do Terror & Starvation ou Hard Mode.",
+ "Avoid fights early. There is no EXP, and most fights can be skipped.": "Evite lutas no começo. Não existe EXP, e a maioria das lutas dá para pular.",
  "Avoid fights early. There is no EXP; only two fights are required in the whole game, both late bosses.": "Evite lutas no começo. Não existe EXP; só duas lutas são obrigatórias no jogo todo, ambas chefes do fim.",
  "GameFAQs. Wait for enemy backs to turn, or use Dash.": "GameFAQs. Espere os inimigos virarem de costas ou use Dash.",
  "Search every barrel, chest and bed. Loot is randomized, and re-rolls after you die.": "Vasculhe todo barril, baú e cama. O loot é aleatório e é sorteado de novo quando você morre.",
@@ -1568,6 +1579,7 @@ const PT = {
  "Defeating the Salmonsnake": "Vencer a Salmonsnake",
  "Level 5 Mines, behind a door in a room with water. Defeat the Salmonsnake.": "Mines (nível 5), atrás de uma porta em uma sala com água. Vença a Salmonsnake.",
  "Get the Blue sin": "Pegar o Blue sin",
+ "Take it in the Level 6 Mines, then use Passages of Ma'habre right away to prevent a game over.": "Pegue no nível 6 das Mines e use Passages of Ma'habre logo em seguida para evitar game over.",
  "Draw it from the stone in the cave, then use Passages of Ma'habre right away to prevent a game over.": "Tire da pedra na caverna e use Passages of Ma'habre logo em seguida para evitar game over.",
  "Get the Endless soul": "Pegar a Endless soul",
  "Routes: Ma'habre and souls": "Rotas: Ma'habre e almas",
@@ -2497,7 +2509,7 @@ function doRoll() {
   const clashes = list => collectConflicts(game(), s.id, mkRules(list), visibleItems(game(), p0.items, activeRuleRefs(mkRules(list))), [], [], true, mode).length;
   for (const c of shuffle(d.challenges)) {
     if (chosen.length >= want) break;
-    if (c.id === "nobooks" && booksNeeded(game(), s.id, diffId, endingPick)) continue;
+    if (sNeeds(c.id, game(), s.id, diffId, endingPick)) continue;
     if (clashes(chosen.concat([c])) <= clashes(chosen)) chosen.push(c);
   }
   const ch = {};
@@ -3092,8 +3104,9 @@ function wontFightBlock(gm, r, inRun) {
     })),
     meta("Optional bosses are not challenges while this rule is on" + (inRun ? "; if you end up fighting one, press Fought it to mark the rule Broken." : ".") + " Required bosses stay as Defeat challenges."));
 }
-/* D'arce's Ending S needs a scroll read, so No books is not offered while that ending can still happen. */
-const booksNeeded = (gm, start, diff, ending) => gm === "fh1" && start === "darce" && diff === "hard" && (ending === "S" || ending === "random");
+/* Rules an Ending S cannot live with are not offered while that ending can still happen. */
+const S_NEEDS = { darce: ["nobooks", "nomagic"], enki: ["nomagic"] };
+const sNeeds = (rule, gm, start, diff, ending) => gm === "fh1" && (S_NEEDS[start] || []).includes(rule) && diff === "hard" && (ending === "S" || ending === "random");
 function secRules() {
   const d = data();
   const rules = plan().rules;
@@ -3104,7 +3117,7 @@ function secRules() {
   return h("section", { class: "sec", id: "rules" },
     h("h2", null, h("span", { class: "steplabel" }, "2"), "Run rules (persistent)"),
     h("p", { class: "t" }, "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically."),
-    d.challenges.filter(c => !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS()) && !(c.id === "nobooks" && !planHasRule(c.id) && booksNeeded(game(), gs().start, gs().diff, gs().ending))).map(c => h("div", { class: "row chall" },
+    d.challenges.filter(c => !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS()) && !(!planHasRule(c.id) && sNeeds(c.id, game(), gs().start, gs().diff, gs().ending))).map(c => h("div", { class: "row chall" },
       check(c.name, planHasRule(c.id), v => toggleRule(c, v), { sw: true }),
       meta(c.rule))),
     label("Your run rules (" + rules.length + ")"),
