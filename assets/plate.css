@@ -291,6 +291,21 @@ footer.src ul{padding-left:18px;margin:6px 0}
   .runitem{grid-template-columns:26px minmax(0,1fr)}
   .statusbtns{grid-column:2}
 }
+@media (max-width:860px){
+  #historyTable,#historyTable tbody,#historyTable tr,#historyTable td{display:block}
+  #historyTable thead{display:none}
+  #historyTable tr{padding:10px 0;border-bottom:1px solid var(--ink)}
+  #historyTable td{border:0;padding:2px 0;overflow-wrap:anywhere}
+  #historyTable td::before{content:attr(data-label) ": ";color:var(--ink3);font-style:italic}
+  #historyTable td:empty{display:none}
+}
+/* fingers need taller targets than a mouse pointer */
+@media (pointer:coarse){
+  button.btn.small,.chips button{min-height:36px}
+  .actionsel{min-height:36px;font-size:16px}
+  .deadbtn{min-height:36px;min-width:52px}
+  summary{padding-block:6px}
+}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.person{animation:none}.facebtn .face,.toast{transition:none}}
 
 /* Termina clock: three days, three phases each */

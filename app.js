@@ -103,7 +103,7 @@ const FH1 = {
     { id: "sylvian", name: "Traces of Sylvian", where: "The Void (Terror & Starvation and Hard Mode only)", note: "Fought on the way to the Yellow King or the new god." },
     { id: "yellow", name: "Yellow King", where: "The Void", note: "The snake heals him a little, but the wiki advises against spending turns on it. Guard on Salvation, a coin flip every fifth turn from turn 3. Black Orb hits hard, so keep everyone topped up." },
     { id: "godfh", name: "God of Fear and Hunger", where: "Bottom of the Gauntlet, with the Girl", note: "Five stages. Spend the first four turns setting up; damage before the final stage does not matter." },
-    { id: "gro", name: "Traces of Gro-goroth", where: "Bottom of the Gauntlet, without the Girl", note: "The GameFAQs guide calls it the hardest boss. Bring body and mind items; Whispers of Gro-goroth is removable with a Purifying talisman. Vulnerable to poison." }
+    { id: "gro", name: "Traces of Gro-goroth", where: "Bottom of the Gauntlet, without the Girl", note: "The hardest boss. Whispers of Gro-goroth, cast at the start, kills the cursed character in five turns unless you use a Purifying talisman." }
   ],
   tips: [
     { id: "t1", text: "Treat it like a roguelike: you will die and lose progress, so go in expecting to learn.", meta: "GameFAQs, ABSOLUTE BASICS" },
@@ -1338,6 +1338,7 @@ const PT = {
  "Bottom of the Gauntlet, with the Girl": "Fundo do Gauntlet, com a Girl",
  "Five stages. Spend the first four turns setting up; damage before the final stage does not matter.": "Cinco estágios. Gaste os quatro primeiros turnos se preparando; o dano antes do estágio final não importa.",
  "Bottom of the Gauntlet, without the Girl": "Fundo do Gauntlet, sem a Girl",
+ "The hardest boss. Whispers of Gro-goroth, cast at the start, kills the cursed character in five turns unless you use a Purifying talisman.": "O chefe mais difícil. O Whispers of Gro-goroth, lançado no começo, mata o personagem amaldiçoado em cinco turnos se você não usar um Purifying talisman.",
  "The GameFAQs guide calls it the hardest boss. Bring body and mind items; Whispers of Gro-goroth is removable with a Purifying talisman. Vulnerable to poison.": "O guia do GameFAQs chama de chefe mais difícil. Leve itens de body e mind; Whispers of Gro-goroth sai com Purifying talisman. Vulnerável a veneno.",
  "Treat it like a roguelike: you will die and lose progress, so go in expecting to learn.": "Encare como um roguelike: você vai morrer e perder progresso, então entre esperando aprender.",
  "Start on Fear & Hunger difficulty before Terror & Starvation or Hard Mode.": "Comece no Fear & Hunger antes do Terror & Starvation ou Hard Mode.",
@@ -3364,8 +3365,9 @@ function customBlock(cs) {
 function historyTable() {
   const outcomeLabel = { win: "Win / ending", death: "Death", abandoned: "Abandoned" };
   const st = r => "(" + (r.action ? r.action + ", " : "") + (r.status === "done" ? "done" : r.status === "failed" ? "failed" : "open") + ")";
-  return h("div", { class: "tablewrap" }, h("table", { id: "historyTable" },
-    h("thead", null, h("tr", null, ["Date", "Game", "Start", "Mode", "Outcome", "Run rules (persistent)", "Active challenges", "Party", "Notes"].map(c => h("th", null, c)))),
+  const cols = ["Date", "Game", "Start", "Mode", "Outcome", "Run rules (persistent)", "Active challenges", "Party", "Notes"];
+  const box = h("div", { class: "tablewrap" }, h("table", { id: "historyTable" },
+    h("thead", null, h("tr", null, cols.map(c => h("th", null, c)))),
     h("tbody", null, S.history.slice().reverse().map(x => h("tr", { "data-hist": x.id },
       h("td", null, x.date, x.snap ? h("div", null, btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small")) : null),
       h("td", null, DATA[x.game].label),
@@ -3378,8 +3380,11 @@ function historyTable() {
         : h("span", { class: "meta" }, "—")),
       h("td", { class: "h-active" }, x.results ? (x.results.length ? h("ol", null, x.results.map(r => h("li", null, r.text + " ", h("span", { class: "meta" }, st(r))))) : h("span", { class: "meta" }, "None"))
         : (x.rules ? "None" : (x.challenges.length > 0 ? x.challenges.join(", ") : "None"))),
-      h("td", null, x.party ? (x.party.length ? x.party.join(", ") : h("span", { class: "meta" }, "None")) : h("span", { class: "meta" }, "—")),
+      h("td", null, x.party ? (x.party.length ? x.party.join(", ") : h("span", { class: "meta" }, "Nobody.")) : h("span", { class: "meta" }, "—")),
       h("td", null, x.note || ""))))));
+  /* phones show each run as a block, so every cell carries its column name */
+  box.querySelectorAll("tbody tr").forEach(row => [...row.children].forEach((td, i) => { td.dataset.label = tr(cols[i]); }));
+  return box;
 }
 function refMine() {
   const d = data(), g = gs();
