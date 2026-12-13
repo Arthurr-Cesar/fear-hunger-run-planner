@@ -152,7 +152,7 @@ const FH2 = {
     { id: "levi", name: "Levi", role: "Ex-soldier", soul: "Solitary soul", gear: "Knife, Army jumpsuit. 4 Shillings + Lucky coin if main character.", limits: "Can use two-handed weapons and firearms.", skipGain: "Skipping the history gives a Lugr Pistol, 10 9mm Bullets, 1 Blue vial (4 on Easy(er)), Moldy bread and Gunslinger.", picks: "The history lets you pray to one of the gods for +1 affinity and take +25 Max Body for standing up to your father. Gunslinger is the quick-start route." },
     { id: "marina", name: "Marina", role: "Occultist", soul: "Changeling soul", gear: "Knife, Collared blouse. 4 Shillings, Chalk, Lucky coin if main character.", limits: "No two-handed weapons. Can use firearms.", skipGain: "Skipping gives 1 Blue vial (4 on Easy(er)), Moldy bread, Engrave and Necromancy.", picks: "One Masoχ-S/M clearer's write-up used Marina and recommends the Alchemy Research history pick (Alchemillia Vol. 1 and 2) plus maxing one god's affinity. See the Masochist section." },
     { id: "daan", name: "Daan", role: "Doctor", soul: "Blank soul", gear: "Scalpel, Silk vest. Knife, 4 Shillings, Lucky coin if main character.", limits: "Can use two-handed weapons and firearms.", skipGain: "Skipping gives Pep pills, Green herb, 2 Blue vials (5 on Easy(er)), Moldy bread, Medicinal, Organ harvest, +1 Sylvian affinity.", picks: "Healer kit. Good for a slower, supply-driven run." },
-    { id: "abella", name: "Abella", role: "Mechanic", soul: "Caressing soul", gear: "Pipe wrench, Sturdy overalls. Knife, 4 Shillings, Lucky coin if main character.", limits: "Can use two-handed weapons and firearms.", skipGain: "Skipping gives 2 Duct tape, 4 Bolts, 2 Blue vials (5 on Easy(er)), Moldy bread, Wrench toss and Trapcraft.", picks: "Learn electronics (Short circuit) or mechanics (Wrench toss). Trapcraft pairs with a bear-trap style run. Needles can stalk Abella if you skip the Mayor's Manor before Tunnel 7 on Day 1 Morning (see wiki conditions)." },
+    { id: "abella", name: "Abella", role: "Mechanic", soul: "Caressing soul", gear: "Pipe wrench, Sturdy overalls. Knife, 4 Shillings, Lucky coin if main character.", limits: "Can use two-handed weapons and firearms.", skipGain: "Skipping gives 2 Duct tape, 4 Bolts, 2 Blue vials (5 on Easy(er)), Moldy bread, Wrench toss and Trapcraft.", picks: "Learn electronics (Short circuit) or mechanics (Wrench toss). Trapcraft pairs with a bear-trap style run. Playing as Abella, Needles can show up in Tunnel 7 if you have not entered the city yet." },
     { id: "osaa", name: "O'saa", role: "Yellow mage", soul: "Enlightened soul", gear: "Yellow mage robes, Beheaded wizard. 125 Max Body (100 if you lose the full-text-adventure coin flip). Knife, 4 Shillings, Lucky coin.", limits: "Can use two-handed weapons. Cannot use firearms.", skipGain: "Skipping gives 2 Tobacco, Condensed lavender, Skin Bible - Rher, 3 Blue vials on Easy(er), La Danse Macabre, Hurting, +1 Gro-goroth affinity.", picks: "Magic start. With O'saa as the player, August does not fire on Kaiser at the Ending A duel on Day 1." },
     { id: "olivia", name: "Olivia", role: "Botanist", soul: "Shadowed soul", gear: "Knife, Turtleneck shirt, Foldable wheelchair, One-winged necklace. 4 Shillings, Lucky coin.", limits: "No two-handed weapons. Can use firearms. Wheelchair cannot climb stairs: unequip with C to climb at half speed; without it you cannot use Attack until you re-equip.", skipGain: "Skipping gives Blue herb, Green herb, Mixed herbs, Moldy bread, (3 Blue vials on Easy(er)), Undergrowth awareness, Advanced botanism.", picks: "Mobility challenge by design. Losing both arms leaves her unable to move." },
     { id: "marcoh", name: "Marcoh", role: "Thug / boxer", soul: "Tainted soul", gear: "Combat jacket. Knife, 4 Shillings, Lucky coin if main character.", limits: "Can use two-handed weapons and firearms. Uses Quick jabs unarmed.", skipGain: "Skipping gives 2 Blue vials (5 on Easy(er)), Moldy bread, Bob and weave, Bare-fisted proficiency, +1 Attack, +1 Defense.", picks: "Pickpocket (Steal) or burglar (Lockpicking) early history choices. Bare-fisted build option." },
@@ -206,7 +206,7 @@ const FH2 = {
     { id: "noregrow", name: "Cannot regrow limbs", rule: "Never draw the Sylvian sigil on an Asymmetric circle to restore lost limbs." }
   ],
   companions: [
-    { id: "levi", text: "Levi", meta: "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 1 Night to Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then go to the Orphanage." },
+    { id: "levi", text: "Levi", meta: "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then find him at the Orphanage." },
     { id: "marina", text: "Marina", meta: "Day 1 Night: if Henryk moonscorched, recruit her in the Mayor's Manor (leaves after six room changes). Otherwise ask her about the Church of Alll-mer in the Book Store." },
     { id: "daan", text: "Daan", meta: "Day 1 Evening: temporarily at the Lake shack (leaves on leaving Old Town Slums). Day 2: White Mold Apartments, second floor." },
     { id: "abella", text: "Abella", meta: "Day 1 Morning: appears when you try to enter Tunnel 7, unless you entered the Mayor's Manor first." },
@@ -596,6 +596,7 @@ function banReason(game, kind, ref, ctx) {
   const key = kind + ":" + ref;
   const fixed = (BANNED[game][ctx.diff] || {})[key] || (MINHAS_PROIBICOES[game][ctx.diff] || {})[key];
   if (fixed) return fixed;
+  if (game === "fh2" && key === "rule:nosleep" && ctx.ending === "B") return "Ending B needs Day 3, and time only moves when you sleep.";
   if (key === "objective:marry_enki") return "a Marriage with Enki crashes the game (wiki: Marriage).";
   if (game === "fh1" && ctx.ending === "S" && ctx.start) {
     const why = S_BANS.all[key] || (S_BANS[ctx.start] || {})[key];
@@ -830,6 +831,7 @@ const RECRUIT_RE = /\b(recruit\w*|party member)/i;
 function itemRuleConflict(game, ruleRef, it) {
   const goal = it.kind === "objective" ? findObjective(game, it.ref) : null;
   const drop = { label: "Remove this goal", type: "removeItem" };
+  if (game === "fh2" && ruleRef === "nosleep" && needsSleep(it)) return { reason: "this needs a later day, and time only moves when you sleep.", fix: drop };
   if (ruleRef === "nobooks" && it.ref === "bluesin") return { reason: "without reading the Passages of Ma'habre the mines collapse.", fix: drop };
   if (ruleRef === "nomagic" && ["undead", "skeleton", "demonkid"].includes(it.kind === "recruit" ? it.ref : goal && goal.person)) return { reason: "this companion is raised with a spell (Necromancy or Demon seed).", fix: drop };
   if (ruleRef === "nomarriage" && goal && goal.verb === "marry") return { reason: "this goal is a Marriage.", fix: drop };
@@ -860,6 +862,16 @@ function partyRuleConflict(game, ruleRef, member) {
 /* Two rules that only clash together: Demon seed comes from a book or an Empty scroll (wiki: Demon seed, Demon Kid). */
 const NO_DEMON_SEED = "Demon seed is only learned from a book or an Empty scroll, so with No books on too there is no way to get the Demon Kid.";
 const noDemonSeed = refs => refs.includes("nobooks") && refs.includes("noscroll");
+/* Without sleeping Termina stays on Day 1 Morning (wiki: Saving, Moonscorch). These only happen later: who joins
+   after that morning, every moonscorched form except Abella's, the Day 3 Night heart and the Ending B boss. */
+const LATE_JOIN = ["marcoh", "daan", "marina", "olivia", "karin"];
+function needsSleep(it) {
+  if (it.kind === "boss") return it.ref === "rher";
+  if (it.kind === "recruit") return LATE_JOIN.includes(it.ref);
+  if (it.kind !== "objective") return false;
+  const [, verb, who] = /^(save|sac|kill)_(\w+)$/.exec(it.ref || "") || [];
+  return verb ? (verb === "kill" ? who !== "abella" : LATE_JOIN.includes(who)) : ["hardheart", "endB"].includes(it.ref);
+}
 /* rule vs rule, rule vs chosen start */
 function ruleLevelConflicts(game, refs, startId) {
   const out = [], has = r => refs.includes(r);
@@ -1156,6 +1168,7 @@ try { const saved = localStorage.getItem(LANG_KEY); if (saved === "pt" || saved 
 const PT = {
  "Any time before Day 3 Night: lower floor of Tunnel 1. Be insistent about helping; fail there and he cannot be recruited.": "A qualquer momento antes da noite do Dia 3: andar de baixo do Tunnel 1. Insista em ajudar; se falhar ali, não dá mais para recrutar.",
  "Before Day 3 Night: lower floor of Tunnel 1, insist on helping.": "Antes da noite do Dia 3: andar de baixo do Tunnel 1, insista em ajudar.",
+ "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then find him at the Orphanage.": "Manhã do Dia 1: ele foge do porão da Old House. Manhã ou fim de tarde do Dia 1: dê Heroin a ele na cozinha do Restaurant Bilý Vul. Manhã do Dia 2: salve-o do Caligura em Prehevil West (News Agency) e depois encontre-o no Orphanage.",
  "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 1 Night to Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then go to the Orphanage.": "Manhã do Dia 1: ele foge do porão da Old House. Manhã ou fim de tarde do Dia 1: dê Heroin a ele na cozinha do Restaurant Bilý Vul. Noite do Dia 1 até manhã do Dia 2: salve-o do Caligura em Prehevil West (News Agency) e vá para o Orphanage.",
  "Day 1 Morning or Evening: give him Heroin (Restaurant kitchen), or Day 2 Morning: save him from Caligura at Prehevil West.": "Manhã ou fim de tarde do Dia 1: dê Heroin (cozinha do restaurante), ou manhã do Dia 2: salve-o do Caligura em Prehevil West.",
  "Give Levi Heroin in the Restaurant Bilý Vul kitchen on Day 1, Morning or Evening.": "Dê Heroin ao Levi na cozinha do Restaurant Bilý Vul no Dia 1, de manhã ou no fim de tarde.",
@@ -1320,6 +1333,8 @@ const PT = {
  "Treat it like a roguelike: you will die and lose progress, so go in expecting to learn.": "Encare como um roguelike: você vai morrer e perder progresso, então entre esperando aprender.",
  "Start on Fear & Hunger difficulty before Terror & Starvation or Hard Mode.": "Comece no Fear & Hunger antes do Terror & Starvation ou Hard Mode.",
  "Demon seed is only learned from a book or an Empty scroll, so with No books on too there is no way to get the Demon Kid.": "A Demon seed só se aprende em um livro ou com um Empty scroll, então com Sem livros junto não há como conseguir o Demon Kid.",
+ "this needs a later day, and time only moves when you sleep.": "isso pede um dia mais adiante, e o tempo só passa quando você dorme.",
+ "Ending B needs Day 3, and time only moves when you sleep.": "o Final B pede o Dia 3, e o tempo só passa quando você dorme.",
  "Avoid fights early. There is no EXP, and most fights can be skipped.": "Evite lutas no começo. Não existe EXP, e a maioria das lutas dá para pular.",
  "Avoid fights early. There is no EXP; only two fights are required in the whole game, both late bosses.": "Evite lutas no começo. Não existe EXP; só duas lutas são obrigatórias no jogo todo, ambas chefes do fim.",
  "GameFAQs. Wait for enemy backs to turn, or use Dash.": "GameFAQs. Espere os inimigos virarem de costas ou use Dash.",
@@ -1383,6 +1398,7 @@ const PT = {
  "Mechanic": "Mecânica",
  "Pipe wrench, Sturdy overalls. Knife, 4 Shillings, Lucky coin if main character.": "Pipe wrench, Sturdy overalls. Faca, 4 Shillings, Lucky coin se for a personagem principal.",
  "Skipping gives 2 Duct tape, 4 Bolts, 2 Blue vials (5 on Easy(er)), Moldy bread, Wrench toss and Trapcraft.": "Pular dá 2 Duct tape, 4 Bolts, 2 Blue vials (5 no Easy(er)), Moldy bread, Wrench toss e Trapcraft.",
+ "Learn electronics (Short circuit) or mechanics (Wrench toss). Trapcraft pairs with a bear-trap style run. Playing as Abella, Needles can show up in Tunnel 7 if you have not entered the city yet.": "Aprenda eletrônica (Short circuit) ou mecânica (Wrench toss). Trapcraft combina com uma run de bear traps. Jogando com a Abella, o Needles pode aparecer no Tunnel 7 se você ainda não entrou na cidade.",
  "Learn electronics (Short circuit) or mechanics (Wrench toss). Trapcraft pairs with a bear-trap style run. Needles can stalk Abella if you skip the Mayor's Manor before Tunnel 7 on Day 1 Morning (see wiki conditions).": "Aprenda eletrônica (Short circuit) ou mecânica (Wrench toss). Trapcraft combina com uma run de bear traps. O Needles pode perseguir a Abella se você pular a Mayor's Manor antes do Tunnel 7 na manhã do Dia 1 (veja as condições na wiki).",
  "Yellow mage": "Mago amarelo",
  "Yellow mage robes, Beheaded wizard. 125 Max Body (100 if you lose the full-text-adventure coin flip). Knife, 4 Shillings, Lucky coin.": "Yellow mage robes, Beheaded wizard. 125 de Body máximo (100 se perder o cara ou coroa da aventura em texto). Faca, 4 Shillings, Lucky coin.",
