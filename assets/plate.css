@@ -239,7 +239,7 @@ details.glance summary{cursor:pointer;color:var(--red)}
 .person.is-dead h4{text-decoration:line-through;color:var(--ink3)}
 .person.is-moonscorched .face{border-color:var(--red)}
 .person.is-moonscorched .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.8)}
-.face.monster img{object-fit:contain;object-position:center bottom;padding:3px}
+.face.monster img{object-fit:cover;object-position:center 8%;transform:scale(1.15);transform-origin:center top}
 .person.is-moonscorched .face.monster img{filter:none}
 .person input.allyname{width:100%;min-width:0;font:inherit;font-weight:600;font-size:18px;padding:1px 6px}
 .fates{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}

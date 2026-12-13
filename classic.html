@@ -215,7 +215,7 @@ td.h-rules ul,td.h-active ol{margin-top:2px}
 .person.is-dead h4{text-decoration:line-through;color:var(--muted)}
 .person.is-moonscorched .face{border-color:var(--blood2);box-shadow:0 0 16px rgba(184,52,46,.55)}
 .person.is-moonscorched .face img{filter:sepia(1) hue-rotate(-40deg) saturate(3) brightness(.8)}
-.face.monster img{object-fit:contain;object-position:center bottom;padding:3px}
+.face.monster img{object-fit:cover;object-position:center 8%;transform:scale(1.15);transform-origin:center top}
 .person.is-moonscorched .face.monster img{filter:none}
 .fates{display:flex;flex-wrap:wrap;gap:4px}
 .btn.fate.on{background:var(--blood);border-color:var(--blood2);color:#fff}
@@ -280,6 +280,6 @@ td.h-rules ul,td.h-active ol{margin-top:2px}
 <main id="app"></main>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
