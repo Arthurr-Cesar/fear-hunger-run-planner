@@ -2497,6 +2497,7 @@ function doRoll() {
   const clashes = list => collectConflicts(game(), s.id, mkRules(list), visibleItems(game(), p0.items, activeRuleRefs(mkRules(list))), [], [], true, mode).length;
   for (const c of shuffle(d.challenges)) {
     if (chosen.length >= want) break;
+    if (c.id === "nobooks" && booksNeeded(game(), s.id, diffId, endingPick)) continue;
     if (clashes(chosen.concat([c])) <= clashes(chosen)) chosen.push(c);
   }
   const ch = {};
@@ -3091,6 +3092,8 @@ function wontFightBlock(gm, r, inRun) {
     })),
     meta("Optional bosses are not challenges while this rule is on" + (inRun ? "; if you end up fighting one, press Fought it to mark the rule Broken." : ".") + " Required bosses stay as Defeat challenges."));
 }
+/* D'arce's Ending S needs a scroll read, so No books is not offered while that ending can still happen. */
+const booksNeeded = (gm, start, diff, ending) => gm === "fh1" && start === "darce" && diff === "hard" && (ending === "S" || ending === "random");
 function secRules() {
   const d = data();
   const rules = plan().rules;
@@ -3101,7 +3104,7 @@ function secRules() {
   return h("section", { class: "sec", id: "rules" },
     h("h2", null, h("span", { class: "steplabel" }, "2"), "Run rules (persistent)"),
     h("p", { class: "t" }, "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically."),
-    d.challenges.filter(c => !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS())).map(c => h("div", { class: "row chall" },
+    d.challenges.filter(c => !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS()) && !(c.id === "nobooks" && !planHasRule(c.id) && booksNeeded(game(), gs().start, gs().diff, gs().ending))).map(c => h("div", { class: "row chall" },
       check(c.name, planHasRule(c.id), v => toggleRule(c, v), { sw: true }),
       meta(c.rule))),
     label("Your run rules (" + rules.length + ")"),
