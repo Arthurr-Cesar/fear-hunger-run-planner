@@ -1826,6 +1826,12 @@ const PT = {
  "Click a face to recruit. Those who never join get marked directly.": "Clique em um rosto para recrutar. Quem nunca entra no grupo é só marcado.",
  "No active challenges were planned for this run.": "Nenhum desafio foi planejado para esta run.",
  "View plan and reference": "Ver plano e referência",
+ "Copy share link": "Copiar link da run",
+ "Copy this link:": "Copie este link:",
+ "This run is too long for a link. Use Export JSON instead.": "Esta run é grande demais para um link. Use Exportar JSON.",
+ "Link copied. Whoever opens it gets this run as their plan.": "Link copiado. Quem abrir recebe esta run como plano.",
+ "This share link is broken or incomplete.": "Este link de run está quebrado ou incompleto.",
+ "Shared run loaded into your plan.": "Run compartilhada carregada no seu plano.",
  "Always on for the whole run. If you break a rule, mark it Broken; click again to undo.": "Valem a run inteira. Se quebrar uma regra, marque como Quebrada; clique de novo para desfazer.",
  "current": "atual",
  "On": "Ativa",
@@ -1931,6 +1937,7 @@ const ptRolled = s => s.replace(" on ", " em ").replace("no house rules", "sem r
    so a goal typed by the player is never half-translated. */
 const known = (n, out) => ptNames.has(n) ? out : null;
 const PT_RE = [
+  [/^Load the shared run as your (.+) plan\? It replaces that plan\. Your active run and history stay\.$/, l => "Carregar a run compartilhada como seu plano de " + l + "? Ela substitui esse plano. Sua run ativa e o histórico continuam."],
   /* history cells add a space after the text */
   [/^(.*\S)(\s+)$/, (a, sp) => tr(a) + sp],
   [/^(✓ |★ |\+ )(.+)$/, (p, x) => p + tr(x)],
@@ -2565,6 +2572,53 @@ function importJSONText(text) {
   toast("Imported backup.");
   return true;
 }
+/* ---------- share a run by link: the plan goes in the URL hash, so no server sees it ---------- */
+const SHARE_MAX = 16000;
+const slimItem = it => { const o = { kind: it.kind, text: it.text }; if (it.ref) o.ref = it.ref; if (it.action) o.action = it.action; if (it.cond) o.cond = it.cond; return o; };
+function shareLink() {
+  const gm = S.active && !viewPlan ? S.active.game : game();
+  const g = S.g[gm];
+  const src = S.active && !viewPlan ? S.active : plan();
+  const payload = { v: 1, game: gm, g: { start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }, rules: src.rules.map(slimItem), items: src.items.map(slimItem) };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  const code = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return window.location.origin + window.location.pathname + "#run=" + code;
+}
+function copyShareLink() {
+  const url = shareLink();
+  if (url.length > SHARE_MAX) { toast("This run is too long for a link. Use Export JSON instead."); return; }
+  const done = () => toast("Link copied. Whoever opens it gets this run as their plan.");
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => window.prompt(tr("Copy this link:"), url));
+  else window.prompt(tr("Copy this link:"), url);
+}
+function readShared(hash) {
+  const m = /^#run=([A-Za-z0-9_-]+)$/.exec(hash || "");
+  if (!m || m[1].length > SHARE_MAX) return null;
+  try {
+    const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+    const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    if (!p || p.v !== 1 || !["fh1", "fh2"].includes(p.game) || !Array.isArray(p.rules) || !Array.isArray(p.items)) return null;
+    return p;
+  } catch (e) { return null; }
+}
+function loadShared() {
+  const loc = window.location;
+  if (!loc || typeof loc.hash !== "string" || !loc.hash.startsWith("#run=")) return;
+  const p = readShared(loc.hash);
+  window.history.replaceState(null, "", loc.pathname + loc.search);
+  if (!p) { toast("This share link is broken or incomplete."); return; }
+  if (!confirm(tr("Load the shared run as your " + DATA[p.game].label + " plan? It replaces that plan. Your active run and history stay."))) return;
+  const before = S;
+  try {
+    const g = p.g && typeof p.g === "object" ? p.g : {};
+    const keepG = S.g[p.game];
+    S = { ...S, game: p.game, g: { ...S.g, [p.game]: sanitizeGS(p.game, { ...keepG, start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }) }, plan: { ...S.plan, [p.game]: sanitizePlan({ rules: p.rules, items: p.items, seeded: true }, p.game) } };
+    viewPlan = true; rolled = "";
+    save(); render(); window.scrollTo(0, 0);
+    toast("Shared run loaded into your plan.");
+  } catch (e) { S = before; render(); toast("This share link is broken or incomplete."); }
+}
 function resetAll() {
   S = migrate(null);
   for (const k of Object.keys(drafts)) delete drafts[k];
@@ -2765,6 +2819,7 @@ function secStart() {
     meta("Off: the run starts with exactly what is on screen. On: Start Run draws a new set first (4 to 8, or the Ending S route plus 1 to 3 extras, compatible with difficulty, target ending and rules). Your own challenges stay."),
     h("div", { class: "startbar" },
       btn("▶ Start Run", startRun, "primary big", { disabled: locked, id: "startRunBtn" }),
+      btn("Copy share link", copyShareLink, null, { id: "shareBtn" }),
       meta(locked ? "A run is already in progress." : "Locks this plan into the active-run view: " + d.label + ", " + (d.starts.find(s => s.id === g.start) || d.starts[0]).name + ", " + (d.diffs.find(x => x.id === g.diff) || d.diffs[0]).name + ", " + nr + " persistent rule" + (nr === 1 ? "" : "s") + ", " + ni + " active challenge" + (ni === 1 ? "" : "s") + ".")));
 }
 
@@ -3067,7 +3122,7 @@ function activeView() {
         h("div", { class: "d", style: "width:" + (total ? (done / total * 100) : 0) + "%" }),
         h("div", { class: "f", style: "width:" + (total ? (failed / total * 100) : 0) + "%" })),
       meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (curIdx >= 0 ? ". Current: " + (curIdx + 1) + ". " + a.items[curIdx].text : ". All challenges resolved.") : "No active challenges were planned for this run."),
-      h("div", { class: "inline" }, btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
+      h("div", { class: "inline" }, btn("Copy share link", copyShareLink, "small"), btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
     h("section", { class: "sec rulespanel", id: "runrules" },
       h("div", { class: "spread" }, h("h2", null, "Run rules (persistent)"),
         rules.length ? h("span", { class: "rulestally", id: "rulesTally" }, h("span", { class: "kept" }, "Kept " + (rules.length - broken)), h("span", { class: "broken" }, "Broken " + broken)) : null),
@@ -3142,6 +3197,8 @@ function render() {
 document.getElementById("langBtn").addEventListener("click", toggleLang);
 applyHeader();
 applyTheme();
+loadShared();
+window.addEventListener("hashchange", loadShared);
 if (document.getElementById("themeBtn")) document.getElementById("themeBtn").addEventListener("click", toggleTheme);
 document.getElementById("exportBtn").addEventListener("click", exportJSON);
 document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
