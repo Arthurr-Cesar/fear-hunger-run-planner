@@ -2280,7 +2280,7 @@ function tr(s) {
 /* The header is plain HTML, so it keeps its own two versions. */
 const HEADER_PT = {
   summary: "Sorteia personagem, dificuldade e desafios para Fear &amp; Hunger e Termina, sem combinações impossíveis. Durante a run, guarda seus objetivos, seu grupo e suas notas.",
-  callout: "<b>Feito por fã.</b> Esta página não é oficial e não foi feita pelo Miro Haverinen. Os retratos são arte dos jogos, &copy; Miro Haverinen, tirados da wiki da comunidade. As informações vêm da wiki e de guias de fãs. <b>Contém spoilers.</b> O código foi escrito com ajuda de IA. Seu progresso fica salvo neste navegador. <span id=\"storeState\"></span>",
+  callout: "<b>Feito por fã.</b> Esta página não é oficial e não foi feita pelo Miro Haverinen. Os retratos são arte dos jogos, &copy; Miro Haverinen, tirados da wiki da comunidade. As informações vêm da wiki e de guias de fãs. <b>Contém spoilers.</b> O código foi escrito com ajuda de IA. Seu progresso fica salvo neste navegador. As visitas são contadas com o Google Analytics, que grava cookies no seu navegador. <span id=\"storeState\"></span>",
   h1: "Fear &amp; Hunger: planejador de runs", exportBtn: "Salvar backup", importBtn: "Restaurar backup", resetBtn: "Zerar tudo"
 };
 let headerEN = null;
