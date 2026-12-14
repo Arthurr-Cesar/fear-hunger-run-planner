@@ -822,6 +822,20 @@ function soulBoard(items, inRun, onReroll) {
     })),
     !inRun || !rolledAny ? h("div", { class: "inline" }, btn("⟳ Reroll fight challenges", onReroll, "small")) : null);
 }
+/* Condition on a rolled "Kill moonscorched" goal, so the kill is a challenge even where Ending B/C or Masochist already asks
+   for it. Each condition takes away something that fight really offers (wiki); a form with none (Tanaka, Levi, Karin) is never rolled. */
+const MOON_CONDS = {
+  samarie: "Kill through the torso, without attacking the head",
+  marcoh: "No blinding",
+  abella: "No traps",
+  daan: "Do not blind the torso",
+  marina: "Do not attack the head, no Murky vial and no Run",
+  osaa: "No stunning",
+  olivia: "Destroy both arms before the kill",
+  caligura: "Destroy all six arms before the torso",
+  henryk: "Lose no limbs in this fight"
+};
+const moonCond = (gm, o) => gm === "fh2" && o.verb === "kill" ? MOON_CONDS[o.person] || "" : "";
 const objectivesFor = gm => gm === "fh2" ? OBJECTIVES.fh2.concat(PEOPLE_GOALS) : gm === "fh1" ? OBJECTIVES.fh1.concat(FH1_GOALS, S_GOALS) : [];
 const findObjective = (gm, id) => objectivesFor(gm).find(o => o.id === id) || null;
 function objectiveDetail(gm, o) {
@@ -1045,7 +1059,7 @@ function sanitizeSnapshot(p) {
     started: clip(p.started, 20), ended: clip(p.ended, 20),
     phase: Number.isInteger(p.phase) && p.phase >= -1 && p.phase < PHASES.length ? p.phase : -1,
     outcome: ["win", "death", "abandoned"].includes(p.outcome) ? p.outcome : "", ending: clip(p.ending, 200),
-    items: arr(p.items).slice(0, 200).map(i => ({ t: clip(i.t, 500), k: clip(i.k, 20), s: ["done", "failed"].includes(i.s) ? i.s : "open" })),
+    items: arr(p.items).slice(0, 200).map(i => ({ t: clip(i.t, 500), k: clip(i.k, 20), c: clip(i.c, 200), s: ["done", "failed"].includes(i.s) ? i.s : "open" })),
     rules: arr(p.rules).slice(0, 100).map(x => ({ t: clip(x.t, 500), b: x.b === true })),
     party: arr(p.party).slice(0, 60).map(m => ({ n: clip(m.n, 120), r: safeRef(m.r), s: FATE_STATES.includes(m.s) ? m.s : "with" })),
     log: sanitizeLog(p.log),
@@ -1720,6 +1734,15 @@ const PT = {
  "No En Garde extra opening turn": "Sem o turno extra de abertura do En Garde",
  "Temple of Torment (Chambara soul)": "Temple of Torment (alma Chambara)",
  "No Pheromones": "Sem Pheromones",
+ "Kill through the torso, without attacking the head": "Mate pelo torso, sem atacar a cabeça",
+ "No blinding": "Sem cegar",
+ "No traps": "Sem armadilhas",
+ "Do not blind the torso": "Sem cegar o torso",
+ "Do not attack the head, no Murky vial and no Run": "Não ataque a cabeça, não use Murky vial nem Run",
+ "No stunning": "Sem atordoar",
+ "Destroy both arms before the kill": "Destrua os dois braços antes de matar",
+ "Destroy all six arms before the torso": "Destrua os seis braços antes do torso",
+ "Lose no limbs in this fight": "Não perca nenhum membro nesta luta",
  "Chained in a Ma'habre alley": "Acorrentado em um beco de Ma'habre",
  "Past Grand Library": "Grand Library do Passado",
  "Use the Talk trivia only once": "Use o quiz do Talk só uma vez",
@@ -2457,6 +2480,7 @@ function genCandidates(gm, refs) {
   });
   objectivesFor(gm).forEach(o => {
     if (pac && o.combat) return; // endings the data says need kills are never generated under Pacifist-ish
+    if (gm === "fh2" && o.verb === "kill" && !moonCond(gm, o)) return;
     out.push({ kind: "objective", ref: o.id });
   });
   DATA[gm].companions.forEach(c => out.push({ kind: "recruit", ref: c.id }));
@@ -2465,7 +2489,11 @@ function genCandidates(gm, refs) {
 function makeGenItem(gm, c) {
   let it;
   if (c.kind === "boss") it = bossItem(DATA[gm].bosses.find(b => b.id === c.ref), c.action, false);
-  else if (c.kind === "objective") it = objectiveItem(gm, findObjective(gm, c.ref));
+  else if (c.kind === "objective") {
+    const o = findObjective(gm, c.ref), cond = moonCond(gm, o);
+    it = objectiveItem(gm, o);
+    if (cond) it.cond = cond;
+  }
   else it = recruitItem(DATA[gm].companions.find(x => x.id === c.ref));
   it.gen = true;
   return it;
@@ -2788,7 +2816,7 @@ function runSnapshot(a, end) {
     v: 1, game: a.game, start: a.start, own: ownRef(a), diff: a.diff, started: a.started,
     ended: end ? end.date : "", outcome: end ? end.outcome : "", ending: end ? end.ending : "",
     phase: tracksTime(a) ? (a.phase || 0) : -1,
-    items: a.items.map(it => ({ t: it.text, k: it.kind, s: it.status })),
+    items: a.items.map(it => ({ t: it.text, k: it.kind, s: it.status, c: it.cond || "" })),
     rules: (a.rules || []).map(x => ({ t: x.text, b: !!x.broken })),
     party: a.party.map(p => ({ n: p.name, r: p.ref, s: p.state })),
     log: (a.log || []).map(({ id, x, ...e }) => e)
@@ -2923,7 +2951,7 @@ function viewerView() {
     h("div", { class: "runcols" },
       h("section", { class: "sec", id: "vchallenges" },
         h("h2", null, "Active challenges"),
-        v.items.length ? h("ol", { class: "vlist" }, v.items.map(i => h("li", { class: "vitem " + i.s }, h("span", { class: "rtext" }, i.t), " ", h("span", { class: "meta" }, i.s === "done" ? "Done" : i.s === "failed" ? "Failed" : "Open")))) : meta("No active challenges.")),
+        v.items.length ? h("ol", { class: "vlist" }, v.items.map(i => h("li", { class: "vitem " + i.s }, h("span", { class: "rtext" }, i.t), i.c ? h("div", { class: "goalcond" }, i.c) : null, " ", h("span", { class: "meta" }, i.s === "done" ? "Done" : i.s === "failed" ? "Failed" : "Open")))) : meta("No active challenges.")),
       h("section", { class: "sec", id: "vrules" },
         h("h2", null, "Run rules (persistent)"),
         v.rules.length ? h("ul", { class: "vlist" }, v.rules.map(x => h("li", { class: "vitem " + (x.b ? "failed" : "done") }, h("span", { class: "rtext" }, x.t), " ", h("span", { class: "meta" }, x.b ? "Broken" : "Kept")))) : meta("No persistent rules.")))
@@ -3194,7 +3222,7 @@ function secChallenges() {
         h("div", { style: "display:flex;gap:6px;align-items:flex-start;min-width:0" },
           h("span", { class: "handle", title: "Drag to reorder", "aria-hidden": "true" }, "⠿"),
           h("span", { class: "pnum" }, (idx + 1) + "."),
-          h("div", { class: "pbody" }, h("span", { class: "tag " + it.kind }, it.kind), h("span", { class: "ptext" }, it.text), it.detail ? meta(it.detail) : null,
+          h("div", { class: "pbody" }, h("span", { class: "tag " + it.kind }, it.kind), h("span", { class: "ptext" }, it.text), it.cond ? h("div", { class: "goalcond" }, it.cond) : null, it.detail ? meta(it.detail) : null,
             isRoute(it) ? h("div", { class: "required" }, "Required for " + FH1_NAMES[g.start] + "'s Ending S. It cannot be removed.") : null,
             it.kind === "boss" && it.action ? h("div", { class: "actionrow" }, h("label", { class: "actlbl" }, "Action ", actionSelect(it, setPlanAction))) : null,
             bossMetaLine(game(), it, refs),
@@ -3519,6 +3547,7 @@ function activeView() {
         h("span", { class: "tag " + it.kind }, it.kind),
         h("span", { class: "rtext" }, it.text),
         h("span", { class: "curtag" }, "current"),
+        it.cond ? h("div", { class: "goalcond" }, it.cond) : null,
         it.detail ? meta(it.detail) : null,
         isRoute(it) ? h("div", { class: "required" }, "Required for " + a.start.replace(/\s*\(.*\)$/, "") + "'s Ending S.") : null,
         it.kind === "boss" && it.action ? h("div", { class: "actionrow" }, h("label", { class: "actlbl" }, "Action ", actionSelect(it, setRunAction, S.active.game))) : null,

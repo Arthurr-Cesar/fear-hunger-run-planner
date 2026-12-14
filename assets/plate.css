@@ -265,7 +265,7 @@ details.glance summary{cursor:pointer;color:var(--red)}
 .soul{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid var(--rule);counter-increment:soul}
 .soul b::before{content:counter(soul,upper-roman) ". ";color:var(--red);font:400 16px "IM Fell English",serif}
 .soul .where{font-size:14.5px;color:var(--ink2);line-height:1.35}
-.soul .cond{font-size:15px;font-style:italic;color:var(--red)}
+.soul .cond,.goalcond{font-size:15px;font-style:italic;color:var(--red)}
 .soul.done b{color:var(--done)}
 .soul.failed b{color:var(--red);text-decoration:line-through}
 .soulbtns{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
