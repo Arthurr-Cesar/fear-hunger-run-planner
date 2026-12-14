@@ -516,6 +516,8 @@ const forbidsOptional = refs => refs.some(r => FORBID_OPTIONAL.includes(r));
 const isOptionalBoss = (game, id) => { const i = bossInfo(game, id); return !i || i.cls === "optional"; };
 const optionalBosses = game => DATA[game].bosses.filter(b => isOptionalBoss(game, b.id));
 const wontFight = (game, ruleRef) => FORBID_OPTIONAL.includes(ruleRef) ? optionalBosses(game) : [];
+/* Display only: a rule that carries that boss list makes a tall card, so it is shown last and hides no other rule. */
+const rulesForDisplay = rules => { const tall = r => r.kind === "rule" && FORBID_OPTIONAL.includes(r.ref); return rules.filter(r => !tall(r)).concat(rules.filter(tall)); };
 function withAction(game, it, action, userSet) { return { ...it, action, userSet, text: bossTitle(game, it.ref, action) || it.text }; }
 const isResolved = it => it.status === "done" || it.status === "failed";
 /* Boss goals from older saves: a legacy Avoid goal is dropped under Pacifist (the rule's boss list replaces it) and becomes Escape otherwise;
@@ -3166,7 +3168,7 @@ function secRules() {
       check(c.name, planHasRule(c.id), v => toggleRule(c, v), { sw: true }),
       meta(c.rule))),
     label("Your run rules (" + rules.length + ")"),
-    rules.length ? h("ul", { class: "rulelist" }, rules.map(r => h("li", { class: "ruleitem", "data-rule": r.id },
+    rules.length ? h("ul", { class: "rulelist" }, rulesForDisplay(rules).map(r => h("li", { class: "ruleitem", "data-rule": r.id },
       h("div", null, h("span", { class: "tag " + (r.kind === "rule" ? "rule" : "custom") }, r.kind === "rule" ? "house rule" : "custom rule"), h("span", { class: "ptext" }, r.text), r.detail ? meta(r.detail) : null, wontFightBlock(game(), r, false)),
       h("div", { class: "bossctl" },
         r.kind !== "rule" ? btn("Make active", () => movePlanRule(r.id), "quiet small", { "aria-label": "Make active: " + r.text, title: "Move to active challenges" }) : null,
@@ -3558,7 +3560,7 @@ function activeView() {
       h("div", { class: "spread" }, h("h2", null, "Run rules (persistent)"),
         rules.length ? h("span", { class: "rulestally", id: "rulesTally" }, h("span", { class: "kept" }, "Kept " + (rules.length - broken)), h("span", { class: "broken" }, "Broken " + broken)) : null),
       h("p", { class: "t meta" }, "Always on for the whole run. If you break a rule, mark it Broken; click again to undo."),
-      rules.length ? h("ul", { class: "rulelist" }, rules.map(r => h("li", { class: "ruleitem" + (r.broken ? " isbroken" : ""), "data-runrule": r.id },
+      rules.length ? h("ul", { class: "rulelist" }, rulesForDisplay(rules).map(r => h("li", { class: "ruleitem" + (r.broken ? " isbroken" : ""), "data-runrule": r.id },
         h("div", null,
           h("span", { class: "tag " + (r.kind === "rule" ? "rule" : "custom") }, r.kind === "rule" ? "house rule" : "custom rule"),
           h("span", { class: "rtext" }, r.text),
