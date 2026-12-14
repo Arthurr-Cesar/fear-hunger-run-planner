@@ -70,7 +70,8 @@ p.t{margin:6px 0 12px;max-width:72ch}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:6px}
 
 /* controls: standard ones, inked */
-button.btn,.seg button{font:inherit;font-size:16px;cursor:pointer;color:var(--ink);background:var(--field);border:1px solid var(--rule2);border-radius:2px;padding:6px 14px;transition:background-color .12s,border-color .12s,color .12s}
+button.btn,a.btn,.seg button{font:inherit;font-size:16px;cursor:pointer;color:var(--ink);background:var(--field);border:1px solid var(--rule2);border-radius:2px;padding:6px 14px;transition:background-color .12s,border-color .12s,color .12s}
+a.btn{display:inline-block;text-decoration:none}
 button.btn:hover,.seg button:hover{border-color:var(--ink)}
 button.btn.primary{background:var(--red);border-color:var(--red);color:var(--paper);font-weight:600}
 button.btn.primary:hover{background:var(--ink);border-color:var(--ink)}

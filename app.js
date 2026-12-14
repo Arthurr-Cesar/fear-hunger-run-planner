@@ -2021,6 +2021,12 @@ const PT = {
  "Open": "Aberto",
  "Kept": "Mantida",
  "Report a mistake": "Reportar um erro",
+ "Found a bug or have a suggestion? Email me:": "Achou um erro ou tem uma sugestão? Me escreva:",
+ "If it is about a run, paste its link too (“Copy plan link” or “Copy run link”).": "Se for sobre uma run, cole o link dela também (“Copiar link do plano” ou “Copiar link da run”).",
+ "Copy email": "Copiar e-mail",
+ "Copied": "Copiado",
+ "Open email app": "Abrir no app de e-mail",
+ "Close": "Fechar",
  "Copy this link:": "Copie este link:",
  "This run is too long for a link. Use Save backup instead.": "Esta run é grande demais para um link. Use Salvar backup.",
  "Link copied. Whoever opens it gets this run as their plan.": "Link copiado. Quem abrir recebe esta run como plano.",
@@ -2493,6 +2499,25 @@ function changeSetup(title, apply) {
   document.body.appendChild(dlg);
   dlg.showModal();
   dlg.scrollTop = 0; // focusing the first button scrolls a small screen past the title
+}
+/* The address is joined here so scrapers do not find it written out, and is only drawn after a click. */
+function reportDialog() {
+  const mail = ["fhrunplanner", "gmail.com"].join("@");
+  const copy = btn("Copy email", () => {
+    const done = () => { copy.textContent = tr("Copied"); };
+    const ask = () => window.prompt(tr("Copy email"), mail);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(mail).then(done, ask); else ask();
+  }, "primary");
+  const dlg = h("dialog", { class: "setupdlg", "aria-labelledby": "reportTitle" },
+    h("h2", { id: "reportTitle" }, "Report a mistake"),
+    h("p", { class: "t" }, "Found a bug or have a suggestion? Email me:"),
+    h("p", { class: "t" }, h("strong", null, mail)),
+    meta("If it is about a run, paste its link too (“Copy plan link” or “Copy run link”)."),
+    h("div", { class: "inline" }, copy, h("a", { class: "btn", href: "mailto:" + mail + "?subject=F%26H%20Run%20Planner" }, "Open email app"), btn("Close", () => dlg.close())));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.appendChild(dlg);
+  dlg.showModal();
+  dlg.scrollTop = 0;
 }
 /* Custom entry: goes to the persistent rules or to the active challenges depending on the chosen type (default Active). */
 function addCustom(draftKey, typeKey) {
@@ -3782,6 +3807,7 @@ function render() {
 }
 
 document.getElementById("langBtn").addEventListener("click", toggleLang);
+document.getElementById("bugLink").addEventListener("click", reportDialog);
 applyHeader();
 applyTheme();
 loadHash();
