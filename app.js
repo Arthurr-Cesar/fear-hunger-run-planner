@@ -35,7 +35,7 @@ const FH1 = {
   hardDiffId: "hard",
   challenges: [
     { id: "solo", name: "No companions", rule: "Do not recruit any party member (Girl, Le'garde, starters, summons)." },
-    { id: "pacifist", name: "Pacifist-ish", rule: "Only fight when you cannot run or sneak. Use Talk, Dash and kiting instead." },
+    { id: "pacifist", name: "Pacifist-ish", rule: "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never." },
     { id: "nohealing", name: "No healing items", rule: "No vials, herbs or healing food in battle. Beds, rest and the Hexen are fine." },
     { id: "skipintro", name: "Skip the intro", rule: "Take the skipped-intro kit and skills, no choices." },
     { id: "ironman", name: "Ironman", rule: "No reloading after a death. The run ends where it ends." },
@@ -194,8 +194,8 @@ const FH2 = {
   ],
   hardDiffId: "maso",
   challenges: [
-    { id: "solo", name: "No companions", rule: "Do not recruit anyone. Ghouls and summons count as companions." },
-    { id: "pacifist", name: "Pacifist-ish", rule: "Fight only when you cannot run. Use Talk, Persuade, traps and stealth." },
+    { id: "solo", name: "No companions", rule: "Do not recruit anyone. Ghouls, the villager and the goat are NOT allowed either: they and summons count as companions." },
+    { id: "pacifist", name: "Pacifist-ish", rule: "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never." },
     { id: "nohealing", name: "No healing items", rule: "No vials, herbs or healing food in battle." },
     { id: "skiphist", name: "Skip the history", rule: "Take the skipped-history kit and skills." },
     { id: "ironman", name: "Ironman", rule: "No reloading after a death." },
@@ -602,6 +602,7 @@ function banReason(game, kind, ref, ctx) {
   const fixed = (BANNED[game][ctx.diff] || {})[key] || (MINHAS_PROIBICOES[game][ctx.diff] || {})[key];
   if (fixed) return fixed;
   if (game === "fh2" && key === "rule:nosleep" && ctx.ending === "B") return "Ending B needs Day 3, and time only moves when you sleep.";
+  if (game === "fh2" && key === "rule:pacifist" && (ctx.ending === "B" || ctx.ending === "C")) return "Endings B and C need every other contestant eliminated.";
   if (key === "objective:marry_enki") return "a Marriage with Enki crashes the game (wiki: Marriage).";
   if (game === "fh1" && ctx.ending === "S" && ctx.start) {
     const why = S_BANS.all[key] || (S_BANS[ctx.start] || {})[key];
@@ -670,7 +671,7 @@ const OBJECTIVES = {
     { id: "blacksteel", title: "Get the Black steel (Moonless Beast)", feat: true, combat: "Guaranteed drop from Moonless Beast", where: "wiki: Black steel", detail: "Drops from the Moonless Beast only if the Black steel was destroyed or August is dead." },
     { id: "sergal", title: "Beat Rancid and take the Sergal spear", feat: true, combat: "Rancid the Sergal fight", where: "wiki: Rancid the Sergal", detail: "Altar of the One God: destroy at least one arm. Second fight on Day 3 in the Maiden Forest (interact with Iki Turso's corpse). On Masoχ-S/M count only on the first fight: the second one looks unreachable with a Day 3 Night start." },
     { id: "joymask", title: "Get the Joy mask", feat: true, onlyStart: "osaa", onlyWhy: "the White key only comes from O'saa's full text adventure.", where: "wiki: Joy mask / White key", detail: "O'saa only: in the full text adventure, search the desk by the dead archaeologist 11 times in a row without forcing it. White key opens the hidden door between the Mayor's Manor gate and the Orphanage gate." },
-    { id: "eyesylvian", title: "Get the Eye of Sylvian", feat: true, where: "wiki: Eye of Sylvian", detail: "Guaranteed loot from a chest behind the Ratkin gang in Foundations of Decay." },
+    { id: "eyesylvian", title: "Get the Eye of Sylvian", feat: true, combat: "The Ratkin gang ambush", where: "wiki: Eye of Sylvian", detail: "Guaranteed loot from a chest behind the Ratkin gang in Foundations of Decay." },
     { id: "hardheart", ends: ["A", "B"], title: "Get the Hardened heart from the tied up man", feat: true, where: "wiki: Hardened heart", detail: "Sylvian's Square, Day 3 Night, only if you shooed the crows away from him on each day. Buying it does not count." },
     { id: "pinecone", title: "Get the Pinecone Pig", feat: true, where: "wiki: Pinecone Pig", detail: "Draw the Vinushka sigil on the Asymmetric Circle in the Abandoned House basement, then check the left side of the tree on the first floor." },
     { id: "endA", ending: "A", title: "Reach Ending A: The Machine God", basis: "Ending A: The Machine God", src: "bunker", where: "Routes: section title" },
@@ -747,8 +748,8 @@ const S_BANS = {
   all: { "rule:nomarriage": "becoming a Marriage already locks Ending S, so this rule adds nothing." },
   cahara: both(["boss:francois", "boss:sylvian"], OFF_ROUTE),
   darce: { ...both(["boss:francois", "boss:sylvian"], OFF_ROUTE), "rule:nomagic": "Rebirth of the beloved is love magic.", "rule:nobooks": "the Torn Instructions scroll has to be read." },
-  enki: { ...both(["boss:valteil", "boss:francois", "boss:tormented", "boss:granny"], IN_ROUTE), "rule:nomagic": "the route needs the Walk on water spell.", "objective:endsoul": IN_ROUTE, "objective:bluesin": "using the Passages of Ma'habre early can close Nosramus' second laboratory." },
-  ragnvaldr: { ...both(["boss:crow", "boss:salmon", "boss:angel", "boss:tormented", "boss:valteil", "boss:francois"], IN_ROUTE), "boss:sylvian": OFF_ROUTE, "rule:pacifist": "collecting every soul needs many kills.", "objective:endsoul": IN_ROUTE }
+  enki: { ...both(["boss:valteil", "boss:francois", "boss:tormented", "boss:granny"], IN_ROUTE), "rule:pacifist": "the route needs you to defeat Valteil and Francois.", "rule:nomagic": "the route needs the Walk on water spell.", "objective:endsoul": IN_ROUTE, "objective:bluesin": "using the Passages of Ma'habre early can close Nosramus' second laboratory." },
+  ragnvaldr: { ...both(["boss:crow", "boss:salmon", "boss:angel", "boss:tormented", "boss:valteil", "boss:francois", "boss:granny"], IN_ROUTE), "boss:sylvian": OFF_ROUTE, "rule:pacifist": "collecting every soul needs many kills.", "objective:endsoul": IN_ROUTE }
 };
 /* With Ending S as the target, the starter's whole route is in the plan and cannot be taken out. */
 const isRoute = it => it.kind === "objective" && /^(s_|endS_)/.test(it.ref || "");
@@ -851,12 +852,13 @@ function itemRuleConflict(game, ruleRef, it) {
   const goal = it.kind === "objective" ? findObjective(game, it.ref) : null;
   const drop = { label: "Remove this goal", type: "removeItem" };
   if (game === "fh2" && ruleRef === "nosleep" && needsSleep(it)) return { reason: "this needs a later day, and time only moves when you sleep.", fix: drop };
+  if (game === "fh2" && ruleRef === "skiphist" && it.ref === "joymask") return { reason: "skipping the history also skips the text adventure that gives the White key.", fix: drop };
   if (ruleRef === "nobooks" && it.ref === "bluesin") return { reason: "without reading the Passages of Ma'habre the mines collapse.", fix: drop };
   if (ruleRef === "nomagic" && ["undead", "skeleton", "demonkid"].includes(it.kind === "recruit" ? it.ref : goal && goal.person)) return { reason: "this companion is raised with a spell (Necromancy or Demon seed).", fix: drop };
   if (ruleRef === "nomarriage" && goal && goal.verb === "marry") return { reason: "this goal is a Marriage.", fix: drop };
   if (ruleRef === "pacifist" && it.kind === "objective") {
     const o = findObjective(game, it.ref);
-    if (o && o.combat && (o.verb || o.feat)) return { reason: "this goal needs a fight.", fix: { label: "Remove this goal", type: "removeItem" } };
+    if (o && o.combat) return { reason: "this goal needs a fight.", fix: { label: "Remove this goal", type: "removeItem" } };
   }
   if (ruleRef === "pacifist" && it.kind === "boss" && it.action === "defeat") {
     const info = bossInfo(game, it.ref);
@@ -889,18 +891,20 @@ function needsSleep(it) {
   if (it.kind === "recruit") return LATE_JOIN.includes(it.ref);
   if (it.kind !== "objective") return false;
   const [, verb, who] = /^(save|sac|kill)_(\w+)$/.exec(it.ref || "") || [];
-  return verb ? (verb === "kill" ? who !== "abella" : LATE_JOIN.includes(who)) : ["hardheart", "endB"].includes(it.ref);
+  return verb ? (verb === "kill" ? who !== "abella" : LATE_JOIN.includes(who) || (verb === "save" && who === "tanaka")) : ["hardheart", "endB"].includes(it.ref);
 }
 /* Goals that clash in time (wiki: Moonscorch, Abella, Henryk). */
 const NIGHT3 = ["hardheart", "kill_karin", "kill_marina", "kill_osaa"];
-function timeClashes(items) {
+function timeClashes(items, startId) {
+  /* Olivia only turns early once Daan is Pocketcat, which never happens while you play him (wiki: Moonscorch). */
+  const night3 = startId === "daan" ? NIGHT3.concat("kill_olivia") : NIGHT3;
   const open = items.filter(i => !isResolved(i)), ref = i => i.kind === "objective" ? i.ref : "";
   const saving = open.some(i => /^save_/.test(ref(i))), henryk = open.some(i => ref(i) === "save_henryk");
-  return open.map(it => ({ it, why: saving && NIGHT3.includes(ref(it)) ? "this only happens on Day 3 Night, and the people you save have to be out before then."
+  return open.map(it => ({ it, why: saving && night3.includes(ref(it)) ? "this only happens on Day 3 Night, and the people you save have to be out before then."
     : henryk && (/^(save|sac)_abella$/.test(ref(it)) || (it.kind === "recruit" && it.ref === "abella")) ? "saving Henryk means entering the Mayor's Manor before meeting Abella, and then she moonscorches." : "" })).filter(x => x.why);
 }
 /* rule vs rule, rule vs chosen start */
-function ruleLevelConflicts(game, refs, startId) {
+function ruleLevelConflicts(game, refs, startId, diff) {
   const out = [], has = r => refs.includes(r);
   if (game === "fh1") {
     if (has("nobooks") && has("nobook")) out.push({ key: "r:nobooks+nobook", type: "rules", short: "No books + No Book of enlightenment", text: "No books already covers the Book of enlightenment.", fix: { label: "Remove No Book of enlightenment", type: "rule", ref: "nobook" } });
@@ -908,6 +912,8 @@ function ruleLevelConflicts(game, refs, startId) {
     if (has("solo") && has("undead")) out.push({ key: "r:solo+undead", type: "rules", short: "No companions + Undead crew only", text: "No companions + Undead crew only: the first forbids every party member (\"Do not recruit any party member\"), the second needs the Ghoul and Skeleton to join you.", fix: { label: "Remove Undead crew only", type: "rule", ref: "undead" } });
     if (has("nomagic") && has("undead")) out.push({ key: "r:nomagic+undead", type: "rules", short: "No magic + Undead crew only", text: "No magic + Undead crew only: the Ghoul and Skeleton are raised with Necromancy, and No magic forbids spells.", fix: { label: "Remove Undead crew only", type: "rule", ref: "undead" } });
     if (has("nomagic") && has("skipintro") && startId === "enki") out.push({ key: "s:enki+skipintro+nomagic", type: "start", short: "No magic + Skip the intro + Enki", text: "No magic + Skip the intro + Enki: skipping the intro gives Enki Necromancy and Needle worm, but No magic forbids spells.", fix: { label: "Remove No magic", type: "rule", ref: "nomagic" } });
+    if (has("nomagic") && has("solo") && diff === "hard") out.push({ key: "r:solo+nomagic", type: "rules", short: "No companions + No magic", text: "No companions + No magic: on Hard Mode only the Ghoul and Skeleton can join, and both are raised with Necromancy, so No companions changes nothing.", fix: { label: "Remove No companions", type: "rule", ref: "solo" } });
+    if (has("nomagic") && has("nomarriage") && !has("solo") && (diff === "hard" || startId === "enki")) out.push({ key: "r:nomagic+nomarriage", type: "rules", short: "No Marriage + No magic", text: "No Marriage + No magic: the only partner left here is undead, raised with magic, so No Marriage changes nothing.", fix: { label: "Remove No Marriage", type: "rule", ref: "nomarriage" } });
   } else {
     const who = (DATA.fh2.starts.find(x => x.id === startId) || {}).name;
     const idle = (rule, why) => out.push({ key: "s:" + startId + "+" + rule, type: "start", short: ruleName(game, rule) + " + " + who, text: ruleName(game, rule) + " + " + who + ": " + why + ", so this rule changes nothing.", fix: { label: "Remove " + ruleName(game, rule), type: "rule", ref: rule } });
@@ -924,7 +930,7 @@ function ruleLevelConflicts(game, refs, startId) {
 function collectConflicts(game, startId, rules, items, keep, party, withRuleLevel, mode) {
   const refs = activeRuleRefs(rules), out = [];
   const add = c => { c.dismissed = keep.includes(c.key); out.push(c); };
-  if (withRuleLevel) ruleLevelConflicts(game, refs, startId).forEach(add);
+  if (withRuleLevel) ruleLevelConflicts(game, refs, startId, mode && mode.diff).forEach(add);
   if (mode) {
     const toS = mode.ending === "S" || items.some(i => i.kind === "objective" && (findObjective(game, i.ref) || {}).ending === "S");
     const ctx = { diff: mode.diff, start: startId, ending: toS ? "S" : mode.ending };
@@ -933,7 +939,7 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
       if (why) add({ key: "d:" + ctx.diff + ":" + ref, type: "rules", short: ruleName(game, ref), text: ruleName(game, ref) + ": " + why, fix: { label: "Remove " + ruleName(game, ref), type: "rule", ref } });
     });
     /* Walk the list narrowing the endings still reachable: an item that leaves none is the contradiction. */
-    let possible = mode.ending && mode.ending !== "random" ? [mode.ending] : openEndings(game, ctx.diff);
+    let possible = mode.ending && mode.ending !== "random" ? [mode.ending] : toS && openEndings(game, ctx.diff).includes("S") ? ["S"] : openEndings(game, ctx.diff);
     const people = new Set();
     const spared = items.filter(i => i.kind === "boss" && (i.action === "spare" || i.action === "escape")).map(i => i.ref);
     items.forEach(it => {
@@ -956,7 +962,7 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
       else add({ key: "e:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": only fits Ending " + ends.join(" or ") + ", but this run is heading to Ending " + (possible.join(" or ") || "none") + ".", fix: remove });
     });
   }
-  if (mode && game === "fh2") timeClashes(items).forEach(({ it, why }) => add({ key: "t:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": " + why, fix: { label: "Remove this goal", type: "removeItem" } }));
+  if (mode && game === "fh2") timeClashes(items, startId).forEach(({ it, why }) => add({ key: "t:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": " + why, fix: { label: "Remove this goal", type: "removeItem" } }));
   items.forEach(it => {
     if (it.status === "done" || it.status === "failed") return;
     refs.forEach(ref => {
@@ -988,6 +994,8 @@ function sanitizePlanItem(it) {
   return out;
 }
 const isRuleItem = it => it.kind === "rule";
+/* House rule descriptions are stored with the save: take them from the data so a rewording reaches old saves. */
+const freshRule = gm => r => r.kind === "rule" ? { ...r, detail: (DATA[gm].challenges.find(c => c.id === r.ref) || {}).rule || r.detail } : r;
 /* Plans store persistent rules in rules and active challenges in items (v2 plans kept both in items: house-rule items become rules).
    Boss goals saved before boss actions existed get an action from the data and rules, marked userSet:false. */
 function sanitizePlan(p, game) {
@@ -1006,6 +1014,7 @@ function sanitizePlan(p, game) {
     out.stash = Array.isArray(p.stash) ? p.stash.map(sanitizePlanItem).filter(x => x && x.kind === "boss") : [];
     out.seeded = !!p.seeded;
   }
+  out.rules = out.rules.map(freshRule(game));
   out.items = normalizeBosses(game, out.items, activeRuleRefs(out.rules));
   out.stash = normalizeBosses(game, out.stash, []);
   return syncPlan(game, out);
@@ -1060,7 +1069,7 @@ function sanitizeSnapshot(p) {
     phase: Number.isInteger(p.phase) && p.phase >= -1 && p.phase < PHASES.length ? p.phase : -1,
     outcome: ["win", "death", "abandoned"].includes(p.outcome) ? p.outcome : "", ending: clip(p.ending, 200),
     items: arr(p.items).slice(0, 200).map(i => ({ t: clip(i.t, 500), k: clip(i.k, 20), c: clip(i.c, 200), s: ["done", "failed"].includes(i.s) ? i.s : "open" })),
-    rules: arr(p.rules).slice(0, 100).map(x => ({ t: clip(x.t, 500), b: x.b === true })),
+    rules: arr(p.rules).slice(0, 100).map(x => ({ t: clip(x.t, 500), b: x.b === true, k: clip(x.k, 20) })),
     party: arr(p.party).slice(0, 60).map(m => ({ n: clip(m.n, 120), r: safeRef(m.r), s: FATE_STATES.includes(m.s) ? m.s : "with" })),
     log: sanitizeLog(p.log),
     notes: clip(p.notes, 5000)
@@ -1079,6 +1088,7 @@ function sanitizeActive(a) {
     rules = rawItems.filter(x => x.kind === "rule").map(sanitizeRunRule).filter(Boolean);
     items = rawItems.filter(x => x.kind !== "rule").map(sanitizeRunItem).filter(Boolean);
   }
+  rules = rules.map(freshRule(gm));
   items = normalizeBosses(gm, items, activeRuleRefs(rules));
   items = items.map(it => {
     const soul = soulOf(it);
@@ -1092,6 +1102,7 @@ function sanitizeActive(a) {
     keep: strArr(a.keep),
     start: typeof a.start === "string" ? a.start : "",
     diff: typeof a.diff === "string" ? a.diff : "",
+    ending: ENDINGS[gm].includes(a.ending) ? a.ending : "random",
     started: typeof a.started === "string" ? a.started : "",
     rules, items,
     party: sanitizeParty(a.party),
@@ -1479,7 +1490,7 @@ const PT = {
  "Crate loot replaces Cloth fragment with Dirty toilet paper.": "O loot de caixote troca Cloth fragment por Dirty toilet paper.",
  "More frequent ambushes. Extra Bellends on rooftops. All Death masks are active. Poes spawn when you enter a room with a radio.": "Emboscadas mais frequentes. Bellends extras nos telhados. Todas as Death masks ativas. Poes surgem quando você entra em uma sala com rádio.",
  "If the Tunnel 1 Telelectroscope is on, a Platoon ambushes you in Prehevil Ruined Streets before the north staircase.": "Se o Telelectroscope do Tunnel 1 estiver ligado, um Platoon te embosca nas Prehevil Ruined Streets antes da escada norte.",
- "Do not recruit anyone. Ghouls and summons count as companions.": "Não recrute ninguém. Ghouls e invocações contam como companheiros.",
+ "Do not recruit anyone. Ghouls, the villager and the goat are NOT allowed either: they and summons count as companions.": "Não recrute ninguém. Ghouls, o villager e a cabra também NÃO são permitidos: eles e as invocações contam como companheiros.",
  "Fight only when you cannot run. Use Talk, Persuade, traps and stealth.": "Lute só quando não der para correr. Use Talk, Persuade, armadilhas e furtividade.",
  "No vials, herbs or healing food in battle.": "Nada de frascos, ervas ou comida de cura em batalha.",
  "Skip the history": "Pular a história",
@@ -2089,7 +2100,24 @@ const PT = {
  "The Ending B boss.": "O chefe do Final B.",
  "Treat as a superboss.": "Trate como superchefe.",
  "The contestant turns hostile": "O participante fica hostil",
+ "The Ratkin gang ambush": "A emboscada da gangue de Ratkin",
  "Ironman": "Ironman",
+ "These no longer fit with this change:": "Com essa mudança, isto fica em conflito:",
+ "Rerolling swaps only what is listed here. Everything else stays, and so does anything you typed.": "Sortear de novo troca só o que está listado aqui. O resto continua, inclusive o que você escreveu.",
+ "Conflicts rerolled.": "Conflitos sorteados de novo.",
+ "⟳ Reroll challenges": "⟳ Sortear de novo",
+ "Go back": "Voltar como estava",
+ "Done": "Feito",
+ "Failed": "Falhou",
+ "recruit the Girl": "recrutar The Girl",
+ "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never.": "Fuja sempre que puder. Só lute se não der para correr, contornar ou conversar, inclusive contra inimigos comuns no caminho. Chefes opcionais: nunca.",
+ "Endings B and C need every other contestant eliminated.": "Os Finais B e C exigem eliminar todos os outros participantes.",
+ "the route needs you to defeat Valteil and Francois.": "a rota exige derrotar Valteil e Francois.",
+ "skipping the history also skips the text adventure that gives the White key.": "pular a história também pula a aventura em texto que dá a White key.",
+ "No companions + No magic": "Sem companheiros + Sem magia",
+ "No companions + No magic: on Hard Mode only the Ghoul and Skeleton can join, and both are raised with Necromancy, so No companions changes nothing.": "Sem companheiros + Sem magia: no Hard Mode só entram o Ghoul e o Skeleton, e os dois são criados com Necromancy, então Sem companheiros não muda nada.",
+ "No Marriage + No magic": "Sem Marriage + Sem magia",
+ "No Marriage + No magic: the only partner left here is undead, raised with magic, so No Marriage changes nothing.": "Sem Marriage + Sem magia: o único parceiro que sobra aqui é um morto-vivo, criado com magia, então Sem Marriage não muda nada.",
  "Recruit them, then offer them on an Asymmetric circle with the Gro-goroth sigil (Skin Bible - Gro-goroth and Chalk). They turn hostile: kill them.": "Recrute e depois ofereça em um círculo Asymmetric com o sigilo de Gro-goroth (Skin Bible - Gro-goroth e Chalk). A pessoa fica hostil: mate-a."
 };
 let ptNames = null;
@@ -2101,10 +2129,13 @@ function ptInit() {
       PT[b.where + ". " + b.note] = (PT[b.where] || b.where) + ". " + (PT[b.note] || b.note);
     });
     DATA[g].companions.forEach(c => names.add(recruitName(c)));
+    names.add("August");
     FATES[g].forEach(([, l]) => { if (PT[l]) PT[l.toLowerCase()] = ptLower(PT[l]); });
   });
   ptNames = names;
 }
+const ptN = (n, one, many) => n + " " + (n === "1" ? one : many);
+const ptCounts = (a, b, c) => ptN(a, "feito", "feitos") + ", " + ptN(b, "falho", "falhos") + ", " + ptN(c, "aberto", "abertos");
 const ptJoin = s => s.split(" or ").map(tr).join(" ou ");
 const ptRolled = s => s.replace(" on ", " em ").replace("no house rules", "sem regras da casa")
   .replace(/(\d+) house rules?/, (m, n) => n + (n === "1" ? " regra da casa" : " regras da casa"))
@@ -2119,8 +2150,8 @@ const PT_RE = [
   [/^Entry (\d+) of (\d+)(.*)$/, (i, n, rest) => "Registro " + i + " de " + n + rest],
   [/^Moves the clock to (.+)\.$/, p => "Avança o relógio para " + p.charAt(0).toLowerCase() + p.slice(1) + "."],
   [/^Remove entry: (.+)$/, t => "Remover registro: " + t],
-  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\. Rules kept: (\d+)\/(\d+)\.$/, (a, b, c, d, e) => "Desafios ativos: " + a + " concluídos, " + b + " falharam, " + c + " abertos. Regras mantidas: " + d + "/" + e + "."],
-  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\.$/, (a, b, c) => "Desafios ativos: " + a + " concluídos, " + b + " falharam, " + c + " abertos."],
+  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\. Rules kept: (\d+)\/(\d+)\.$/, (a, b, c, d, e) => "Desafios ativos: " + ptN(a, "concluído", "concluídos") + ", " + ptN(b, "falhou", "falharam") + ", " + ptN(c, "aberto", "abertos") + ". Regras mantidas: " + d + "/" + e + "."],
+  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\.$/, (a, b, c) => "Desafios ativos: " + ptN(a, "concluído", "concluídos") + ", " + ptN(b, "falhou", "falharam") + ", " + ptN(c, "aberto", "abertos") + "."],
   [/^Load the shared run as your (.+) plan\? It replaces that plan\. Your active run and history stay\.$/, l => "Carregar a run compartilhada como seu plano de " + l + "? Ela substitui esse plano. Sua run ativa e o histórico continuam."],
   /* history cells add a space after the text */
   [/^(.*\S)(\s+)$/, (a, sp) => tr(a) + sp],
@@ -2172,9 +2203,9 @@ const PT_RE = [
   [/^A run is in progress: (.+), (.+), (.+)\.$/, (g, s, d) => "Há uma run em andamento: " + g + ", " + tr(s) + ", " + d + "."],
   [/^Where is (.+)$/, n => "Onde está " + tr(n)],
   [/^Playing as (.+)$/, n => "Jogando de " + tr(n)],
-  [/^(\d+) done, (\d+) failed, (\d+) open$/, (a, b, c) => a + " feitos, " + b + " falhos, " + c + " abertos"],
-  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\. Current: (\d+)\. (.+)$/, (a, b, c, n, x) => "Desafios: " + a + " feitos, " + b + " falhos, " + c + " abertos. Atual: " + n + ". " + tr(x)],
-  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\. All challenges resolved\.$/, (a, b, c) => "Desafios: " + a + " feitos, " + b + " falhos, " + c + " abertos. Tudo resolvido."],
+  [/^(\d+) done, (\d+) failed, (\d+) open$/, (a, b, c) => ptCounts(a, b, c)],
+  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\. Current: (\d+)\.$/, (a, b, c, n) => "Desafios: " + ptCounts(a, b, c) + ". Atual: " + n + "."],
+  [/^Active challenges: (\d+) done, (\d+) failed, (\d+) open\. All challenges resolved\.$/, (a, b, c) => "Desafios: " + ptCounts(a, b, c) + ". Tudo resolvido."],
   [/^Kept (\d+)\/(\d+)$/, (a, b) => "Mantidas " + a + "/" + b],
   [/^Kept (\d+)$/, n => "Mantidas " + n],
   [/^Broken (\d+)$/, n => "Quebradas " + n],
@@ -2197,9 +2228,10 @@ const PT_RE = [
   [/^(.+) died$/, n => known(n, n + " morreu")],
   [/^(\d+)\. (.+)$/, (n, x) => n + ". " + tr(x)],
   [/^(.+?): (.+) \((.+) joined\)$/, (a, b, n) => tr(a) + ": " + tr(b) + " (" + n + " entrou)"],
-  [/^(Boss action|Boss class from the data|Recruit goal|Goal|Got it|Done|Failed|Broken|Undo broken|Start|Difficulty|Source): (.+)$/, (a, b) => ({ "Boss action": "Ação do chefe", "Boss class from the data": "Classe do chefe", "Recruit goal": "Meta de recrutar", "Goal": "Meta", "Got it": "Peguei", "Done": "Feito", "Failed": "Falhou", "Broken": "Quebrada", "Undo broken": "Desfazer quebra", "Start": "Personagem", "Difficulty": "Dificuldade", "Source": "Fonte" })[a] + ": " + tr(b)],
+  [/^(Boss action|Boss class from the data|Recruit goal|Goal|Got it|Done|Failed|Broken|Undo broken|Start|Difficulty|Source|Target ending): (.+)$/, (a, b) => ({ "Boss action": "Ação do chefe", "Boss class from the data": "Classe do chefe", "Recruit goal": "Meta de recrutar", "Goal": "Meta", "Got it": "Peguei", "Done": "Feito", "Failed": "Falhou", "Broken": "Quebrada", "Undo broken": "Desfazer quebra", "Start": "Personagem", "Difficulty": "Dificuldade", "Source": "Fonte", "Target ending": "Final escolhido" })[a] + ": " + tr(b)],
   /* "goal title: reason" in conflict messages */
   [/^(.+: .+)$/, s => {
+    if (s.split(": ").length > 5) return null; // every split recurses, so long text would take minutes
     let partial = null;
     for (let i = s.indexOf(": "); i >= 0; i = s.indexOf(": ", i + 2)) {
       const a = s.slice(0, i), b = s.slice(i + 2), x = tr(a), y = tr(b);
@@ -2281,6 +2313,10 @@ function toggleLang() {
 }
 
 /* ======================= DOM helpers ======================= */
+/* h() translates strings; what the player typed goes in as a ready text node so it stays as typed. */
+const raw = s => document.createTextNode(s);
+const typed = it => it.kind === "custom" || it.kind === "goal" ? raw(it.text) : it.text;
+const logNode = e => e.k === "note" ? raw(e.t) : logLine(e);
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   if (attrs) for (const k of Object.keys(attrs)) {
@@ -2318,7 +2354,7 @@ function props(items) {
   return dl;
 }
 function label(t) { return h("div", { class: "label" }, t); }
-function meta(t) { return h("div", { class: "meta" }, t); }
+function meta(...t) { return h("div", { class: "meta" }, ...t); }
 function textInput(draftKey, placeholder, onEnter, aria) {
   const input = h("input", { type: "text", placeholder, "aria-label": aria || placeholder, "data-draft": draftKey });
   input.value = drafts[draftKey] || "";
@@ -2348,7 +2384,7 @@ function extras(k, lbl) {
     items.length > 0 ? label("Your additions") : null,
     items.map(it => h("div", { class: "row item" },
       h("div", { class: "spread" },
-        check(it.text, it.done, v => upd(g => ({ ...g, extras: { ...g.extras, [k]: (g.extras[k] || []).map(x => x.id === it.id ? { ...x, done: v } : x) } }))),
+        check(raw(it.text), it.done, v => upd(g => ({ ...g, extras: { ...g.extras, [k]: (g.extras[k] || []).map(x => x.id === it.id ? { ...x, done: v } : x) } }))),
         btn("Remove", () => upd(g => ({ ...g, extras: { ...g.extras, [k]: (g.extras[k] || []).filter(x => x.id !== it.id) } })), "quiet small")))),
     h("label", { class: "field" }, h("span", null, lbl), h("div", { class: "addline" }, input, btn("Add", add))));
 }
@@ -2421,6 +2457,26 @@ function planFix(c, f) {
   else if (f.type === "removeItem") removePlanItem(c.itemId);
   else if (f.type === "rule") { const r = plan().rules.find(x => x.kind === "rule" && x.ref === f.ref); if (r) removePlanRule(r.id); }
 }
+/* Changing the setup can strand goals and rules: list them and let the player reroll or go back. */
+function changeSetup(title, apply) {
+  const gm = game(), before = { g: S.g[gm], p: S.plan[gm] };
+  const had = new Set(planConflicts().map(c => c.key));
+  apply();
+  const fresh = planConflicts().filter(c => !c.dismissed && !had.has(c.key));
+  if (!fresh.length) return;
+  const undo = () => { S.g[gm] = before.g; S.plan[gm] = before.p; save(); render(); };
+  const reroll = () => rerollConflicts(had);
+  const close = then => () => { dlg.close(); dlg.remove(); then(); };
+  const dlg = h("dialog", { class: "setupdlg", "aria-labelledby": "setupdlgTitle" },
+    h("h2", { id: "setupdlgTitle" }, title),
+    h("p", { class: "t" }, "These no longer fit with this change:"),
+    h("ul", null, fresh.map(c => h("li", null, c.text))),
+    meta("Rerolling swaps only what is listed here. Everything else stays, and so does anything you typed."),
+    h("div", { class: "inline" }, btn("⟳ Reroll challenges", () => close(reroll)(), "primary"), btn("Go back", () => close(undo)())));
+  dlg.addEventListener("cancel", e => { e.preventDefault(); close(undo)(); }); // Escape loses nothing
+  document.body.appendChild(dlg);
+  dlg.showModal();
+}
 /* Custom entry: goes to the persistent rules or to the active challenges depending on the chosen type (default Active). */
 function addCustom(draftKey, typeKey) {
   const text = (drafts[draftKey] || "").trim();
@@ -2479,7 +2535,7 @@ function genCandidates(gm, refs) {
     if (opt && !canEscape(gm, b.id) && !SUMMONED[gm].includes(b.id)) out.push({ kind: "boss", ref: b.id, action: "spare" });
   });
   objectivesFor(gm).forEach(o => {
-    if (pac && o.combat) return; // endings the data says need kills are never generated under Pacifist-ish
+    if (pac && (o.combat || (o.boss && isOptionalBoss(gm, o.boss)))) return; // nothing that needs a kill or an optional boss under Pacifist-ish
     if (gm === "fh2" && o.verb === "kill" && !moonCond(gm, o)) return;
     out.push({ kind: "objective", ref: o.id });
   });
@@ -2500,7 +2556,7 @@ function makeGenItem(gm, c) {
 }
 const sameThing = (a, b) => a.kind === b.kind && a.ref === b.ref;
 /* Returns a random list (4-8 items, random order) that has zero conflicts with the given rules/start, plus no duplicate of a kept item. */
-function generateChallenges(gm, startId, rules, kept, mode) {
+function generateChallenges(gm, startId, rules, kept, mode, swap) { // swap: { n, ending } fills holes only
   const refs = activeRuleRefs(rules);
   const pool = shuffle(genCandidates(gm, refs));
   const target = GEN_MIN + Math.floor(Math.random() * (GEN_MAX - GEN_MIN + 1));
@@ -2508,21 +2564,24 @@ function generateChallenges(gm, startId, rules, kept, mode) {
   /* Pick the target ending first: it must be reachable with this difficulty, rules and the items you kept. */
   const wanted = mode.ending && mode.ending !== "random" ? [mode.ending] : shuffle(openEndings(gm, mode.diff));
   let ending = null, goal = null;
-  for (const e of wanted) {
+  for (const e of swap && !swap.ending && mode.ending === "random" ? [] : wanted) {
     const o = objectivesFor(gm).find(x => x.ending === e && !x.step && !(x.onlyStart && x.onlyStart !== startId));
     if (!o || (forbidsOptional(refs) && o.combat)) continue;
+    if (swap && e === "S" && mode.ending !== "S") continue; // a swap never turns the run into an Ending S run
     if (e === "S" && mode.ending !== "S" && refs.some(r => banReason(gm, "rule", r, { diff: mode.diff, start: startId, ending: "S" }))) continue;
     const have = kept.find(k => k.kind === "objective" && k.ref === o.id);
     const it = have ? null : makeGenItem(gm, { kind: "objective", ref: o.id });
     const ctxE = { diff: mode.diff, ending: e };
-    const before = collectConflicts(gm, startId, rules, kept, [], [], true, ctxE).length;
+    // a swap also has to fit the goals that stay, so it counts them as they stand now
+    const before = collectConflicts(gm, startId, rules, kept, [], [], true, swap ? mode : ctxE).length;
     if (!it || collectConflicts(gm, startId, rules, kept.concat([it]), [], [], true, ctxE).length === before) { ending = e; goal = it; break; }
   }
   if (ending) mode = { diff: mode.diff, ending };
+  if (swap && !swap.ending) goal = null;
   /* Ending S: the whole route goes in first, in order, then a few random extras that do not get in its way. */
-  const route = ending === "S" ? objectivesFor(gm).filter(o => o.step && o.onlyStart === startId && !kept.some(k => k.ref === o.id)).map(o => makeGenItem(gm, { kind: "objective", ref: o.id })) : [];
+  const route = ending === "S" && !swap ? objectivesFor(gm).filter(o => o.step && o.onlyStart === startId && !kept.some(k => k.ref === o.id)).map(o => makeGenItem(gm, { kind: "objective", ref: o.id })) : [];
   const extras = 1 + Math.floor(Math.random() * S_EXTRAS_MAX);
-  const limit = ending === "S" ? extras : target - (goal ? 1 : 0);
+  const limit = swap ? swap.n - (goal ? 1 : 0) : ending === "S" ? extras : target - (goal ? 1 : 0);
   /* Problems already in the items you kept must not block the whole draw. */
   const baseline = count(kept.concat(route, goal ? [goal] : []));
   const picked = [];
@@ -2558,12 +2617,44 @@ function shuffleChallenges() {
   save(); render();
   toast("Challenges shuffled.");
 }
+/* Swaps only what a setup change broke, each new goal in the old one's place. had: conflict keys from before the change. */
+function rerollConflicts(had) {
+  const gm = game(), g = gs(), mode = { diff: g.diff, ending: g.ending };
+  const fresh = list => list.filter(c => !c.dismissed && !had.has(c.key));
+  const badRules = new Set(fresh(planConflicts()).filter(c => c.type !== "item").map(c => c.fix.ref));
+  const size = plan().rules.length;
+  // dropping a rule can bring stashed boss goals back, so goals are checked after it
+  const p = syncPlan(gm, { ...plan(), rules: plan().rules.filter(r => !(r.kind === "rule" && badRules.has(r.ref))) });
+  const badIds = new Set(fresh(collectConflicts(gm, g.start, p.rules, p.items, p.keep, [], true, mode)).map(c => c.itemId));
+  const out = p.items.filter(it => badIds.has(it.id) && it.kind !== "custom" && it.kind !== "goal" && !isRoute(it));
+  const kept = p.items.filter(it => !out.includes(it));
+  let rules = p.rules;
+  const clashes = list => collectConflicts(gm, g.start, list, kept, [], [], true, mode).length;
+  for (const c of shuffle(data().challenges)) {
+    if (rules.length >= size) break;
+    if (badRules.has(c.id) || rules.some(r => r.ref === c.id) || sNeeds(c.id, gm, g.start, g.diff, g.ending)) continue;
+    if (visibleItems(gm, kept, [c.id]).length < kept.length) continue; // must not hide a goal that stays
+    const next = rules.concat([{ id: uid(), kind: "rule", ref: c.id, text: c.name, detail: c.rule }]);
+    if (clashes(next) <= clashes(rules)) rules = next;
+  }
+  const isEnding = it => it.kind === "objective" && !!(findObjective(gm, it.ref) || {}).ending;
+  const picked = out.length ? generateChallenges(gm, g.start, rules, kept, mode, { n: out.length, ending: out.some(isEnding) }) : [];
+  let goal = picked.find(isEnding);
+  const rest = picked.filter(x => x !== goal);
+  const items = p.items.map(it => {
+    if (!out.includes(it)) return it;
+    if (goal && isEnding(it)) { const next = goal; goal = null; return next; }
+    return rest.shift();
+  }).filter(Boolean);
+  updPlan(() => ({ ...p, rules, items }));
+  toast("Conflicts rerolled.");
+}
 function doRoll() {
   const d = data(), g = gs();
   const recent = S.history.filter(x => x.game === game()).slice(-2).map(x => x.start);
   let pool = d.starts;
   if (g.avoidRecent) {
-    const filtered = pool.filter(s => !recent.includes(s.name));
+    const filtered = pool.filter(s => !recent.includes(s.name) && !recent.includes(s.name + " (" + s.role + ")"));
     if (filtered.length > 0) pool = filtered;
   }
   const s = pick(pool);
@@ -2616,7 +2707,7 @@ function startRun() {
     keep: plan().keep.slice(),
     rules: plan().rules.map(it => ({ ...it, broken: false, brokenAt: "" })),
     items: plan().items.map(it => ({ ...it, status: "open" })),
-    party: [], notes: "", phase: 0, log: []
+    party: [], notes: g.notes.run || "", ending: g.ending, phase: 0, log: []
   };
   S.active.log = [logEntry(S.active, "start", { n: start.name, r: start.id })];
   confirmEnd = false; viewPlan = false; rolled = "";
@@ -2654,6 +2745,7 @@ function runFix(c, f) {
   f = f || c.fix;
   if (f.type === "action") setRunAction(c.itemId, f.action);
   else if (f.type === "removeItem") removeRunItem(c.itemId);
+  else if (f.type === "rule") updActive(a => ({ ...a, rules: a.rules.filter(r => !(r.kind === "rule" && r.ref === f.ref)) }));
   else if (f.type === "break") { const r = (S.active.rules || []).find(x => x.kind === "rule" && x.ref === f.ref && !x.broken); if (r) toggleBroken(r.id); }
 }
 function brokenLog(a, r, on) {
@@ -2745,8 +2837,9 @@ function setFate(person, state) {
     toast("Your party is full. Leave someone behind first.");
     return;
   }
-  const twins = SUMMON_ALLY.includes(person.ref) ? a.party.filter(p => p.ref === person.ref).length : 0;
-  const next = { ...(cur || { id: uid(), name: person.name + (twins ? " " + (twins + 1) : ""), ref: person.ref || null }), state, joined: ["with", "sacrificed", "married"].includes(state) || !!(cur && cur.joined) };
+  let name = person.name;
+  if (SUMMON_ALLY.includes(person.ref)) for (let i = 2; a.party.some(p => p.name === name); i++) name = person.name + " " + i;
+  const next = { ...(cur || { id: uid(), name, ref: person.ref || null }), state, joined: ["with", "sacrificed", "married"].includes(state) || !!(cur && cur.joined) };
   const changed = !cur || cur.state !== state;
   updActive(x => ({ ...x, party: cur ? x.party.map(p => (p === cur ? next : p)) : x.party.concat([next]), log: changed ? addLog(x, logEntry(x, "fate", { n: next.name, r: next.ref, s: state, x: next.id })) : x.log }));
   if (state === "with") {
@@ -2817,7 +2910,7 @@ function runSnapshot(a, end) {
     ended: end ? end.date : "", outcome: end ? end.outcome : "", ending: end ? end.ending : "",
     phase: tracksTime(a) ? (a.phase || 0) : -1,
     items: a.items.map(it => ({ t: it.text, k: it.kind, s: it.status, c: it.cond || "" })),
-    rules: (a.rules || []).map(x => ({ t: x.text, b: !!x.broken })),
+    rules: (a.rules || []).map(x => ({ t: x.text, b: !!x.broken, k: x.kind })),
     party: a.party.map(p => ({ n: p.name, r: p.ref, s: p.state })),
     log: (a.log || []).map(({ id, x, ...e }) => e)
   };
@@ -2905,7 +2998,7 @@ function slideCard(v, e, i, n) {
     face,
     h("figcaption", null,
       h("div", { class: "jmeta" }, "Entry " + (i + 1) + " of " + n + (logWhen(e) ? ", " + logWhen(e) : "")),
-      h("p", { class: "slidetext" }, logLine(e))));
+      h("p", { class: "slidetext" }, logNode(e))));
 }
 function viewerView() {
   const v = viewing, d = DATA[v.game];
@@ -2925,7 +3018,7 @@ function viewerView() {
           h("span", { class: "pill" }, h("b", null, "Difficulty"), v.diff),
           v.started ? h("span", { class: "pill" }, h("b", null, "Started"), v.started) : null,
           v.ended ? h("span", { class: "pill" }, h("b", null, "Ended"), v.ended) : null,
-          v.outcome ? h("span", { class: "pill" }, h("b", null, "Outcome"), tr(outcomeLabel[v.outcome]) + (v.ending ? ": " + v.ending : "")) : h("span", { class: "pill" }, h("b", null, "Status"), "In progress"),
+          v.outcome ? h("span", { class: "pill" }, h("b", null, "Outcome"), outcomeLabel[v.outcome], v.ending ? [": ", raw(v.ending)] : null) : h("span", { class: "pill" }, h("b", null, "Status"), "In progress"),
           v.phase >= 0 ? h("span", { class: "pill" }, h("b", null, "Time"), tr(PHASES[v.phase])) : null),
         meta("Active challenges: " + done + " done, " + failed + " failed, " + (v.items.length - done - failed) + " open" + (v.rules.length ? ". Rules kept: " + v.rules.filter(x => !x.b).length + "/" + v.rules.length + "." : ".")),
         h("p", { class: "meta" }, "Someone shared this run with you. Nothing here changes your own planner."),
@@ -2941,20 +3034,20 @@ function viewerView() {
               btn("Previous", () => goSlide(cur - 1), "small", { disabled: cur === 0 ? "disabled" : null, id: "prevSlide" }),
               h("span", { class: "meta" }, (cur + 1) + " / " + n),
               btn("Next", () => goSlide(cur + 1), "small", { disabled: cur >= n - 1 ? "disabled" : null, id: "nextSlide" })))),
-    v.notes ? h("section", { class: "sec", id: "vnotes" }, h("h2", null, "Run notes"), h("p", { class: "vnotes" }, v.notes)) : null,
+    v.notes ? h("section", { class: "sec", id: "vnotes" }, h("h2", null, "Run notes"), h("p", { class: "vnotes" }, raw(v.notes))) : null,
     h("section", { class: "sec", id: "vparty" },
       h("h2", null, "Party"),
       v.party.length ? h("div", { class: "vparty" }, v.party.map(m => h("div", { class: "vtile is-" + m.s },
         portrait(v.game, m.r, m.n || "?", null, m.s),
-        h("b", null, m.n),
+        h("b", null, m.r ? m.n : raw(m.n)),
         h("span", { class: "meta" }, trFor(m.r, fates[m.s] || ""))))) : meta("Nobody joined or was met.")),
     h("div", { class: "runcols" },
       h("section", { class: "sec", id: "vchallenges" },
         h("h2", null, "Active challenges"),
-        v.items.length ? h("ol", { class: "vlist" }, v.items.map(i => h("li", { class: "vitem " + i.s }, h("span", { class: "rtext" }, i.t), i.c ? h("div", { class: "goalcond" }, i.c) : null, " ", h("span", { class: "meta" }, i.s === "done" ? "Done" : i.s === "failed" ? "Failed" : "Open")))) : meta("No active challenges.")),
+        v.items.length ? h("ol", { class: "vlist" }, v.items.map(i => h("li", { class: "vitem " + i.s }, h("span", { class: "rtext" }, typed({ kind: i.k, text: i.t })), i.c ? h("div", { class: "goalcond" }, i.c) : null, " ", h("span", { class: "meta" }, i.s === "done" ? "Done" : i.s === "failed" ? "Failed" : "Open")))) : meta("No active challenges.")),
       h("section", { class: "sec", id: "vrules" },
         h("h2", null, "Run rules (persistent)"),
-        v.rules.length ? h("ul", { class: "vlist" }, v.rules.map(x => h("li", { class: "vitem " + (x.b ? "failed" : "done") }, h("span", { class: "rtext" }, x.t), " ", h("span", { class: "meta" }, x.b ? "Broken" : "Kept")))) : meta("No persistent rules.")))
+        v.rules.length ? h("ul", { class: "vlist" }, v.rules.map(x => h("li", { class: "vitem " + (x.b ? "failed" : "done") }, h("span", { class: "rtext" }, typed({ kind: x.k, text: x.t })), " ", h("span", { class: "meta" }, x.b ? "Broken" : "Kept")))) : meta("No persistent rules.")))
   ];
 }
 
@@ -2983,7 +3076,7 @@ function journalSection(a) {
     h("div", { class: "addline" }, textInput("journal", "Write what happened", addJournalNote, "Journal entry"), btn("Add", addJournalNote, null, { id: "addJournal" })),
     log.length ? h("ol", { class: "journal" }, log.slice().reverse().map(e => h("li", { class: "jentry k-" + e.k },
       h("div", { class: "jmeta" }, logWhen(e)),
-      h("div", { class: "jrow" }, h("span", { class: "jtext" }, logLine(e)),
+      h("div", { class: "jrow" }, h("span", { class: "jtext" }, logNode(e)),
         e.k !== "start" ? btn("Remove", () => removeLog(e.id), "quiet small", { "aria-label": "Remove entry: " + logLine(e) }) : null)))) : meta("Nothing yet."));
 }
 
@@ -3017,7 +3110,7 @@ function importJSONText(text) {
 }
 /* ---------- share a run by link: the plan goes in the URL hash, so no server sees it ---------- */
 const SHARE_MAX = 16000;
-const slimItem = it => { const o = { kind: it.kind, text: it.text }; if (it.ref) o.ref = it.ref; if (it.action) o.action = it.action; if (it.cond) o.cond = it.cond; if (it.gen) o.gen = true; if (it.rolled) o.rolled = true; if (typeof it.userSet === "boolean") o.userSet = it.userSet; return o; };
+const slimItem = it => { const o = { id: it.id, kind: it.kind, text: it.text }; if (it.ref) o.ref = it.ref; if (it.action) o.action = it.action; if (it.cond) o.cond = it.cond; if (it.gen) o.gen = true; if (it.rolled) o.rolled = true; if (typeof it.userSet === "boolean") o.userSet = it.userSet; return o; };
 /* links leave the descriptions out to stay short: put them back from the data */
 function withDetail(gm, it) {
   if (!it || typeof it !== "object") return it;
@@ -3033,7 +3126,7 @@ function shareLink() {
   const gm = game();
   const g = S.g[gm];
   const src = plan();
-  const payload = { v: 1, game: gm, g: { start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }, rules: src.rules.map(slimItem), items: src.items.map(slimItem) };
+  const payload = { v: 1, game: gm, g: { start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }, rules: src.rules.map(slimItem), items: src.items.map(slimItem), stash: src.stash.map(slimItem), keep: src.keep };
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   const code = toB64url(bytes);
   return window.location.origin + window.location.pathname + "#run=" + code;
@@ -3066,7 +3159,7 @@ function loadShared() {
   try {
     const g = p.g && typeof p.g === "object" ? p.g : {};
     const keepG = S.g[p.game];
-    S = { ...S, game: p.game, g: { ...S.g, [p.game]: sanitizeGS(p.game, { ...keepG, start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }) }, plan: { ...S.plan, [p.game]: sanitizePlan({ rules: p.rules.map(it => withDetail(p.game, it)), items: p.items.map(it => withDetail(p.game, it)), seeded: true }, p.game) } };
+    S = { ...S, game: p.game, g: { ...S.g, [p.game]: sanitizeGS(p.game, { ...keepG, start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }) }, plan: { ...S.plan, [p.game]: sanitizePlan({ rules: p.rules.map(it => withDetail(p.game, it)), items: p.items.map(it => withDetail(p.game, it)), keep: p.keep, stash: Array.isArray(p.stash) ? p.stash.map(it => withDetail(p.game, it)) : [], seeded: true }, p.game) } };
     S.plan[p.game] = lockRoute(p.game, pruneRules(p.game, S.plan[p.game], S.g[p.game].diff), S.g[p.game]);
     viewPlan = true; rolled = "";
     save(); render(); window.scrollTo(0, 0);
@@ -3092,12 +3185,12 @@ function secSetup() {
     segmented([{ value: "fh1", label: "Fear & Hunger" }, { value: "fh2", label: "Termina" }], game(), v => { S = { ...S, game: v }; rolled = ""; save(); render(); }, "gameseg"),
     h("div", { class: "field" }, h("span", null, "Starting character"),
       h("div", { class: "picker", role: "radiogroup", "aria-label": "Starting character" }, d.starts.map(s =>
-        h("button", { type: "button", role: "radio", class: "facebtn" + (s.id === start.id ? " on" : ""), "aria-checked": String(s.id === start.id), title: s.role, onclick: () => upd(x => ({ ...x, start: s.id })) },
+        h("button", { type: "button", role: "radio", class: "facebtn" + (s.id === start.id ? " on" : ""), "aria-checked": String(s.id === start.id), title: s.role, onclick: () => changeSetup("Start: " + s.name, () => upd(x => ({ ...x, start: s.id }))) },
           portrait(game(), s.id, s.name), h("span", { class: "tname" }, s.name))))),
     h("div", { class: "grid2" },
-      h("div", { class: "field" }, h("span", null, "Difficulty"), h("div", null, segmented(d.diffs.map(x => ({ value: x.id, label: x.name })), diff.id, v => { S.plan[S.game] = pruneRules(game(), plan(), v); upd(x => ({ ...x, diff: v, ending: openEndings(game(), v).includes(x.ending) ? x.ending : "random" })); })))) ,
+      h("div", { class: "field" }, h("span", null, "Difficulty"), h("div", null, segmented(d.diffs.map(x => ({ value: x.id, label: x.name })), diff.id, v => changeSetup("Difficulty: " + d.diffs.find(x => x.id === v).name, () => { S.plan[S.game] = pruneRules(game(), plan(), v); upd(x => ({ ...x, diff: v, ending: openEndings(game(), v).includes(x.ending) ? x.ending : "random" })); }))))) ,
     h("div", { class: "field" }, h("span", null, "Target ending"),
-      h("div", null, segmented([{ value: "random", label: "Random" }].concat(openEndings(game(), diff.id).map(e => ({ value: e, label: e }))), g.ending, v => upd(x => ({ ...x, ending: v }))))),
+      h("div", null, segmented([{ value: "random", label: "Random" }].concat(openEndings(game(), diff.id).map(e => ({ value: e, label: e }))), g.ending, v => changeSetup("Target ending: " + (v === "random" ? "Random" : v), () => upd(x => ({ ...x, ending: v })))))),
     (BLOCKED_ENDINGS[game()][diff.id] || []).length ? meta("Not reachable on " + diff.name + ": Ending " + BLOCKED_ENDINGS[game()][diff.id].join(", ") + ".") : null,
     label("Roll a run"),
     h("div", { class: "grid2" },
@@ -3114,7 +3207,7 @@ function secSetup() {
       { label: "Game", value: d.label },
       { label: "Start", value: start.name + " (" + start.role + ")" },
       { label: "Difficulty", value: diff.name },
-      { label: "Run rules (persistent)", value: plan().rules.length ? plan().rules.map(r => r.text).join(", ") : "None" },
+      { label: "Run rules (persistent)", value: plan().rules.length ? plan().rules.flatMap((r, i) => [i ? ", " : null, typed(r)]) : "None" },
       { label: "Active challenges", value: String(plan().items.length) }
     ]));
 }
@@ -3197,7 +3290,7 @@ function secRules() {
       meta(c.rule))),
     label("Your run rules (" + rules.length + ")"),
     rules.length ? h("ul", { class: "rulelist" }, rulesForDisplay(rules).map(r => h("li", { class: "ruleitem", "data-rule": r.id },
-      h("div", null, h("span", { class: "tag " + (r.kind === "rule" ? "rule" : "custom") }, r.kind === "rule" ? "house rule" : "custom rule"), h("span", { class: "ptext" }, r.text), r.detail ? meta(r.detail) : null, wontFightBlock(game(), r, false)),
+      h("div", null, h("span", { class: "tag " + (r.kind === "rule" ? "rule" : "custom") }, r.kind === "rule" ? "house rule" : "custom rule"), h("span", { class: "ptext" }, typed(r)), r.detail ? meta(r.detail) : null, wontFightBlock(game(), r, false)),
       h("div", { class: "bossctl" },
         r.kind !== "rule" ? btn("Make active", () => movePlanRule(r.id), "quiet small", { "aria-label": "Make active: " + r.text, title: "Move to active challenges" }) : null,
         btn("Remove", () => removePlanRule(r.id), "quiet small", { "aria-label": "Remove " + r.text }))))) : meta("No run rules yet."),
@@ -3222,7 +3315,7 @@ function secChallenges() {
         h("div", { style: "display:flex;gap:6px;align-items:flex-start;min-width:0" },
           h("span", { class: "handle", title: "Drag to reorder", "aria-hidden": "true" }, "⠿"),
           h("span", { class: "pnum" }, (idx + 1) + "."),
-          h("div", { class: "pbody" }, h("span", { class: "tag " + it.kind }, it.kind), h("span", { class: "ptext" }, it.text), it.cond ? h("div", { class: "goalcond" }, it.cond) : null, it.detail ? meta(it.detail) : null,
+          h("div", { class: "pbody" }, h("span", { class: "tag " + it.kind }, it.kind), h("span", { class: "ptext" }, typed(it)), it.cond ? h("div", { class: "goalcond" }, it.cond) : null, it.detail ? meta(it.detail) : null,
             isRoute(it) ? h("div", { class: "required" }, "Required for " + FH1_NAMES[g.start] + "'s Ending S. It cannot be removed.") : null,
             it.kind === "boss" && it.action ? h("div", { class: "actionrow" }, h("label", { class: "actlbl" }, "Action ", actionSelect(it, setPlanAction))) : null,
             bossMetaLine(game(), it, refs),
@@ -3392,11 +3485,11 @@ function customBlock(cs) {
   };
   input = textInput(dk, "Add an item to " + cs.title, add);
   return h("div", { style: "margin-bottom:20px", class: "custom-section" },
-    h("div", { class: "spread" }, label(cs.title),
+    h("div", { class: "spread" }, label(raw(cs.title)),
       btn("Delete section", () => upd(g => ({ ...g, custom: g.custom.filter(c => c.id !== cs.id) })), "quiet small")),
     cs.items.map(it => h("div", { class: "row item" },
       h("div", { class: "spread" },
-        check(it.text, it.done, v => setItems(items => items.map(x => x.id === it.id ? { ...x, done: v } : x))),
+        check(raw(it.text), it.done, v => setItems(items => items.map(x => x.id === it.id ? { ...x, done: v } : x))),
         btn("Remove", () => setItems(items => items.filter(x => x.id !== it.id)), "quiet small")))),
     h("div", { class: "addline" }, input, btn("Add", add)));
 }
@@ -3411,15 +3504,15 @@ function historyTable() {
       h("td", null, DATA[x.game].label),
       h("td", null, x.start),
       h("td", null, x.diff),
-      h("td", null, x.outcome ? h("span", { class: "outcome " + x.outcome }, outcomeLabel[x.outcome] + (x.ending ? ": " + x.ending : "")) : h("span", { class: "meta" }, "—")),
+      h("td", null, x.outcome ? h("span", { class: "outcome " + x.outcome }, outcomeLabel[x.outcome], x.ending ? [": ", raw(x.ending)] : null) : h("span", { class: "meta" }, "—")),
       h("td", { class: "h-rules" }, x.rules ? (x.rules.length ? [
           h("div", { class: "meta" }, "Kept " + x.rules.filter(r => !r.broken).length + "/" + x.rules.length),
-          h("ul", null, x.rules.map(r => h("li", null, r.text + " ", h("span", { class: "meta" }, r.broken ? "(broken" + (r.brokenAt ? " " + r.brokenAt : "") + (r.brokenBy ? ", fought " + r.brokenBy : "") + ")" : "(kept)"))))] : h("span", { class: "meta" }, "None"))
+          h("ul", null, x.rules.map(r => h("li", null, typed(r), " ", h("span", { class: "meta" }, r.broken ? "(broken" + (r.brokenAt ? " " + r.brokenAt : "") + (r.brokenBy ? ", fought " + r.brokenBy : "") + ")" : "(kept)"))))] : h("span", { class: "meta" }, "None"))
         : h("span", { class: "meta" }, "—")),
-      h("td", { class: "h-active" }, x.results ? (x.results.length ? h("ol", null, x.results.map(r => h("li", null, r.text + " ", h("span", { class: "meta" }, st(r))))) : h("span", { class: "meta" }, "None"))
+      h("td", { class: "h-active" }, x.results ? (x.results.length ? h("ol", null, x.results.map(r => h("li", null, typed(r), " ", h("span", { class: "meta" }, st(r))))) : h("span", { class: "meta" }, "None"))
         : (x.rules ? "None" : (x.challenges.length > 0 ? x.challenges.join(", ") : "None"))),
       h("td", null, x.party ? (x.party.length ? x.party.join(", ") : h("span", { class: "meta" }, "Nobody.")) : h("span", { class: "meta" }, "—")),
-      h("td", null, x.note || ""))))));
+      h("td", null, raw(x.note || "")))))));
   /* phones show each run as a block, so every cell carries its column name */
   box.querySelectorAll("tbody tr").forEach(row => [...row.children].forEach((td, i) => { td.dataset.label = tr(cols[i]); }));
   return box;
@@ -3487,7 +3580,7 @@ function personCard(a, person, entry, cfs, warn) {
   return h("article", { class: "person is-" + entry.state, "data-party": entry.id },
     portrait(a.game, person.ref, person.name, null, entry.state),
     h("div", { class: "pinfo" },
-      SUMMON_ALLY.includes(person.ref) ? nameField(entry, person.name) : h("h4", null, person.name),
+      SUMMON_ALLY.includes(person.ref) ? nameField(entry, person.name) : h("h4", null, person.ref ? person.name : raw(person.name)),
       goals.map(g => h("div", { class: "goalnote " + g.status }, "Goal: " + g.text)),
       h("div", { class: "fates", role: "group", "aria-label": "Where is " + person.name },
         fates.map(([v, label]) => btn(trFor(person.ref, label), () => setFate(entry, v), "small fate" + (entry.state === v ? " on" : ""), { "aria-pressed": String(entry.state === v) })),
@@ -3536,7 +3629,8 @@ function activeView() {
   const curIdx = a.items.findIndex(i => i.status === "open");
   const total = a.items.length;
   const refs = activeRuleRefs(rules);
-  const cfs = collectConflicts(a.game, "", rules, a.items, a.keep || [], a.party, false);
+  const mode = { diff: (d.diffs.find(x => x.name === a.diff) || {}).id, ending: a.ending || "random" };
+  const cfs = collectConflicts(a.game, ownRef(a), rules, a.items, a.keep || [], a.party, true, mode);
   const openCf = cfs.filter(c => !c.dismissed).length;
   const warn = c => warnBox(c, f => runFix(c, f), () => runKeep(c.key, true), () => runKeep(c.key, false));
   const rows = a.items.map((it, idx) => {
@@ -3545,7 +3639,7 @@ function activeView() {
       h("span", { class: "pnum" }, (idx + 1) + "."),
       h("div", null,
         h("span", { class: "tag " + it.kind }, it.kind),
-        h("span", { class: "rtext" }, it.text),
+        h("span", { class: "rtext" }, typed(it)),
         h("span", { class: "curtag" }, "current"),
         it.cond ? h("div", { class: "goalcond" }, it.cond) : null,
         it.detail ? meta(it.detail) : null,
@@ -3583,16 +3677,17 @@ function activeView() {
       h("div", { class: "progress", title: done + " done, " + failed + " failed, " + (total - done - failed) + " open" },
         h("div", { class: "d", style: "width:" + (total ? (done / total * 100) : 0) + "%" }),
         h("div", { class: "f", style: "width:" + (total ? (failed / total * 100) : 0) + "%" })),
-      meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (curIdx >= 0 ? ". Current: " + (curIdx + 1) + ". " + a.items[curIdx].text : ". All challenges resolved.") : "No active challenges were planned for this run."),
+      meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (curIdx >= 0 ? ". Current: " + (curIdx + 1) + "." : ". All challenges resolved.") : "No active challenges were planned for this run.", curIdx >= 0 ? [" ", typed(a.items[curIdx])] : null),
       h("div", { class: "inline" }, btn("Copy run link", () => shareRun(runSnapshot(a), a.notes), "small", { id: "runLinkBtn" }), btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
     h("section", { class: "sec rulespanel", id: "runrules" },
       h("div", { class: "spread" }, h("h2", null, "Run rules (persistent)"),
         rules.length ? h("span", { class: "rulestally", id: "rulesTally" }, h("span", { class: "kept" }, "Kept " + (rules.length - broken)), h("span", { class: "broken" }, "Broken " + broken)) : null),
       h("p", { class: "t meta" }, "Always on for the whole run. If you break a rule, mark it Broken; click again to undo."),
+      cfs.filter(c => c.type === "rules" || c.type === "start").map(warn),
       rules.length ? h("ul", { class: "rulelist" }, rulesForDisplay(rules).map(r => h("li", { class: "ruleitem" + (r.broken ? " isbroken" : ""), "data-runrule": r.id },
         h("div", null,
           h("span", { class: "tag " + (r.kind === "rule" ? "rule" : "custom") }, r.kind === "rule" ? "house rule" : "custom rule"),
-          h("span", { class: "rtext" }, r.text),
+          h("span", { class: "rtext" }, typed(r)),
           h("span", { class: "rulestate " + (r.broken ? "broken" : "kept") }, r.broken ? "Broken" + (r.brokenAt ? " at " + r.brokenAt : "") + (r.brokenBy ? " (fought " + r.brokenBy + ")" : "") : "On"),
           r.detail ? meta(r.detail) : null,
           wontFightBlock(a.game, r, true)),
