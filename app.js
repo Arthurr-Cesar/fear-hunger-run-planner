@@ -534,8 +534,8 @@ function normalizeBosses(game, items, refs) {
   });
   return out;
 }
-/* Optional boss goals the rules take over: open, Defeat, not set by hand. */
-const hiddenCandidate = (game, it) => it.kind === "boss" && it.ref && isOptionalBoss(game, it.ref) && it.action === "defeat" && !it.userSet && !isResolved(it);
+/* Optional boss goals the rules take over: open, not set by hand, and either Defeat or a rolled Escape. */
+const hiddenCandidate = (game, it) => it.kind === "boss" && it.ref && isOptionalBoss(game, it.ref) && (it.action === "defeat" || (it.action === "escape" && it.gen)) && !it.userSet && !isResolved(it);
 /* Plan only: when a rule forbidding optional fights is on, those goals leave the list (stashed so turning the rule off brings them back). */
 /* Untick house rules that the difficulty hides, so none stays on out of sight. */
 const pruneRules = (game, p, diff) => syncPlan(game, { ...p, rules: p.rules.filter(r => r.kind !== "rule" || !banReason(game, "rule", r.ref, { diff })) });
@@ -2447,10 +2447,11 @@ function genCandidates(gm, refs) {
   const pac = forbidsOptional(refs), out = [];
   DATA[gm].bosses.forEach(b => {
     const opt = isOptionalBoss(gm, b.id);
-    // Under a rule that forbids optional fights, optional bosses are only ever Escape challenges (or left out).
-    if (!(pac && opt)) out.push({ kind: "boss", ref: b.id, action: "defeat" });
+    // Under a rule that forbids optional fights, optional bosses are never rolled: they are in the rule's own list.
+    if (pac && opt) return;
+    out.push({ kind: "boss", ref: b.id, action: "defeat" });
     if (canEscape(gm, b.id)) out.push({ kind: "boss", ref: b.id, action: "escape" });
-    if (opt && !pac && !canEscape(gm, b.id) && !SUMMONED[gm].includes(b.id)) out.push({ kind: "boss", ref: b.id, action: "spare" });
+    if (opt && !canEscape(gm, b.id) && !SUMMONED[gm].includes(b.id)) out.push({ kind: "boss", ref: b.id, action: "spare" });
   });
   objectivesFor(gm).forEach(o => {
     if (pac && o.combat) return; // endings the data says need kills are never generated under Pacifist-ish
