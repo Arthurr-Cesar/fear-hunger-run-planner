@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; style-src-elem 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.googletagmanager.com; connect-src https://www.google-analytics.com https://region1.google-analytics.com; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; style-src-elem 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -31,5 +31,18 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script src="app.js?v=28"></script>
+<script>
+  const GA_MEASUREMENT_ID = "G-2Y4VNTZR96";
+  if (/^G-[A-Z0-9]+$/.test(GA_MEASUREMENT_ID)) {
+    const analytics = document.createElement("script");
+    analytics.async = true;
+    analytics.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+    document.head.appendChild(analytics);
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", GA_MEASUREMENT_ID);
+  }
+</script>
 </body>
 </html>
