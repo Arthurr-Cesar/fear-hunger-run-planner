@@ -20,10 +20,12 @@ Unofficial fan tool. Its difference from a plain random picker is the conflict c
 
 ## Constraints
 
-- Static site on GitHub Pages: `index.html` (markup and CSS) and `app.js` (logic). No build step.
-- Content Security Policy: scripts only from the site itself, images only from the site, no external fonts or assets.
+- Static site on GitHub Pages: `index.html` (markup), `assets/plate.css` (styles), `app.js` (data, logic and translation) and `analytics.js` (Google Analytics). No build step.
+- Content Security Policy: nothing external except Google Analytics; no external fonts or assets.
 - Portuguese and English, chosen by browser language with a toggle. Game terms keep their in-game English names.
-- Saves live in the browser (localStorage) with JSON export and import.
+- Saves live in the browser (localStorage), with "Save backup" and "Restore backup" (a JSON file). A plan or a run can be shared by link; the data travels after `#`, so it reaches no server.
+- Analytics gets the page address without the part after `#`, and the header says visits are counted and that cookies are saved.
+- Bug reports and suggestions go to the project email, shown by the "Report a mistake" button. Do not write the address out in the code or the docs.
 
 ## Brand commitments
 
