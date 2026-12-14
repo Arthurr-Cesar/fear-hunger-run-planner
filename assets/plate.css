@@ -25,7 +25,8 @@
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:16px}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "EB Garamond",Georgia,serif;font-variant-numeric:oldstyle-nums;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "EB Garamond",Georgia,serif;font-variant-numeric:oldstyle-nums;-webkit-font-smoothing:antialiased;overflow-wrap:break-word} /* a pasted link must not widen the page */
+.chk .txt,.custom-section .label,.pinfo,.place h3,#historyTable li,.allyname{overflow-wrap:anywhere;max-width:100%}
 ::selection{background:var(--sel);color:var(--ink)}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 a{color:var(--ink);text-decoration-color:var(--rule2);text-underline-offset:3px}
@@ -290,10 +291,11 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable} /* the page stay
   nav.toc{position:static;display:flex;flex-wrap:wrap;gap:0 14px}
   nav.toc .toctitle{width:100%}
   .grid2,.runcols,.slots,.places.n4,.places.n3,.places.n2{grid-template-columns:1fr}
-  .props{grid-template-columns:1fr}
+  .props{grid-template-columns:minmax(0,1fr)}
   section.sec{padding:20px 18px}
   .side{position:static}
   .hero{flex-direction:column}
+  .heroinfo{align-self:stretch}
   .runitem{grid-template-columns:26px minmax(0,1fr)}
   .statusbtns{grid-column:2}
 }

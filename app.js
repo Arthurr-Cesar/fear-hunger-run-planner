@@ -509,7 +509,7 @@ function bossBase(game, id) {
 }
 function bossTitle(game, id, action) { const base = bossBase(game, id); return base ? (action === "escape" ? "Escape " + base + " alive" : BOSS_ACTIONS[action] + " " + base + (action === "spare" ? " (and use none of its drops)" : "")) : null; }
 function ruleName(game, ref) { const c = DATA[game].challenges.find(x => x.id === ref); return c ? c.name : ref; }
-function activeRuleRefs(rules) { return (rules || []).filter(r => r && r.kind === "rule" && !r.broken).map(r => r.ref); }
+function activeRuleRefs(rules) { return [...new Set((rules || []).filter(r => r && r.kind === "rule" && !r.broken).map(r => r.ref))]; }
 /* Rules that forbid optional fights (by house-rule id). Only Pacifist-ish says this in the data. */
 const FORBID_OPTIONAL = ["pacifist"];
 const forbidsOptional = refs => refs.some(r => FORBID_OPTIONAL.includes(r));
@@ -2267,6 +2267,7 @@ function tr(s) {
   if (LANG !== "pt" || typeof s !== "string" || !s) return s;
   if (!ptNames) ptInit();
   if (Object.prototype.hasOwnProperty.call(PT, s)) return PT[s];
+  if (s.length > 1000) return s; // nothing of ours is this long, and a crafted link could freeze the patterns below
   for (const [re, fn] of PT_RE) {
     const m = re.exec(s);
     if (!m) continue;
@@ -3166,7 +3167,7 @@ function readShared(hash) {
     const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
     const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
     if (!p || p.v !== 1 || !["fh1", "fh2"].includes(p.game) || !Array.isArray(p.rules) || !Array.isArray(p.items)) return null;
-    return p;
+    return { ...p, rules: p.rules.slice(0, 100), items: p.items.slice(0, 200) }; // no real plan is near these
   } catch (e) { return null; }
 }
 function loadShared() {
@@ -3183,7 +3184,7 @@ function loadShared() {
     S = { ...S, game: p.game, g: { ...S.g, [p.game]: sanitizeGS(p.game, { ...keepG, start: g.start, diff: g.diff, ending: g.ending, autoEnding: false, bossOrder: g.bossOrder }) }, plan: { ...S.plan, [p.game]: sanitizePlan({ rules: p.rules.map(it => withDetail(p.game, it)), items: p.items.map(it => withDetail(p.game, it)), keep: p.keep, stash: Array.isArray(p.stash) ? p.stash.map(it => withDetail(p.game, it)) : [], seeded: true }, p.game) } };
     S.plan[p.game] = lockRoute(p.game, pruneRules(p.game, S.plan[p.game], S.g[p.game].diff), S.g[p.game]);
     viewPlan = true; rolled = "";
-    save(); render(); window.scrollTo(0, 0);
+    render(); save(); window.scrollTo(0, 0); // saved only once it has drawn
     toast("Shared run loaded into your plan.");
   } catch (e) { S = before; render(); toast("This share link is broken or incomplete."); }
 }
