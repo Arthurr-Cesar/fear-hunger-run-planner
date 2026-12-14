@@ -2487,6 +2487,7 @@ function changeSetup(title, apply) {
   dlg.addEventListener("cancel", e => { e.preventDefault(); close(undo)(); }); // Escape loses nothing
   document.body.appendChild(dlg);
   dlg.showModal();
+  dlg.scrollTop = 0; // focusing the first button scrolls a small screen past the title
 }
 /* Custom entry: goes to the persistent rules or to the active challenges depending on the chosen type (default Active). */
 function addCustom(draftKey, typeKey) {

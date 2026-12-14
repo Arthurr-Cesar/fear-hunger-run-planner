@@ -280,6 +280,7 @@ dialog.setupdlg::backdrop{background:#000a}
 html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable} /* the page stays put behind a dialog */
 .setupdlg ul{margin:6px 0 12px;padding-left:20px}
 .setupdlg li{margin-bottom:6px}
+.setupdlg .inline{position:sticky;bottom:-22px;margin:16px -24px -22px;padding:10px 24px 22px;background:var(--paper)} /* buttons stay in reach on small screens */
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--paper);padding:9px 18px;box-shadow:0 8px 24px #0004;opacity:0;pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.16,1,.3,1);z-index:10;max-width:90vw}
 .toast.show{opacity:1;transform:translateX(-50%)}
 
