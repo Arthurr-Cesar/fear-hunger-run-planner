@@ -669,7 +669,7 @@ const OBJECTIVES = {
   fh2: [
     { id: "redvirtue", title: "Get the Red virtue (Heartless One)", feat: true, boss: "heartless", combat: "Guaranteed drop from the Heartless One", where: "wiki: Red virtue / Heartless One", detail: "Do NOT drop the Church chandelier. Sewage Treatment Plant puzzle, beat Moonless, Tunnel 4, Heart-shaped lock, offer it at an Imperfect circle." },
     { id: "blacksteel", title: "Get the Black steel (Moonless Beast)", feat: true, combat: "Guaranteed drop from Moonless Beast", where: "wiki: Black steel", detail: "Drops from the Moonless Beast only if the Black steel was destroyed or August is dead." },
-    { id: "sergal", title: "Beat Rancid and take the Sergal spear", feat: true, combat: "Rancid the Sergal fight", where: "wiki: Rancid the Sergal", detail: "Altar of the One God: destroy at least one arm. Second fight on Day 3 in the Maiden Forest (interact with Iki Turso's corpse). On Masoχ-S/M count only on the first fight: the second one looks unreachable with a Day 3 Night start." },
+    { id: "sergal", title: "Beat Rancid and take the Sergal spear", feat: true, combat: "Rancid the Sergal fight", where: "wiki: Rancid the Sergal", detail: "Altar of the One God: destroy at least one arm to get the spear. Killing him only through the head or torso drops none. The second fight (Day 3, Maiden Forest) gives another one and is not needed." },
     { id: "joymask", title: "Get the Joy mask", feat: true, onlyStart: "osaa", onlyWhy: "the White key only comes from O'saa's full text adventure.", where: "wiki: Joy mask / White key", detail: "O'saa only: in the full text adventure, search the desk by the dead archaeologist 11 times in a row without forcing it. White key opens the hidden door between the Mayor's Manor gate and the Orphanage gate." },
     { id: "eyesylvian", title: "Get the Eye of Sylvian", feat: true, combat: "The Ratkin gang ambush", where: "wiki: Eye of Sylvian", detail: "Guaranteed loot from a chest behind the Ratkin gang in Foundations of Decay." },
     { id: "hardheart", ends: ["A", "B"], title: "Get the Hardened heart from the tied up man", feat: true, where: "wiki: Hardened heart", detail: "Sylvian's Square, Day 3 Night, only if you shooed the crows away from him on each day. Buying it does not count." },
@@ -994,8 +994,12 @@ function sanitizePlanItem(it) {
   return out;
 }
 const isRuleItem = it => it.kind === "rule";
-/* House rule descriptions are stored with the save: take them from the data so a rewording reaches old saves. */
-const freshRule = gm => r => r.kind === "rule" ? { ...r, detail: (DATA[gm].challenges.find(c => c.id === r.ref) || {}).rule || r.detail } : r;
+/* Rule and objective descriptions are stored with the save: take them from the data so a rewording reaches old saves. */
+const freshText = gm => it => {
+  const o = it.kind === "objective" && findObjective(gm, it.ref);
+  const detail = it.kind === "rule" ? (DATA[gm].challenges.find(c => c.id === it.ref) || {}).rule : o && objectiveDetail(gm, o);
+  return detail ? { ...it, detail } : it;
+};
 /* Plans store persistent rules in rules and active challenges in items (v2 plans kept both in items: house-rule items become rules).
    Boss goals saved before boss actions existed get an action from the data and rules, marked userSet:false. */
 function sanitizePlan(p, game) {
@@ -1014,8 +1018,8 @@ function sanitizePlan(p, game) {
     out.stash = Array.isArray(p.stash) ? p.stash.map(sanitizePlanItem).filter(x => x && x.kind === "boss") : [];
     out.seeded = !!p.seeded;
   }
-  out.rules = out.rules.map(freshRule(game));
-  out.items = normalizeBosses(game, out.items, activeRuleRefs(out.rules));
+  out.rules = out.rules.map(freshText(game));
+  out.items = normalizeBosses(game, out.items.map(freshText(game)), activeRuleRefs(out.rules));
   out.stash = normalizeBosses(game, out.stash, []);
   return syncPlan(game, out);
 }
@@ -1088,8 +1092,8 @@ function sanitizeActive(a) {
     rules = rawItems.filter(x => x.kind === "rule").map(sanitizeRunRule).filter(Boolean);
     items = rawItems.filter(x => x.kind !== "rule").map(sanitizeRunItem).filter(Boolean);
   }
-  rules = rules.map(freshRule(gm));
-  items = normalizeBosses(gm, items, activeRuleRefs(rules));
+  rules = rules.map(freshText(gm));
+  items = normalizeBosses(gm, items.map(freshText(gm)), activeRuleRefs(rules));
   items = items.map(it => {
     const soul = soulOf(it);
     if (!soul || !it.cond || soul[2].some(c => c[0] === it.cond)) return it;
@@ -1671,7 +1675,7 @@ const PT = {
  "Drops from the Moonless Beast only if the Black steel was destroyed or August is dead.": "Só dropa do Moonless Beast se o Black steel foi destruído ou o August morreu.",
  "Beat Rancid and take the Sergal spear": "Vencer o Rancid e pegar a Sergal spear",
  "Rancid the Sergal fight": "Luta contra Rancid the Sergal",
- "Altar of the One God: destroy at least one arm. Second fight on Day 3 in the Maiden Forest (interact with Iki Turso's corpse). On Masoχ-S/M count only on the first fight: the second one looks unreachable with a Day 3 Night start.": "Altar of the One God: destrua pelo menos um braço. Segunda luta no Dia 3 na Maiden Forest (interaja com o cadáver do Iki Turso). No Masoχ-S/M conte só com a primeira: a segunda parece inalcançável começando na noite do Dia 3.",
+ "Altar of the One God: destroy at least one arm to get the spear. Killing him only through the head or torso drops none. The second fight (Day 3, Maiden Forest) gives another one and is not needed.": "Altar of the One God: destrua pelo menos um braço para ganhar a lança. Matar só pelo tronco ou pela cabeça não dá a lança. A segunda luta (Dia 3, Maiden Forest) dá outra e não é necessária.",
  "Get the Joy mask": "Pegar a Joy mask",
  "the White key only comes from O'saa's full text adventure.": "a White key só vem da aventura em texto completa do O'saa.",
  "O'saa only: in the full text adventure, search the desk by the dead archaeologist 11 times in a row without forcing it. White key opens the hidden door between the Mayor's Manor gate and the Orphanage gate.": "Só O'saa: na aventura em texto, procure 11 vezes seguidas na mesa perto do arqueólogo morto, sem forçar. A White key abre a porta escondida entre o portão da Mayor's Manor e o do Orphanage.",
@@ -1853,13 +1857,13 @@ const PT = {
  "A run is already in progress. End it first.": "Já existe uma run em andamento. Encerre antes.",
  "Your party is full. Leave someone behind first.": "Seu grupo está cheio. Deixe alguém para trás antes.",
  "Run saved to history.": "Run salva no histórico.",
- "Exported backup JSON.": "Backup JSON exportado.",
- "Import failed: not valid JSON.": "Falha ao importar: JSON inválido.",
- "Import failed: this is not a planner backup.": "Falha ao importar: não é um backup deste planner.",
- "Imported backup.": "Backup importado.",
+ "Backup saved to a file.": "Backup salvo em um arquivo.",
+ "Restore this backup? It replaces the plan, any run in progress, notes, your sections and the run history for both games.": "Restaurar este backup? Ele substitui o plano, a run em andamento, notas, suas seções e o histórico dos dois jogos.",
+ "Restore failed: this is not a planner backup.": "Falha ao restaurar: não é um backup deste planner.",
+ "Backup restored.": "Backup restaurado.",
  "Planner reset.": "Planner zerado.",
- "Import failed: could not read the file.": "Falha ao importar: não deu para ler o arquivo.",
- "Reset the planner? This erases the plan, any run in progress, all ticks, notes, your sections and the run history for both games. Export a backup first if you want to keep it.": "Zerar o planner? Isso apaga o plano, a run em andamento, marcações, notas, suas seções e o histórico dos dois jogos. Exporte um backup antes se quiser guardar.",
+ "Restore failed: could not read the file.": "Falha ao restaurar: não deu para ler o arquivo.",
+ "Reset the planner? This erases the plan, any run in progress, all ticks, notes, your sections and the run history for both games. Save a backup first if you want to keep it.": "Zerar o planner? Isso apaga o plano, a run em andamento, marcações, notas, suas seções e o histórico dos dois jogos. Salve um backup antes se quiser guardar.",
  "Clear the run history?": "Limpar o histórico de runs?",
  "Start the run": "Começar a run",
  "Plan notes for this run (saved to history when the run ends)": "Notas do plano (vão para o histórico quando a run acabar)",
@@ -2018,7 +2022,7 @@ const PT = {
  "Kept": "Mantida",
  "Report a mistake": "Reportar um erro",
  "Copy this link:": "Copie este link:",
- "This run is too long for a link. Use Export JSON instead.": "Esta run é grande demais para um link. Use Exportar JSON.",
+ "This run is too long for a link. Use Save backup instead.": "Esta run é grande demais para um link. Use Salvar backup.",
  "Link copied. Whoever opens it gets this run as their plan.": "Link copiado. Quem abrir recebe esta run como plano.",
  "This share link is broken or incomplete.": "Este link de run está quebrado ou incompleto.",
  "Shared run loaded into your plan.": "Run compartilhada carregada no seu plano.",
@@ -2276,7 +2280,7 @@ function tr(s) {
 const HEADER_PT = {
   summary: "Sorteia personagem, dificuldade e desafios para Fear &amp; Hunger e Termina, sem combinações impossíveis. Durante a run, guarda seus objetivos, seu grupo e suas notas.",
   callout: "<b>Feito por fã.</b> Esta página não é oficial e não foi feita pelo Miro Haverinen. Os retratos são arte dos jogos, &copy; Miro Haverinen, tirados da wiki da comunidade. As informações vêm da wiki e de guias de fãs. <b>Contém spoilers.</b> O código foi escrito com ajuda de IA. Seu progresso fica salvo neste navegador. <span id=\"storeState\"></span>",
-  h1: "Fear &amp; Hunger: planejador de runs", exportBtn: "Exportar JSON", importBtn: "Importar JSON", resetBtn: "Zerar tudo"
+  h1: "Fear &amp; Hunger: planejador de runs", exportBtn: "Salvar backup", importBtn: "Restaurar backup", resetBtn: "Zerar tudo"
 };
 let headerEN = null;
 function applyHeader() {
@@ -2978,7 +2982,7 @@ async function copyViewLink(snap) {
   let code;
   try { code = await packView(snap); } catch (e) { toast("Could not build the link."); return; }
   const url = window.location.origin + window.location.pathname + "#view=" + code;
-  if (url.length > VIEW_MAX) { toast("This run is too long for a link. Use Export JSON instead."); return; }
+  if (url.length > VIEW_MAX) { toast("This run is too long for a link. Use Save backup instead."); return; }
   copyText(url, url.length > 8000 ? "Link copied. It is long, so some apps may cut it." : "Link copied. Whoever opens it sees this run and its journal.");
 }
 let viewing = null, slide = 0, viewAll = false;
@@ -3109,19 +3113,20 @@ function exportJSON() {
   const a = h("a", { href: url, download: "fear-hunger-run-planner-" + today() + ".json" });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast("Exported backup JSON.");
+  toast("Backup saved to a file.");
 }
 function importJSONText(text) {
   let p;
-  try { p = JSON.parse(text); } catch (e) { toast("Import failed: not valid JSON."); return false; }
+  try { p = JSON.parse(text); } catch (e) { toast("Restore failed: this is not a planner backup."); return false; }
   if (p && p.data && typeof p.data === "object") p = p.data;
-  if (!p || typeof p !== "object" || !p.g || typeof p.g !== "object") { toast("Import failed: this is not a planner backup."); return false; }
+  if (!p || typeof p !== "object" || !p.g || typeof p.g !== "object") { toast("Restore failed: this is not a planner backup."); return false; }
+  if (!confirm(tr("Restore this backup? It replaces the plan, any run in progress, notes, your sections and the run history for both games."))) return false;
   const before = S;
   rolled = ""; confirmEnd = false; viewPlan = false;
   try { S = migrate(p); render(); }
-  catch (e) { S = before; render(); toast("Import failed: this is not a planner backup."); return false; }
+  catch (e) { S = before; render(); toast("Restore failed: this is not a planner backup."); return false; }
   save();
-  toast("Imported backup.");
+  toast("Backup restored.");
   return true;
 }
 /* ---------- share a run by link: the plan goes in the URL hash, so no server sees it ---------- */
@@ -3149,7 +3154,7 @@ function shareLink() {
 }
 function copyShareLink() {
   const url = shareLink();
-  if (url.length > SHARE_MAX) { toast("This run is too long for a link. Use Export JSON instead."); return; }
+  if (url.length > SHARE_MAX) { toast("This run is too long for a link. Use Save backup instead."); return; }
   const done = () => toast("Link copied. Whoever opens it gets this run as their plan.");
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => window.prompt(tr("Copy this link:"), url));
   else window.prompt(tr("Copy this link:"), url);
@@ -3793,15 +3798,15 @@ document.getElementById("importBtn").addEventListener("click", () => document.ge
 document.getElementById("importFile").addEventListener("change", e => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
-  if (f.size > 2000000) { toast("Import failed: this is not a planner backup."); e.target.value = ""; return; }
+  if (f.size > 2000000) { toast("Restore failed: this is not a planner backup."); e.target.value = ""; return; }
   const r = new FileReader();
   r.onload = () => importJSONText(String(r.result));
-  r.onerror = () => toast("Import failed: could not read the file.");
+  r.onerror = () => toast("Restore failed: could not read the file.");
   r.readAsText(f);
   e.target.value = "";
 });
 document.getElementById("resetBtn").addEventListener("click", () => {
-  if (confirm(tr("Reset the planner? This erases the plan, any run in progress, all ticks, notes, your sections and the run history for both games. Export a backup first if you want to keep it."))) resetAll();
+  if (confirm(tr("Reset the planner? This erases the plan, any run in progress, all ticks, notes, your sections and the run history for both games. Save a backup first if you want to keep it."))) resetAll();
 });
 render();
 
