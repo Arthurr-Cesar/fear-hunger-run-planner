@@ -2336,9 +2336,9 @@ function h(tag, attrs, ...kids) {
 function btn(label, onClick, cls, extra) {
   return h("button", Object.assign({ type: "button", class: "btn" + (cls ? " " + cls : ""), onclick: onClick }, extra || {}), label);
 }
-function segmented(options, value, onChange, cls) {
+function segmented(options, value, onChange, cls, again) { // again: clicking the selected option also counts
   return h("div", { class: "seg" + (cls ? " " + cls : ""), role: "group" }, options.map(o =>
-    h("button", { type: "button", "aria-pressed": String(o.value === value), "data-value": o.value, onclick: () => { if (o.value !== value) onChange(o.value); } }, o.label)));
+    h("button", { type: "button", "aria-pressed": String(o.value === value), "data-value": o.value, onclick: () => { if (o.value !== value || again) onChange(o.value); } }, o.label)));
 }
 function check(label, value, onChange, opts) {
   opts = opts || {};
@@ -2441,7 +2441,8 @@ function toggleRecruit(c, on) {
 }
 function toggleObjective(o, on) {
   if (!on && o.ending === "S") {
-    if (gs().ending === "S") { toast("Required while the target is Ending S. Change the target ending to remove it."); return; }
+    if (gs().ending === "S" && !gs().autoEnding) { toast("Required while the target is Ending S. Change the target ending to remove it."); return; }
+    S.g[S.game] = { ...gs(), ending: "random" };
     updPlan(p => ({ ...p, items: p.items.filter(i => !isRoute(i)) }));
     return;
   }
@@ -2456,6 +2457,16 @@ function planFix(c, f) {
   if (f.type === "action") setPlanAction(c.itemId, f.action);
   else if (f.type === "removeItem") removePlanItem(c.itemId);
   else if (f.type === "rule") { const r = plan().rules.find(x => x.kind === "rule" && x.ref === f.ref); if (r) removePlanRule(r.id); }
+}
+/* The "Reach Ending" goal follows the target: same place in the list, new ending. For S, lockRoute brings the route. */
+function retargetGoal(v) {
+  const gm = game(), isEnd = it => { const o = it.kind === "objective" && findObjective(gm, it.ref); return !!(o && o.ending && !o.step); };
+  const items = plan().items, at = items.findIndex(isEnd);
+  const o = v !== "S" && objectivesFor(gm).find(x => x.ending === v && !x.step);
+  if (at < 0 || v === "random" || items[at].ref === (o ? o.id : "endS_" + gs().start)) return;
+  const rest = items.filter(it => !isEnd(it));
+  if (o) rest.splice(at, 0, { ...objectiveItem(gm, o), gen: items[at].gen });
+  S.plan[gm] = { ...plan(), items: rest };
 }
 /* Changing the setup can strand goals and rules: list them and let the player reroll or go back. */
 function changeSetup(title, apply) {
@@ -2609,8 +2620,12 @@ function generateChallenges(gm, startId, rules, kept, mode, swap) { // swap: { n
 /* Replace the generated / built-in challenges of a plan with a fresh random set; the user's own items stay, in their order. */
 function randomizePlanItems(gm, p, startId) {
   const own = p.items.filter(isOwnItem);
-  const g = S.g[gm];
-  return syncPlan(gm, { ...p, items: own.concat(generateChallenges(gm, startId, p.rules, own, { diff: g.diff, ending: g.ending })) });
+  const g = S.g[gm], want = g.autoEnding ? "random" : g.ending;
+  const drawn = generateChallenges(gm, startId, p.rules, own, { diff: g.diff, ending: want });
+  /* A drawn ending shows on the switcher; autoEnding makes the next draw pick again. */
+  const goal = want === "random" && drawn.map(it => it.kind === "objective" && findObjective(gm, it.ref)).find(o => o && o.ending && !o.step);
+  S.g[gm] = { ...g, ending: goal ? goal.ending : want, autoEnding: !!goal };
+  return syncPlan(gm, { ...p, items: own.concat(drawn) });
 }
 function shuffleChallenges() {
   S.plan[S.game] = randomizePlanItems(game(), plan(), gs().start);
@@ -2663,7 +2678,7 @@ function doRoll() {
     const dpool = d.diffs.filter(x => g.rollHard || x.id !== d.hardDiffId);
     diffId = pick(dpool).id;
   }
-  const endingPick = openEndings(game(), diffId).includes(g.ending) ? g.ending : "random";
+  const endingPick = !g.autoEnding && openEndings(game(), diffId).includes(g.ending) ? g.ending : "random";
   const n = parseInt(g.nChall, 10);
   const want = isNaN(n) ? 0 : Math.max(0, n);
   // Greedy pick: a house rule is only added when the resulting rules, start and active challenges have no conflict.
@@ -2698,8 +2713,8 @@ function doRoll() {
 }
 function startRun() {
   if (S.active) { toast("A run is already in progress. End it first."); return; }
-  const d = data(), g = gs();
-  if (g.randStart === true) { S.plan[S.game] = randomizePlanItems(game(), plan(), g.start); }
+  if (gs().randStart === true) { S.plan[S.game] = randomizePlanItems(game(), plan(), gs().start); }
+  const d = data(), g = gs(); // read after the draw: it can set the ending
   const start = d.starts.find(s => s.id === g.start) || d.starts[0];
   const diff = d.diffs.find(x => x.id === g.diff) || d.diffs[0];
   S.active = {
@@ -3159,7 +3174,7 @@ function loadShared() {
   try {
     const g = p.g && typeof p.g === "object" ? p.g : {};
     const keepG = S.g[p.game];
-    S = { ...S, game: p.game, g: { ...S.g, [p.game]: sanitizeGS(p.game, { ...keepG, start: g.start, diff: g.diff, ending: g.ending, bossOrder: g.bossOrder }) }, plan: { ...S.plan, [p.game]: sanitizePlan({ rules: p.rules.map(it => withDetail(p.game, it)), items: p.items.map(it => withDetail(p.game, it)), keep: p.keep, stash: Array.isArray(p.stash) ? p.stash.map(it => withDetail(p.game, it)) : [], seeded: true }, p.game) } };
+    S = { ...S, game: p.game, g: { ...S.g, [p.game]: sanitizeGS(p.game, { ...keepG, start: g.start, diff: g.diff, ending: g.ending, autoEnding: false, bossOrder: g.bossOrder }) }, plan: { ...S.plan, [p.game]: sanitizePlan({ rules: p.rules.map(it => withDetail(p.game, it)), items: p.items.map(it => withDetail(p.game, it)), keep: p.keep, stash: Array.isArray(p.stash) ? p.stash.map(it => withDetail(p.game, it)) : [], seeded: true }, p.game) } };
     S.plan[p.game] = lockRoute(p.game, pruneRules(p.game, S.plan[p.game], S.g[p.game].diff), S.g[p.game]);
     viewPlan = true; rolled = "";
     save(); render(); window.scrollTo(0, 0);
@@ -3190,7 +3205,7 @@ function secSetup() {
     h("div", { class: "grid2" },
       h("div", { class: "field" }, h("span", null, "Difficulty"), h("div", null, segmented(d.diffs.map(x => ({ value: x.id, label: x.name })), diff.id, v => changeSetup("Difficulty: " + d.diffs.find(x => x.id === v).name, () => { S.plan[S.game] = pruneRules(game(), plan(), v); upd(x => ({ ...x, diff: v, ending: openEndings(game(), v).includes(x.ending) ? x.ending : "random" })); }))))) ,
     h("div", { class: "field" }, h("span", null, "Target ending"),
-      h("div", null, segmented([{ value: "random", label: "Random" }].concat(openEndings(game(), diff.id).map(e => ({ value: e, label: e }))), g.ending, v => changeSetup("Target ending: " + (v === "random" ? "Random" : v), () => upd(x => ({ ...x, ending: v })))))),
+      h("div", null, segmented([{ value: "random", label: "Random" }].concat(openEndings(game(), diff.id).map(e => ({ value: e, label: e }))), g.ending, v => changeSetup("Target ending: " + (v === "random" ? "Random" : v), () => { retargetGoal(v); upd(x => ({ ...x, ending: v, autoEnding: false })); }), "", g.autoEnding))),
     (BLOCKED_ENDINGS[game()][diff.id] || []).length ? meta("Not reachable on " + diff.name + ": Ending " + BLOCKED_ENDINGS[game()][diff.id].join(", ") + ".") : null,
     label("Roll a run"),
     h("div", { class: "grid2" },

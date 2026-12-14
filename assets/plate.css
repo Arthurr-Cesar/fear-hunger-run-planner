@@ -277,6 +277,7 @@ footer.src ul{padding-left:18px;margin:6px 0}
 
 dialog.setupdlg{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:22px 24px;background:var(--paper);color:var(--ink);border:1px solid var(--rule2);outline:1px solid var(--rule);outline-offset:-6px}
 dialog.setupdlg::backdrop{background:#000a}
+html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable} /* the page stays put behind a dialog */
 .setupdlg ul{margin:6px 0 12px;padding-left:20px}
 .setupdlg li{margin-bottom:6px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--paper);padding:9px 18px;box-shadow:0 8px 24px #0004;opacity:0;pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.16,1,.3,1);z-index:10;max-width:90vw}
