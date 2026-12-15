@@ -4095,15 +4095,14 @@ function miniView(standalone) {
   const chList = nonSouls.length ? miniSec("challenges", "Challenges",
     nonSouls.filter(x => x.it.status === "done").length + "/" + nonSouls.length,
     nonSouls.map(({ it, idx }) => h("div", { class: "mini-row" + (it.status !== "open" ? " " + it.status : "") + (curItem && curItem.id === it.id ? " current" : "") },
-      h("span", { class: "mini-num" }, (idx + 1) + "."),
+      h("div", { class: "mini-numcol" }, h("span", { class: "mini-num" }, (idx + 1) + "."), moveBtns(it, true)),
       h("div", { class: "mini-row-body" },
         h("span", { class: "tag " + it.kind }, it.kind),
         h("span", { class: "rtext" }, typed(it)),
         it.cond ? h("span", { class: "goalcond" }, it.cond) : null),
       h("div", { class: "mini-acts" },
         btn("✓", () => setStatus(it.id, "done"), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Done", "aria-pressed": String(it.status === "done"), "aria-label": "Done: " + it.text }),
-        btn("✗", () => setStatus(it.id, "failed"), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }),
-        moveBtns(it, true))))) : null;
+        btn("✗", () => setStatus(it.id, "failed"), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }))))) : null;
 
   const soulList = souls.length ? miniSec("souls", "Souls",
     souls.filter(s => s.status === "done").length + "/" + souls.length,
