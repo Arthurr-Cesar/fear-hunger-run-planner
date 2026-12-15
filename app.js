@@ -2192,6 +2192,7 @@ const PT = {
  "Sigils & items": "Sigilos e itens",
  "Circles & items": "Círculos e itens",
  "Key progress": "Progresso-chave",
+ "key items": "itens-chave",
  "F&H sigils": "Sigilos de F&H",
  "Sylvian sigils": "Sigilos de Sylvian",
  "Gro-goroth sigils": "Sigilos de Gro-goroth",
@@ -3238,7 +3239,7 @@ function timePanel(a) {
 function trackSummary(a) {
   const def = TRACK_DEF[a.game], t = sanitizeTrack(a.game, a.track);
   const chk = def.checks.filter(([k]) => t.checks[k]).length;
-  return chk + "/" + def.checks.length;
+  return chk + "/" + def.checks.length + " " + tr("key items");
 }
 function trackerContent(a) {
   const def = TRACK_DEF[a.game], t = sanitizeTrack(a.game, a.track);
@@ -3705,7 +3706,7 @@ function historyTable() {
     h("thead", null, h("tr", null, cols.map(c => h("th", null, c)))),
     h("tbody", null, S.history.slice().reverse().map(x => h("tr", { "data-hist": x.id },
       h("td", null, x.date,
-        h("div", { class: "inline", style: "margin-top:4px;gap:6px" },
+        h("div", { class: "histact" },
           x.snap ? btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small") : null,
           btn("Save card (PNG)", () => openRunCard(x), "quiet small"))),
       h("td", null, DATA[x.game].label),
@@ -4307,7 +4308,7 @@ async function drawRunCard(canvas, entry, theme) {
     + (items.length > shownItems.length ? MORE_H : 0);
   const rightH = 38 + (shownParty.length ? shownParty.length * 44 + 16 : 36)
     + (partyList.length > shownParty.length ? MORE_H : 0)
-    + (noteLines.length ? 42 + noteLines.length * 22 : 0);
+    + (noteLines.length ? 54 + noteLines.length * 22 : 0);
   const H = Math.max(560, 290 + Math.max(leftH, rightH) + 54);
   canvas.width = W;
   canvas.height = H;
@@ -4507,7 +4508,7 @@ async function drawRunCard(canvas, entry, theme) {
   }
 
   if (noteLines.length) {
-    ry += 18;
+    ry += 30;
     ctx.fillStyle = pal.red;
     ctx.font = '400 22px "IM Fell English", Georgia, serif';
     ctx.fillText(tr("Notes"), rx, ry);
