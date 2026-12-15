@@ -1079,6 +1079,26 @@ function sanitizeSnapshot(p) {
     notes: clip(p.notes, 5000)
   };
 }
+const TRACK_DEF = {
+  fh1: {
+    aff: [["gro", "Gro-goroth"], ["syl", "Sylvian"], ["alll", "Alll-mer"], ["depths", "God of the Depths"]],
+    counts: [["circles", "Circles used"], ["portals", "Blood portals"], ["stones", "Soul stones"], ["scrolls", "Empty scrolls"]],
+    checks: [["cube", "Cube of the Depths"], ["eclipse", "Eclipse talisman"], ["enlsoul", "Enlightened soul"], ["tormsoul", "Tormented soul"], ["endsoul", "Endless soul"], ["beacon", "Ma'habre Beacon"]]
+  },
+  fh2: {
+    aff: [["gro", "Gro-goroth"], ["syl", "Sylvian"], ["alll", "Alll-mer"], ["rher", "Rher"], ["vin", "Vinushka"], ["fh", "God of F&H"]],
+    counts: [["fh", "F&H sigils"], ["syl", "Sylvian sigils"], ["gro", "Gro-goroth sigils"], ["rher", "Rher sigils"], ["vin", "Vinushka sigils"], ["heads", "Heads"], ["stones", "Soul stones"]],
+    checks: [["eff_f", "Fellatio effigy"], ["eff_h", "Hunger effigy"], ["eff_m", "Martyr effigy"], ["t1", "Tunnel 1 scope"], ["t7", "Tunnel 7 scope"], ["t4", "Tunnel 4 scope"]]
+  }
+};
+function sanitizeTrack(gm, t) {
+  const def = TRACK_DEF[gm], src = (t && typeof t === "object") ? t : {};
+  const aff = {}, counts = {}, checks = {};
+  def.aff.forEach(([k]) => { const v = src.affinity && src.affinity[k]; aff[k] = Number.isInteger(v) && v >= 0 && v <= 3 ? v : 0; });
+  def.counts.forEach(([k]) => { const v = src.counts && src.counts[k]; counts[k] = Number.isInteger(v) && v >= 0 && v <= 999 ? v : 0; });
+  def.checks.forEach(([k]) => { checks[k] = !!(src.checks && src.checks[k]); });
+  return { affinity: aff, counts, checks };
+}
 function sanitizeActive(a) {
   if (!a || typeof a !== "object") return null;
   const gm = a.game === "fh1" ? "fh1" : "fh2";
@@ -1112,7 +1132,8 @@ function sanitizeActive(a) {
     party: sanitizeParty(a.party),
     notes: typeof a.notes === "string" ? a.notes : "",
     phase: Number.isInteger(a.phase) && a.phase >= 0 && a.phase < PHASES.length ? a.phase : 0,
-    log: sanitizeLog(a.log)
+    log: sanitizeLog(a.log),
+    track: sanitizeTrack(gm, a.track)
   };
 }
 function sanitizeHistory(arr) {
@@ -1142,7 +1163,8 @@ function sanitizeHistory(arr) {
       outcome: ["win", "death", "abandoned"].includes(x.outcome) ? x.outcome : null,
       ending: typeof x.ending === "string" ? x.ending : "",
       note: typeof x.note === "string" ? x.note : "",
-      snap: x.snap ? sanitizeSnapshot(x.snap) : null
+      snap: x.snap ? sanitizeSnapshot(x.snap) : null,
+      track: x.track ? sanitizeTrack(x.game === "fh1" ? "fh1" : "fh2", x.track) : null
     };
   });
 }
@@ -2164,7 +2186,34 @@ const PT = {
  "Add / mark person...": "Adicionar / marcar pessoa...",
  "Elsewhere / lost": "Fora do grupo / perdidos",
  "No companions yet.": "Nenhum companheiro ainda.",
- "Open full planner": "Abrir planejador completo"
+ "Open full planner": "Abrir planejador completo",
+ "Tracker": "Rastreador",
+ "God affinity": "Afinidade com deuses",
+ "Sigils & items": "Sigilos e itens",
+ "Circles & items": "Círculos e itens",
+ "Key progress": "Progresso-chave",
+ "F&H sigils": "Sigilos de F&H",
+ "Sylvian sigils": "Sigilos de Sylvian",
+ "Gro-goroth sigils": "Sigilos de Gro-goroth",
+ "Rher sigils": "Sigilos de Rher",
+ "Vinushka sigils": "Sigilos de Vinushka",
+ "Heads": "Cabeças",
+ "Circles used": "Círculos usados",
+ "Tunnel 1 scope": "Telelectroscope Tunnel 1",
+ "Tunnel 7 scope": "Telelectroscope Tunnel 7",
+ "Tunnel 4 scope": "Telelectroscope Tunnel 4",
+ "Fellatio effigy": "Efígie Fellatio",
+ "Hunger effigy": "Efígie Hunger",
+ "Martyr effigy": "Efígie Martyr",
+ "Ma'habre Beacon": "Beacon de Ma'habre",
+ "Track affinity, sigils, circles and key route items during the run.": "Marque afinidades, sigilos, círculos e itens-chave durante a run.",
+ "Save card (PNG)": "Salvar cartão (PNG)",
+ "Run summary card": "Cartão resumo da run",
+ "Download PNG": "Baixar PNG",
+ "Light card": "Cartão claro",
+ "Dark card": "Cartão escuro",
+ "Victory": "Vitória",
+ "Card downloaded.": "Cartão baixado."
 };
 let ptNames = null;
 function ptInit() {
@@ -2797,7 +2846,8 @@ function startRun() {
     keep: plan().keep.slice(),
     rules: plan().rules.map(it => ({ ...it, broken: false, brokenAt: "" })),
     items: plan().items.map(it => ({ ...it, status: "open" })),
-    party: [], notes: g.notes.run || "", ending: g.ending, phase: 0, log: []
+    party: [], notes: g.notes.run || "", ending: g.ending, phase: 0, log: [],
+    track: sanitizeTrack(game(), null)
   };
   S.active.log = [logEntry(S.active, "start", { n: start.name, r: start.id })];
   confirmEnd = false; viewPlan = false; rolled = "";
@@ -2954,7 +3004,8 @@ function endRun(outcome) {
     rules: a.rules.map(r => ({ text: r.text, kind: r.kind, broken: !!r.broken, brokenAt: r.brokenAt || "", brokenBy: r.brokenBy || "" })),
     party: a.party.map(p => p.name + (p.state && p.state !== "with" ? " (" + (FATES[a.game].find(f => f[0] === p.state) || [, p.state])[1].toLowerCase() + ")" : "")),
     outcome, ending: outcome === "win" ? (drafts.ending || "").trim() : "",
-    note: a.notes
+    note: a.notes,
+    track: sanitizeTrack(a.game, a.track)
   };
   const closing = { ...a, log: addLog(a, logEntry(a, "end", { t: outcome, n: entry.ending })) };
   entry.snap = runSnapshot(closing, { outcome, ending: entry.ending, date: entry.date });
@@ -2965,6 +3016,7 @@ function endRun(outcome) {
   save(); render();
   window.scrollTo(0, 0);
   toast("Run saved to history.");
+  if (!miniIsStandalone) openRunCard(entry);
 }
 
 /* ---------- sleep and time (Termina) ---------- */
@@ -2977,11 +3029,33 @@ function sleepOnce() {
   });
 }
 function setPhase(i) { updActive(a => ({ ...a, phase: i })); }
-function addJournalNote() {
-  const v = (drafts.journal || "").trim();
-  if (!v || !S.active) return;
-  drafts.journal = "";
+function addJournalNote(val) {
+  const v = (typeof val === "string" ? val : (drafts.journal || "")).trim();
+  if (!v || !S.active) return false;
+  if (typeof val !== "string") drafts.journal = "";
   updActive(a => ({ ...a, log: addLog(a, logEntry(a, "note", { t: v.slice(0, 2000) })) }));
+  return true;
+}
+function setTrackAff(id, val) {
+  updActive(a => {
+    const t = sanitizeTrack(a.game, a.track);
+    t.affinity[id] = val;
+    return { ...a, track: t };
+  });
+}
+function bumpTrackCount(id, delta) {
+  updActive(a => {
+    const t = sanitizeTrack(a.game, a.track);
+    t.counts[id] = Math.max(0, Math.min(999, (t.counts[id] || 0) + delta));
+    return { ...a, track: t };
+  });
+}
+function toggleTrackCheck(id, val) {
+  updActive(a => {
+    const t = sanitizeTrack(a.game, a.track);
+    t.checks[id] = !!val;
+    return { ...a, track: t };
+  });
 }
 function removeLog(id) { updActive(a => ({ ...a, log: (a.log || []).filter(e => e.id !== id) })); }
 function logLine(e) {
@@ -3160,6 +3234,42 @@ function timePanel(a) {
     h("div", { class: "inline" },
       btn("I slept", sleepOnce, "primary small", { id: "sleepBtn", disabled: ph >= PHASES.length - 1 ? "disabled" : null }),
       meta(ph >= PHASES.length - 1 ? "Day 3 Night: every other contestant moonscorches, your party included." : "Moves the clock to " + tr(PHASES[ph + 1]) + ".")));
+}
+function trackSummary(a) {
+  const def = TRACK_DEF[a.game], t = sanitizeTrack(a.game, a.track);
+  const chk = def.checks.filter(([k]) => t.checks[k]).length;
+  return chk + "/" + def.checks.length;
+}
+function trackerContent(a) {
+  const def = TRACK_DEF[a.game], t = sanitizeTrack(a.game, a.track);
+  return [
+    h("div", { class: "track-sub" }, "God affinity"),
+    h("div", { class: "aff-list" }, def.aff.map(([k, label]) => {
+      const cur = t.affinity[k] || 0;
+      return h("div", { class: "aff-row" },
+        h("span", null, label),
+        h("div", { class: "aff-pips", role: "group", "aria-label": label }, [0, 1, 2, 3].map(n =>
+          h("button", { type: "button", class: "pip", "aria-pressed": String(cur === n), onclick: () => setTrackAff(k, n) }, raw(String(n))))));
+    })),
+    h("div", { class: "track-sub" }, a.game === "fh2" ? "Sigils & items" : "Circles & items"),
+    h("div", { class: "cnt-list" }, def.counts.map(([k, label]) => {
+      const cur = t.counts[k] || 0;
+      return h("div", { class: "cnt-row" },
+        h("span", null, label),
+        h("div", { class: "cnt-btns" },
+          h("button", { type: "button", class: "pip", "aria-label": tr("Remove") + " " + tr(label), disabled: cur <= 0 ? "disabled" : null, onclick: () => bumpTrackCount(k, -1) }, raw("−")),
+          h("span", { class: "cnt-val" }, raw(String(cur))),
+          h("button", { type: "button", class: "pip", "aria-label": tr("Add") + " " + tr(label), onclick: () => bumpTrackCount(k, 1) }, raw("+"))));
+    })),
+    h("div", { class: "track-sub" }, "Key progress"),
+    h("div", { class: "track-checks" }, def.checks.map(([k, label]) => check(label, !!t.checks[k], v => toggleTrackCheck(k, v))))
+  ];
+}
+function trackerSection(a) {
+  return h("section", { class: "sec", id: "tracker" },
+    h("div", { class: "spread" }, h("h2", null, "Tracker"), h("span", { class: "count" }, trackSummary(a))),
+    h("p", { class: "t meta" }, "Track affinity, sigils, circles and key route items during the run."),
+    trackerContent(a));
 }
 function journalSection(a) {
   const log = a.log || [];
@@ -3594,7 +3704,10 @@ function historyTable() {
   const box = h("div", { class: "tablewrap" }, h("table", { id: "historyTable" },
     h("thead", null, h("tr", null, cols.map(c => h("th", null, c)))),
     h("tbody", null, S.history.slice().reverse().map(x => h("tr", { "data-hist": x.id },
-      h("td", null, x.date, x.snap ? h("div", null, btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small")) : null),
+      h("td", null, x.date,
+        h("div", { class: "inline", style: "margin-top:4px;gap:6px" },
+          x.snap ? btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small") : null,
+          btn("Save card (PNG)", () => openRunCard(x), "quiet small"))),
       h("td", null, DATA[x.game].label),
       h("td", null, x.start),
       h("td", null, x.diff),
@@ -3820,7 +3933,7 @@ function activeView() {
     rosterBoard(a, cfs, warn),
     h("div", { class: "runcols" },
       h("div", null, by("activechallenges"), by("runrules")),
-      h("div", { class: "side" }, timePanel(a), journalSection(a), by("runnotes"), by("endrun"))),
+      h("div", { class: "side" }, timePanel(a), trackerSection(a), journalSection(a), by("runnotes"), by("endrun"))),
     sections[sections.length - 1]
   ];
 }
@@ -3829,7 +3942,7 @@ function activeView() {
 let miniWin = null;
 let pageClosing = false;
 const miniIsStandalone = typeof location !== "undefined" && new URLSearchParams(location.search).get("mini") === "1";
-const miniOpenSec = { challenges: true, souls: true, rules: true, party: true, notes: false };
+const miniOpenSec = { challenges: true, souls: true, rules: true, party: true, journal: true, tracker: false, notes: false };
 const isMiniOpen = () => !!(miniWin && !miniWin.closed);
 function closeMiniWindow() {
   if (!miniWin) return;
@@ -4032,29 +4145,419 @@ function miniView(standalone) {
       others.length ? [h("div", { class: "meta", style: "margin-top:4px" }, "Elsewhere / lost"), others.map(miniMember)] : null,
       addSel));
 
+  const jInput = h("input", { type: "text", placeholder: "Write what happened", "aria-label": "Journal entry", "data-note": "mini-journal" });
+  jInput.value = drafts.miniJournal || "";
+  jInput.addEventListener("input", () => { drafts.miniJournal = jInput.value; });
+  const submitMiniJournal = () => {
+    const v = jInput.value.trim();
+    if (!v) return;
+    drafts.miniJournal = "";
+    addJournalNote(v);
+  };
+  jInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitMiniJournal(); } });
+  const recentLog = (a.log || []).slice(-5).reverse();
+  const journalSec = miniSec("journal", "Journal", (a.log || []).length + ((a.log || []).length === 1 ? " entry" : " entries"),
+    h("div", null,
+      h("div", { class: "mini-jadd" }, jInput, btn("Add", submitMiniJournal, "small")),
+      recentLog.length ? h("ol", { class: "mini-jlist" }, recentLog.map(e => h("li", { class: "mini-jitem k-" + e.k },
+        h("div", { class: "jmeta" }, logWhen(e)),
+        h("div", { class: "jtext" }, logNode(e))))) : meta("Nothing yet.")));
+
+  const trackerSec = miniSec("tracker", "Tracker", trackSummary(a), trackerContent(a));
+
   const noteTa = h("textarea", { class: "mini-notes", placeholder: "What happened, where you are, what to do next", "aria-label": "Run notes", "data-note": "mini-notes" });
   noteTa.value = a.notes;
   noteTa.addEventListener("input", () => { const v = noteTa.value; updActive(x => ({ ...x, notes: v }), false); });
   const notesSec = miniSec("notes", "Notes", "", noteTa);
 
-  return h("div", { class: "mini-shell" }, head, clock, curBox, chList, soulList, ruleList, partySec, notesSec);
+  return h("div", { class: "mini-shell" }, head, clock, curBox, chList, soulList, ruleList, partySec, journalSec, trackerSec, notesSec);
 }
 function renderMini() {
   if (!isMiniOpen()) return;
   const w = miniWin, d = w.document;
   const sy = w.scrollY || 0;
   const active = d.activeElement;
-  const noteFocus = active && active.dataset && active.dataset.note === "mini-notes";
-  const selStart = noteFocus ? active.selectionStart : null, selEnd = noteFocus ? active.selectionEnd : null;
+  const noteKey = active && active.dataset && active.dataset.note;
+  const selStart = noteKey ? active.selectionStart : null, selEnd = noteKey ? active.selectionEnd : null;
   try {
     DOC = d;
     d.body.replaceChildren(miniView(false));
   } finally { DOC = document; }
-  if (noteFocus) {
-    const el = d.querySelector('[data-note="mini-notes"]');
+  if (noteKey) {
+    const el = d.querySelector('[data-note="' + CSS.escape(noteKey) + '"]');
     if (el) { el.focus(); try { if (selStart !== null && selEnd !== null) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
   }
   try { w.scrollTo(0, sy); } catch (e) {}
+}
+
+/* ======================= PNG run summary card ======================= */
+function loadCardImg(src) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+/* Cut text to fit maxW, ending in an ellipsis; the card draws player-typed text, which can be any length. */
+function ellipsize(ctx, text, maxW) {
+  let s = String(text || "");
+  while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
+  return s.trimEnd() + "…";
+}
+function fitText(ctx, text, maxW) {
+  const s = String(text || "");
+  return ctx.measureText(s).width <= maxW ? s : ellipsize(ctx, s, maxW);
+}
+/* Keep the first n wrapped lines; when something was cut, say so with an ellipsis on the last one. */
+function clampLines(ctx, lines, n, maxW) {
+  if (lines.length <= n) return lines;
+  const kept = lines.slice(0, n);
+  kept[n - 1] = ellipsize(ctx, kept[n - 1], maxW);
+  return kept;
+}
+/* Split a single word that is wider than maxW (a pasted URL, say) into pieces that fit. */
+function breakWord(ctx, word, maxW) {
+  const out = [];
+  let cur = "";
+  for (const ch of word) {
+    if (cur && ctx.measureText(cur + ch).width > maxW) { out.push(cur); cur = ch; }
+    else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function wrapLines(ctx, text, maxW) {
+  const words = String(text || "").split(/\s+/).filter(Boolean)
+    .flatMap(w => ctx.measureText(w).width > maxW ? breakWord(ctx, w, maxW) : [w]);
+  if (!words.length) return [];
+  const lines = [];
+  let line = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const test = line + " " + words[i];
+    if (ctx.measureText(test).width <= maxW) line = test;
+    else { lines.push(line); line = words[i]; }
+  }
+  lines.push(line);
+  return lines;
+}
+function drawCoverImage(ctx, img, x, y, w, hBox, pos) {
+  const ir = img.naturalWidth / img.naturalHeight, br = w / hBox;
+  let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+  if (ir > br) { sw = sh * br; sx = (img.naturalWidth - sw) * 0.5; }
+  else {
+    sh = sw / br;
+    // Same rule as the page's object-position: the last word is the vertical one, and the default is "top".
+    const v = String(pos || "top").trim().split(/\s+/).pop();
+    const py = v === "center" ? 0.5 : v === "bottom" ? 1 : /^\d+(\.\d+)?%$/.test(v) ? Math.min(1, parseFloat(v) / 100) : 0;
+    sy = (img.naturalHeight - sh) * py;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, hBox);
+}
+/* Returns true once the card is on the canvas, false if a newer draw replaced this one. */
+async function drawRunCard(canvas, entry, theme) {
+  const drawId = canvas._drawId = (canvas._drawId || 0) + 1;
+  if (document.fonts && document.fonts.load) {
+    // fonts.ready alone skips faces nothing on the page has used yet, so ask for each one the card draws.
+    try {
+      await Promise.all([
+        '18px "EB Garamond"', '600 18px "EB Garamond"', 'italic 16px "EB Garamond"',
+        '400 38px "IM Fell English"'
+      ].map(f => document.fonts.load(f)));
+      await document.fonts.ready;
+    } catch (e) {}
+  }
+  const pal = theme === "light"
+    ? { paper: "#efe8da", paper2: "#e7dfcd", field: "#f7f2e7", ink: "#1f1a15", ink2: "#564c41", ink3: "#665b50", rule: "#b8ac98", rule2: "#8f8371", red: "#9b2a1e", done: "#2f5b3b" }
+    : { paper: "#15120f", paper2: "#1d1915", field: "#0f0d0b", ink: "#e9e0cf", ink2: "#b3a794", ink3: "#948877", rule: "#463d34", rule2: "#62564a", red: "#d9604b", done: "#93bf95" };
+  const W = 1000, PAD = 42, COL_GAP = 36, LEFT_W = 540, RIGHT_W = W - PAD * 2 - LEFT_W - COL_GAP;
+  const ctx = canvas.getContext("2d");
+  const gm = entry.game === "fh1" ? "fh1" : "fh2";
+  const own = (entry.snap && entry.snap.own) || ownRef({ game: gm, start: entry.start });
+  const ownName = entry.start.replace(/\s*\(.*\)$/, "");
+  const heroFile = own && PORTRAIT_FILES[gm][own];
+  const partyList = entry.snap && entry.snap.party
+    ? entry.snap.party.map(m => ({ name: m.n, ref: m.r, state: m.s }))
+    : (entry.party || []).map(p => ({ name: p, ref: null, state: "" }));
+  const [heroImg, ...partyImgs] = await Promise.all([
+    heroFile ? loadCardImg(portraitPath(heroFile)) : Promise.resolve(null),
+    ...partyList.slice(0, 8).map(m => {
+      const f = m.ref && PORTRAIT_FILES[gm][m.ref];
+      return f ? loadCardImg(portraitPath(f)) : Promise.resolve(null);
+    })
+  ]);
+  if (canvas._drawId !== drawId) return false;
+
+  const allRules = entry.rules || [];
+  const rules = allRules.slice(0, 8);
+  const items = entry.results || (entry.challenges || []).map(t => ({ text: t, kind: "custom", status: "open" }));
+  const shownItems = items.slice(0, 12);
+  const shownParty = partyList.slice(0, 8);
+  const textOf = it => it.kind === "custom" || it.kind === "goal" ? it.text : tr(it.text); // what the player typed stays as typed
+  const MORE_H = 26;
+  ctx.font = '18px "EB Garamond", Georgia, serif';
+  const ruleLayouts = rules.map(r => ({ r, lines: clampLines(ctx, wrapLines(ctx, textOf(r), LEFT_W - 28), 2, LEFT_W - 28) }));
+  const itemLayouts = shownItems.map(it => ({ it, lines: clampLines(ctx, wrapLines(ctx, textOf(it), LEFT_W - 28), 2, LEFT_W - 28) }));
+  ctx.font = 'italic 17px "EB Garamond", Georgia, serif';
+  const noteLines = entry.note ? clampLines(ctx, wrapLines(ctx, entry.note, RIGHT_W), 6, RIGHT_W) : [];
+
+  const leftH = 38 + (ruleLayouts.length ? ruleLayouts.reduce((s, x) => s + x.lines.length * 22 + 8, 18) : 34)
+    + (allRules.length > rules.length ? MORE_H : 0)
+    + 44 + (itemLayouts.length ? itemLayouts.reduce((s, x) => s + x.lines.length * 22 + 8, 10) : 34)
+    + (items.length > shownItems.length ? MORE_H : 0);
+  const rightH = 38 + (shownParty.length ? shownParty.length * 44 + 16 : 36)
+    + (partyList.length > shownParty.length ? MORE_H : 0)
+    + (noteLines.length ? 42 + noteLines.length * 22 : 0);
+  const H = Math.max(560, 290 + Math.max(leftH, rightH) + 54);
+  canvas.width = W;
+  canvas.height = H;
+
+  // Paper & engraved double frame
+  ctx.fillStyle = pal.paper;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = pal.rule2;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.strokeStyle = pal.rule;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(21, 21, W - 42, H - 42);
+
+  // Top caption
+  ctx.fillStyle = pal.ink3;
+  ctx.font = 'italic 16px "EB Garamond", Georgia, serif';
+  const dateTxt = entry.started && entry.started !== entry.date ? entry.started + " → " + entry.date : (entry.date || "");
+  ctx.fillText((LANG === "pt" ? "FEAR & HUNGER · REGISTRO DE RUN" : "FEAR & HUNGER · RUN RECORD") + (dateTxt ? " · " + dateTxt : ""), PAD, 56);
+
+  const outMap = { win: [tr("Victory"), pal.done], death: [tr("Death"), pal.red], abandoned: [tr("Abandoned"), pal.ink2] };
+  const [outTxt, outCol] = outMap[entry.outcome] || [tr("In progress"), pal.ink2];
+  ctx.font = '600 18px "EB Garamond", Georgia, serif';
+  const badge = fitText(ctx, outTxt + (entry.ending ? " — " + entry.ending : ""), 360); // keeps clear of the caption on the left
+  const bw = ctx.measureText(badge).width + 24;
+  ctx.strokeStyle = outCol;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(W - PAD - bw, 35, bw, 28);
+  ctx.fillStyle = outCol;
+  ctx.fillText(badge, W - PAD - bw + 12, 55);
+
+  // Header divider
+  ctx.strokeStyle = pal.rule2;
+  ctx.beginPath(); ctx.moveTo(PAD, 74); ctx.lineTo(W - PAD, 74); ctx.stroke();
+
+  // Hero portrait & title
+  const px = PAD, py = 92, pw = 112, ph = 142;
+  ctx.fillStyle = pal.paper2;
+  ctx.fillRect(px, py, pw, ph);
+  if (heroImg) drawCoverImage(ctx, heroImg, px, py, pw, ph, FACE_POSITION[own]);
+  else {
+    ctx.fillStyle = pal.ink3;
+    ctx.font = '44px "IM Fell English", Georgia, serif';
+    ctx.fillText(ownName.charAt(0) || "?", px + 40, py + 84);
+  }
+  ctx.strokeStyle = pal.ink;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(px, py, pw, ph);
+  ctx.strokeStyle = pal.rule2;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(px - 4, py - 4, pw + 8, ph + 8);
+
+  const hx = px + pw + 26;
+  ctx.fillStyle = pal.ink;
+  ctx.font = '400 38px "IM Fell English", Georgia, serif';
+  ctx.fillText(fitText(ctx, ownName || entry.start, W - PAD - hx), hx, 128);
+  ctx.fillStyle = pal.ink2;
+  ctx.font = '19px "EB Garamond", Georgia, serif';
+  ctx.fillText(fitText(ctx, DATA[gm].label + " · " + entry.diff + (entry.start !== ownName ? " · " + tr(entry.start) : ""), W - PAD - hx), hx, 158);
+
+  // Progress bar
+  const doneN = items.filter(i => i.status === "done").length;
+  const failN = items.filter(i => i.status === "failed").length;
+  const totN = items.length;
+  const barW = W - PAD - hx;
+  ctx.fillStyle = pal.paper2;
+  ctx.fillRect(hx, 178, barW, 10);
+  if (totN) {
+    ctx.fillStyle = pal.done;
+    ctx.fillRect(hx, 178, barW * (doneN / totN), 10);
+    ctx.fillStyle = pal.red;
+    ctx.fillRect(hx + barW * (doneN / totN), 178, barW * (failN / totN), 10);
+  }
+  ctx.strokeStyle = pal.rule;
+  ctx.strokeRect(hx, 178, barW, 10);
+
+  const keptN = (entry.rules || []).filter(r => !r.broken).length;
+  const stats = [
+    totN ? doneN + "/" + totN + " " + tr("done") + (failN ? ", " + failN + " " + tr("failed") : "") : tr("No active challenges."),
+    entry.rules && entry.rules.length ? tr("Rules kept") + ": " + keptN + "/" + entry.rules.length : ""
+  ].filter(Boolean).join("   ·   ");
+  ctx.fillStyle = pal.ink2;
+  ctx.font = '17px "EB Garamond", Georgia, serif';
+  ctx.fillText(fitText(ctx, stats, W - PAD - hx), hx, 214);
+  if (entry.track) {
+    const def = TRACK_DEF[gm], t = sanitizeTrack(gm, entry.track);
+    const bits = [].concat(
+      def.aff.filter(([k]) => t.affinity[k] > 0).map(([k, l]) => tr(l) + " " + t.affinity[k]),
+      def.counts.filter(([k]) => t.counts[k] > 0).map(([k, l]) => tr(l) + " " + t.counts[k]),
+      def.checks.filter(([k]) => t.checks[k]).map(([, l]) => tr(l)));
+    if (bits.length) {
+      ctx.fillStyle = pal.ink3;
+      ctx.font = 'italic 16px "EB Garamond", Georgia, serif';
+      ctx.fillText(fitText(ctx, bits.join(" · "), W - PAD - hx), hx, 238);
+    }
+  }
+
+  // Double rule before columns
+  ctx.strokeStyle = pal.rule2;
+  ctx.beginPath(); ctx.moveTo(PAD, 254); ctx.lineTo(W - PAD, 254); ctx.stroke();
+  ctx.strokeStyle = pal.rule;
+  ctx.beginPath(); ctx.moveTo(PAD, 258); ctx.lineTo(W - PAD, 258); ctx.stroke();
+
+  // Left column: Rules + Challenges
+  let ly = 290;
+  ctx.fillStyle = pal.red;
+  ctx.font = '400 22px "IM Fell English", Georgia, serif';
+  ctx.fillText(tr("Rules"), PAD, ly);
+  ly += 24;
+  ctx.font = '18px "EB Garamond", Georgia, serif';
+  if (!ruleLayouts.length) {
+    ctx.fillStyle = pal.ink3;
+    ctx.fillText(tr("No persistent rules."), PAD, ly);
+    ly += 28;
+  } else {
+    ruleLayouts.forEach(({ r, lines }) => {
+      ctx.fillStyle = r.broken ? pal.red : pal.done;
+      ctx.fillText(r.broken ? "✗" : "✓", PAD, ly);
+      ctx.fillStyle = r.broken ? pal.red : pal.ink;
+      lines.forEach((ln, idx) => { ctx.fillText(ln, PAD + 22, ly + idx * 22); });
+      ly += lines.length * 22 + 8;
+    });
+    if (allRules.length > rules.length) {
+      ctx.fillStyle = pal.ink3;
+      ctx.fillText("+" + (allRules.length - rules.length) + "…", PAD + 22, ly);
+      ly += MORE_H;
+    }
+  }
+
+  ly += 14;
+  ctx.fillStyle = pal.red;
+  ctx.font = '400 22px "IM Fell English", Georgia, serif';
+  ctx.fillText(tr("Challenges"), PAD, ly);
+  ly += 24;
+  ctx.font = '18px "EB Garamond", Georgia, serif';
+  if (!itemLayouts.length) {
+    ctx.fillStyle = pal.ink3;
+    ctx.fillText(tr("No active challenges."), PAD, ly);
+  } else {
+    itemLayouts.forEach(({ it, lines }) => {
+      const sym = it.status === "done" ? "✓" : it.status === "failed" ? "✗" : "○";
+      ctx.fillStyle = it.status === "done" ? pal.done : it.status === "failed" ? pal.red : pal.ink3;
+      ctx.fillText(sym, PAD, ly);
+      ctx.fillStyle = it.status === "open" ? pal.ink : pal.ink2;
+      lines.forEach((ln, idx) => { ctx.fillText(ln, PAD + 22, ly + idx * 22); });
+      ly += lines.length * 22 + 8;
+    });
+    if (items.length > shownItems.length) {
+      ctx.fillStyle = pal.ink3;
+      ctx.fillText("+" + (items.length - shownItems.length) + "…", PAD + 22, ly);
+    }
+  }
+
+  // Right column: Party + Notes
+  const rx = PAD + LEFT_W + COL_GAP;
+  let ry = 290;
+  ctx.fillStyle = pal.red;
+  ctx.font = '400 22px "IM Fell English", Georgia, serif';
+  ctx.fillText(tr("Party"), rx, ry);
+  ry += 18;
+  if (!partyList.length) {
+    ry += 12;
+    ctx.fillStyle = pal.ink3;
+    ctx.font = '18px "EB Garamond", Georgia, serif';
+    ctx.fillText(tr("Nobody."), rx, ry);
+    ry += 28;
+  } else {
+    shownParty.forEach((m, idx) => {
+      const im = partyImgs[idx];
+      ctx.fillStyle = pal.paper2;
+      ctx.fillRect(rx, ry, 34, 34);
+      if (im) drawCoverImage(ctx, im, rx, ry, 34, 34, FACE_POSITION[m.ref]);
+      else {
+        ctx.fillStyle = pal.ink3;
+        ctx.font = '17px "IM Fell English", Georgia, serif';
+        ctx.fillText((m.name || "?").charAt(0), rx + 11, ry + 23);
+      }
+      ctx.strokeStyle = m.state === "dead" ? pal.red : pal.rule2;
+      ctx.strokeRect(rx, ry, 34, 34);
+      ctx.fillStyle = m.state === "dead" ? pal.ink3 : pal.ink;
+      ctx.font = '600 17px "EB Garamond", Georgia, serif';
+      const fateTxt = m.state ? trFor(m.ref, (FATES[gm].find(f => f[0] === m.state) || [, ""])[1] || "") : "";
+      ctx.fillText(fitText(ctx, m.name, RIGHT_W - 44), rx + 44, ry + 15);
+      if (fateTxt) {
+        ctx.fillStyle = m.state === "dead" || m.state === "sacrificed" ? pal.red : pal.ink3;
+        ctx.font = 'italic 15px "EB Garamond", Georgia, serif';
+        ctx.fillText(fitText(ctx, fateTxt, RIGHT_W - 44), rx + 44, ry + 32);
+      }
+      ry += 44;
+    });
+    if (partyList.length > shownParty.length) {
+      ctx.fillStyle = pal.ink3;
+      ctx.font = '18px "EB Garamond", Georgia, serif';
+      ctx.fillText("+" + (partyList.length - shownParty.length) + "…", rx + 44, ry + 8);
+      ry += MORE_H;
+    }
+  }
+
+  if (noteLines.length) {
+    ry += 18;
+    ctx.fillStyle = pal.red;
+    ctx.font = '400 22px "IM Fell English", Georgia, serif';
+    ctx.fillText(tr("Notes"), rx, ry);
+    ry += 24;
+    ctx.fillStyle = pal.ink2;
+    ctx.font = 'italic 17px "EB Garamond", Georgia, serif';
+    noteLines.forEach((ln, idx) => ctx.fillText(ln, rx, ry + idx * 22));
+  }
+
+  // Footer
+  ctx.strokeStyle = pal.rule;
+  ctx.beginPath(); ctx.moveTo(PAD, H - 46); ctx.lineTo(W - PAD, H - 46); ctx.stroke();
+  ctx.fillStyle = pal.ink3;
+  ctx.font = '14px "EB Garamond", Georgia, serif';
+  ctx.fillText("arthurr-cesar.github.io/fear-hunger-run-planner · Portraits © Miro Haverinen", PAD, H - 27);
+  return true;
+}
+function openRunCard(entry) {
+  let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  const canvas = h("canvas", { width: "1000", height: "560" });
+  // Drawing waits on fonts and portraits, so Download stays off until the newest draw has landed.
+  const redraw = () => {
+    dlBtn.disabled = true;
+    drawRunCard(canvas, entry, theme).then(ok => { if (ok) dlBtn.disabled = false; });
+  };
+  const themeBtn = btn(theme === "dark" ? "Light card" : "Dark card", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    themeBtn.textContent = tr(theme === "dark" ? "Light card" : "Dark card");
+    redraw();
+  }, "small");
+  const dlBtn = btn("Download PNG", () => {
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const slug = (entry.start || "run").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const a = h("a", { href: url, download: "fh-" + slug + "-" + (entry.date || today()) + ".png" });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast("Card downloaded.");
+    }, "image/png");
+  }, "primary");
+  const close = () => { dlg.close(); dlg.remove(); };
+  const dlg = h("dialog", { class: "setupdlg carddlg", "aria-labelledby": "cardDlgTitle" },
+    h("h2", { id: "cardDlgTitle" }, "Run summary card"),
+    h("div", { class: "cardwrap" }, canvas),
+    h("div", { class: "inline" }, dlBtn, themeBtn, btn("Close", close, "quiet")));
+  dlg.addEventListener("cancel", e => { e.preventDefault(); close(); });
+  document.body.appendChild(dlg);
+  dlg.showModal();
+  redraw();
 }
 
 /* ======================= render ======================= */
