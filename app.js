@@ -2156,7 +2156,7 @@ const ptRolled = s => s.replace(" on ", " em ").replace("no house rules", "sem r
 const known = (n, out) => ptNames.has(n) ? out : null;
 const PT_RE = [
   [/^(.+)'s run$/, n => "Run de " + n],
-  [/^(\d+) entries$/, n => n + (n === "1" ? " registro" : " registros")],
+  [/^(\d+) (?:entry|entries)$/, n => n + (n === "1" ? " registro" : " registros")],
   [/^Entry (\d+) of (\d+)(.*)$/, (i, n, rest) => "Registro " + i + " de " + n + rest],
   [/^Moves the clock to (.+)\.$/, p => "Avança o relógio para " + p.charAt(0).toLowerCase() + p.slice(1) + "."],
   [/^Remove entry: (.+)$/, t => "Remover registro: " + t],
@@ -3117,7 +3117,7 @@ function timePanel(a) {
 function journalSection(a) {
   const log = a.log || [];
   return h("section", { class: "sec", id: "journal" },
-    h("div", { class: "spread" }, h("h2", null, "Journal"), h("span", { class: "count" }, log.length + " entries")),
+    h("div", { class: "spread" }, h("h2", null, "Journal"), h("span", { class: "count" }, log.length + (log.length === 1 ? " entry" : " entries"))),
     h("p", { class: "t meta" }, "Recruits, fates, finished challenges, broken rules and sleep go in by themselves. Add your own comments too. The run link shows this journal as slides."),
     h("div", { class: "addline" }, textInput("journal", "Write what happened", addJournalNote, "Journal entry"), btn("Add", addJournalNote, null, { id: "addJournal" })),
     log.length ? h("ol", { class: "journal" }, log.slice().reverse().map(e => h("li", { class: "jentry k-" + e.k },
