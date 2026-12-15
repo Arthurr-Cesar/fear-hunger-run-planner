@@ -410,6 +410,8 @@ details.mini-sec>summary::before{content:"+";color:var(--red);width:11px;font-fa
 details.mini-sec[open]>summary::before{content:"\2212"}
 details.mini-sec>summary .count{margin-left:auto;color:var(--ink3);font:13.5px "EB Garamond",serif;font-variant-numeric:lining-nums tabular-nums}
 .mini-sec-body{padding:0 0 10px}
+.mini-sec-tools{display:flex;justify-content:flex-end;margin-bottom:4px}
+.mini-sec-tools .btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .mini-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:6px;align-items:start;padding:6px 0;border-top:1px solid var(--rule)}
 .mini-row:first-child{border-top:0}
 .mini-row.current{background:var(--redwash);box-shadow:inset 2px 0 0 var(--red);padding-left:6px;padding-right:4px}

@@ -1219,6 +1219,8 @@ function syncLatest() {
     if (raw && raw !== lastSavedRaw) S = loadV2();
   } catch (e) {}
 }
+const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("fh-run-planner-sync") : null;
+const notifySync = kind => { if (syncChannel) try { syncChannel.postMessage(kind); } catch (e) {} };
 function save() {
   const st = getStore();
   if (!st) { storeOk = false; updateStoreMsg(); return; }
@@ -1227,6 +1229,7 @@ function save() {
     st.setItem(KEY, raw);
     lastSavedRaw = raw;
     storeOk = true;
+    notifySync("state");
   } catch (e) { storeOk = false; }
   updateStoreMsg();
 }
@@ -2168,6 +2171,8 @@ const PT = {
  "Marked done": "Marcado como feito",
  "Marked failed": "Marcado como falhou",
  "Reopened": "Reaberto",
+ "Reorder": "Reordenar",
+ "Done reordering": "Concluir ordem",
  "recruit the Girl": "recrutar The Girl",
  "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never.": "Fuja sempre que puder. Só lute se não der para correr, contornar ou conversar, inclusive contra inimigos comuns no caminho. Chefes opcionais: nunca.",
  "Endings B and C need every other contestant eliminated.": "Os Finais B e C exigem eliminar todos os outros participantes.",
@@ -2408,6 +2413,7 @@ function toggleTheme() {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
   applyTheme();
+  notifySync("theme");
 }
 function toggleLang() {
   LANG = LANG === "pt" ? "en" : "pt";
@@ -2415,6 +2421,7 @@ function toggleLang() {
   applyHeader();
   applyTheme();
   render();
+  notifySync("lang");
 }
 
 /* ======================= DOM helpers ======================= */
@@ -4019,7 +4026,36 @@ function activeView() {
 let miniWin = null;
 let pageClosing = false;
 const miniIsStandalone = typeof location !== "undefined" && new URLSearchParams(location.search).get("mini") === "1";
-const miniOpenSec = { challenges: true, souls: true, rules: true, party: true, journal: true, tracker: false, notes: false };
+const MINI_SEC_KEY = "fh-run-planner-mini-sec";
+const MINI_SEC_DEF = { challenges: true, souls: true, rules: true, party: true, journal: true, tracker: false, notes: false };
+let lastMiniSecRaw = "";
+function loadMiniSec() {
+  const out = { ...MINI_SEC_DEF };
+  const st = getStore();
+  if (!st) { lastMiniSecRaw = ""; return out; }
+  try {
+    const raw = st.getItem(MINI_SEC_KEY) || "";
+    lastMiniSecRaw = raw;
+    if (!raw) return out;
+    const p = JSON.parse(raw);
+    if (p && typeof p === "object") {
+      for (const k of Object.keys(MINI_SEC_DEF)) if (typeof p[k] === "boolean") out[k] = p[k];
+    }
+  } catch (e) {}
+  return out;
+}
+function saveMiniSec() {
+  const st = getStore();
+  if (!st) return;
+  try {
+    const raw = JSON.stringify(miniOpenSec);
+    st.setItem(MINI_SEC_KEY, raw);
+    lastMiniSecRaw = raw;
+    notifySync("minisec");
+  } catch (e) {}
+}
+let miniOpenSec = loadMiniSec();
+let miniReorder = false;
 let miniUndo = null;
 let miniScrollToCur = false;
 function scrollMiniToCurrent(w, d) {
@@ -4089,7 +4125,11 @@ function miniSec(key, title, count, body) {
   const det = h("details", { class: "mini-sec", open: miniOpenSec[key] ? true : null },
     h("summary", null, title, count ? h("span", { class: "count" }, count) : null),
     h("div", { class: "mini-sec-body" }, body));
-  det.addEventListener("toggle", () => { miniOpenSec[key] = det.open; });
+  det.addEventListener("toggle", () => {
+    if (miniOpenSec[key] === det.open) return;
+    miniOpenSec[key] = det.open;
+    saveMiniSec();
+  });
   return det;
 }
 function miniView(standalone) {
@@ -4160,17 +4200,27 @@ function miniView(standalone) {
       btn("✓ Done", () => setStatus(curItem.id, "done"), "small", { "aria-label": "Done: " + curItem.text }),
       btn("✗ Failed", () => setStatus(curItem.id, "failed"), "small", { "aria-label": "Failed: " + curItem.text }))) : null;
 
+  const toggleReorder = () => {
+    miniReorder = !miniReorder;
+    if (miniIsStandalone) render();
+    else renderMini();
+  };
   const chList = nonSouls.length ? miniSec("challenges", "Challenges",
     nonSouls.filter(x => x.it.status === "done").length + "/" + nonSouls.length,
-    nonSouls.map(({ it, idx }) => h("div", { class: "mini-row" + (it.status !== "open" ? " " + it.status : "") + (curItem && curItem.id === it.id ? " current" : "") },
-      h("div", { class: "mini-numcol" }, h("span", { class: "mini-num" }, (idx + 1) + "."), moveBtns(it, true)),
-      h("div", { class: "mini-row-body" },
-        h("span", { class: "tag " + it.kind }, it.kind),
-        h("span", { class: "rtext" }, typed(it)),
-        it.cond ? h("span", { class: "goalcond" }, it.cond) : null),
-      h("div", { class: "mini-acts" },
-        btn("✓", () => setStatus(it.id, "done", { fromList: true }), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Done", "aria-pressed": String(it.status === "done"), "aria-label": "Done: " + it.text }),
-        btn("✗", () => setStatus(it.id, "failed", { fromList: true }), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }))))) : null;
+    [
+      nonSouls.length > 1 ? h("div", { class: "mini-sec-tools" },
+        btn(miniReorder ? "Done reordering" : "Reorder", toggleReorder, "small" + (miniReorder ? "" : " quiet"), { "aria-pressed": String(miniReorder) })) : null,
+      nonSouls.map(({ it, idx }) => h("div", { class: "mini-row" + (it.status !== "open" ? " " + it.status : "") + (curItem && curItem.id === it.id ? " current" : "") },
+        miniReorder ? h("div", { class: "mini-numcol" }, h("span", { class: "mini-num" }, (idx + 1) + "."), moveBtns(it, true))
+          : h("span", { class: "mini-num" }, (idx + 1) + "."),
+        h("div", { class: "mini-row-body" },
+          h("span", { class: "tag " + it.kind }, it.kind),
+          h("span", { class: "rtext" }, typed(it)),
+          it.cond ? h("span", { class: "goalcond" }, it.cond) : null),
+        h("div", { class: "mini-acts" },
+          btn("✓", () => setStatus(it.id, "done", { fromList: true }), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Done", "aria-pressed": String(it.status === "done"), "aria-label": "Done: " + it.text }),
+          btn("✗", () => setStatus(it.id, "failed", { fromList: true }), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }))))
+    ]) : null;
 
   const soulList = souls.length ? miniSec("souls", "Souls",
     souls.filter(s => s.status === "done").length + "/" + souls.length,
@@ -4662,6 +4712,7 @@ function render() {
   const selStart = active && active.selectionStart, selEnd = active && active.selectionEnd;
   const app = document.getElementById("app");
   if (miniIsStandalone) {
+    const sy = window.scrollY || 0;
     document.body.classList.add("mini-body", "mini-standalone");
     document.getElementById("toc").hidden = true;
     app.replaceChildren(miniView(true));
@@ -4672,6 +4723,7 @@ function render() {
       if (el) { el.focus(); try { if (selStart !== null && selEnd !== null) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
     }
     updateStoreMsg();
+    try { window.scrollTo(0, sy); } catch (e) {}
     scrollMiniToCurrent(window, document);
     return;
   }
@@ -4736,21 +4788,51 @@ document.getElementById("resetBtn").addEventListener("click", () => {
   if (confirm(tr("Reset the planner? This erases the plan, any run in progress, all ticks, notes, your sections and the run history for both games. Save a backup first if you want to keep it."))) resetAll();
 });
 window.addEventListener("pagehide", () => { pageClosing = true; });
+function syncFromExternal(kind) {
+  const st = getStore();
+  if (!st) return;
+  if (!kind || kind === "lang") {
+    let saved = null;
+    try { saved = st.getItem(LANG_KEY); } catch (e) {}
+    if ((saved === "pt" || saved === "en") && saved !== LANG) {
+      LANG = saved;
+      applyHeader(); applyTheme();
+      if (!viewing) render();
+    }
+  }
+  if (!kind || kind === "theme") {
+    let t = null;
+    try { t = st.getItem(THEME_KEY); } catch (e) {}
+    if (!t || t !== document.documentElement.dataset.theme) applyTheme();
+  }
+  if (!kind || kind === "minisec") {
+    let raw = "";
+    try { raw = st.getItem(MINI_SEC_KEY) || ""; } catch (e) {}
+    if (raw !== lastMiniSecRaw) {
+      miniOpenSec = loadMiniSec();
+      if (!viewing) { if (miniIsStandalone) render(); else renderMini(); }
+    }
+  }
+  if (!kind || kind === "state") {
+    let raw = "";
+    try { raw = st.getItem(KEY) || ""; } catch (e) {}
+    if (raw !== lastSavedRaw) {
+      clearMiniUndo();
+      S = loadV2();
+      if (!S.active) confirmEnd = false;
+      if (!viewing) render();
+    }
+  }
+}
+if (syncChannel) syncChannel.addEventListener("message", e => syncFromExternal(typeof e.data === "string" ? e.data : null));
 window.addEventListener("storage", e => {
-  if (e.key === LANG_KEY) {
-    if (e.newValue === "pt" || e.newValue === "en") LANG = e.newValue;
-    applyHeader(); applyTheme();
-    if (!viewing) render();
-    return;
-  }
-  if (e.key === THEME_KEY) { applyTheme(); return; }
-  if (e.key === KEY || e.key === null) {
-    if (e.newValue && e.newValue === lastSavedRaw) return;
-    S = loadV2();
-    if (!S.active) confirmEnd = false;
-    if (!viewing) render();
-  }
+  if (e.key === LANG_KEY) syncFromExternal("lang");
+  else if (e.key === THEME_KEY) syncFromExternal("theme");
+  else if (e.key === MINI_SEC_KEY) syncFromExternal("minisec");
+  else if (e.key === KEY || e.key === null) syncFromExternal(e.key === null ? null : "state");
 });
+window.addEventListener("focus", () => syncFromExternal(null));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncFromExternal(null); });
 render();
 
 
