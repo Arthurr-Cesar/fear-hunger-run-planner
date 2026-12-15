@@ -162,6 +162,10 @@ details.glance summary{cursor:pointer;color:var(--red)}
 .runitem.done .pnum{color:var(--done)}
 .statusbtns{display:flex;gap:4px}
 .statusbtns button{min-width:72px}
+.movebtns{display:flex;gap:2px;margin-left:6px}
+.statusbtns .movebtns button{min-width:30px;padding:2px 7px}
+.mini-acts .movebtns{flex-direction:column;gap:1px;margin-left:2px}
+.mini-acts .movebtns button.btn.small.mini-act{min-width:26px;padding:0 6px;font-size:10px;line-height:1.3}
 .btn.on-done{background:var(--done)!important;border-color:var(--done)!important;color:var(--paper)!important}
 .btn.on-failed{background:var(--red)!important;border-color:var(--red)!important;color:var(--paper)!important}
 

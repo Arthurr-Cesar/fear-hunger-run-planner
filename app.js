@@ -2031,6 +2031,8 @@ const PT = {
  "{name} died.": "{name} morreu.",
  "Run started as {name}.": "A run começou com {name}.",
  "Done: {name}": "Concluído: {name}",
+ "Move up": "Mover para cima",
+ "Move down": "Mover para baixo",
  "Failed: {name}": "Falhou: {name}",
  "Broke a rule: {name}": "Quebrou uma regra: {name}",
  "Slept. Now it is {name}.": "Dormiu. Agora é {name}.",
@@ -2880,6 +2882,22 @@ function setStatus(id, status) {
 function setRunAction(id, action) {
   updActive(a => ({ ...a, items: a.items.map(it => it.id === id && it.kind === "boss" ? withAction(a.game, it, action, true) : it) }));
 }
+/* Reorders a challenge by swapping it with the next visible one (souls are listed apart, so they are skipped). */
+function moveItem(id, dir) {
+  updActive(a => {
+    const from = a.items.findIndex(x => x.id === id);
+    if (from < 0) return a;
+    let to = from + dir;
+    while (to >= 0 && to < a.items.length && soulOf(a.items[to])) to += dir;
+    if (to < 0 || to >= a.items.length) return a;
+    const items = a.items.slice();
+    [items[from], items[to]] = [items[to], items[from]];
+    return { ...a, items };
+  });
+}
+const moveBtns = (it, mini) => h("div", { class: "movebtns" },
+  btn("▲", () => moveItem(it.id, -1), "small quiet" + (mini ? " mini-act" : ""), { title: "Move up", "aria-label": tr("Move up") + " " + it.text }),
+  btn("▼", () => moveItem(it.id, 1), "small quiet" + (mini ? " mini-act" : ""), { title: "Move down", "aria-label": tr("Move down") + " " + it.text }));
 function removeRunItem(id) { updActive(a => ({ ...a, items: a.items.filter(it => it.id !== id) })); }
 function runKeep(key, on) { updActive(a => ({ ...a, keep: on ? Array.from(new Set((a.keep || []).concat([key]))) : (a.keep || []).filter(k => k !== key) })); }
 function runFix(c, f) {
@@ -3861,7 +3879,8 @@ function activeView() {
         cfs.filter(c => c.itemId === it.id).map(warn)),
       h("div", { class: "statusbtns" },
         btn("✓ Done", () => setStatus(it.id, "done"), "small" + (it.status === "done" ? " on-done" : ""), { "aria-pressed": String(it.status === "done"), "aria-label": "Done: " + it.text }),
-        btn("✗ Failed", () => setStatus(it.id, "failed"), "small" + (it.status === "failed" ? " on-failed" : ""), { "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text })));
+        btn("✗ Failed", () => setStatus(it.id, "failed"), "small" + (it.status === "failed" ? " on-failed" : ""), { "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }),
+        moveBtns(it, false)));
     return row;
   });
   const ta = h("textarea", { placeholder: "Reminders: where you are, what to do next", "aria-label": "Run notes", "data-note": "active-notes" });
@@ -4083,7 +4102,8 @@ function miniView(standalone) {
         it.cond ? h("span", { class: "goalcond" }, it.cond) : null),
       h("div", { class: "mini-acts" },
         btn("✓", () => setStatus(it.id, "done"), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Done", "aria-pressed": String(it.status === "done"), "aria-label": "Done: " + it.text }),
-        btn("✗", () => setStatus(it.id, "failed"), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }))))) : null;
+        btn("✗", () => setStatus(it.id, "failed"), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }),
+        moveBtns(it, true))))) : null;
 
   const soulList = souls.length ? miniSec("souls", "Souls",
     souls.filter(s => s.status === "done").length + "/" + souls.length,
