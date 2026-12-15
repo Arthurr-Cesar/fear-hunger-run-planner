@@ -1173,12 +1173,14 @@ function nowStamp() {
   const d = new Date(), p = n => String(n).padStart(2, "0");
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
 }
+let lastSavedRaw = "";
 function loadV2() {
   const st = getStore();
-  if (!st) return migrate(null);
+  if (!st) { lastSavedRaw = ""; return migrate(null); }
   try {
     const raw = st.getItem(KEY);
-    if (raw) return migrate(JSON.parse(raw));
+    if (raw) { lastSavedRaw = raw; return migrate(JSON.parse(raw)); }
+    lastSavedRaw = "";
     const old = st.getItem(OLD_KEY); // first open: bring history over, with the new "no re-draw on start" default
     const p = old ? JSON.parse(old) : null;
     if (p && p.g) Object.values(p.g).forEach(g => { if (g) g.randStart = false; });
@@ -1187,20 +1189,40 @@ function loadV2() {
 }
 S = loadV2();
 
+function syncLatest() {
+  const st = getStore();
+  if (!st) return;
+  try {
+    const raw = st.getItem(KEY) || "";
+    if (raw && raw !== lastSavedRaw) S = loadV2();
+  } catch (e) {}
+}
 function save() {
   const st = getStore();
   if (!st) { storeOk = false; updateStoreMsg(); return; }
-  try { st.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; }
+  try {
+    const raw = JSON.stringify(S);
+    st.setItem(KEY, raw);
+    lastSavedRaw = raw;
+    storeOk = true;
+  } catch (e) { storeOk = false; }
   updateStoreMsg();
 }
 function updateStoreMsg() {
   const el = document.getElementById("storeState");
   if (el) el.textContent = tr(storeOk ? "Saving is on." : "This browser blocks saving, so nothing is kept after you close the page.");
 }
-function upd(fn) { S.g[S.game] = fn(S.g[S.game]); relock(); save(); render(); }
+function upd(fn) { syncLatest(); S.g[S.game] = fn(S.g[S.game]); relock(); save(); render(); }
 const plan = () => S.plan[S.game];
-function updPlan(fn) { S.plan[S.game] = fn(S.plan[S.game]); relock(); save(); render(); }
-function updActive(fn, rerender) { if (!S.active) return; S.active = fn(S.active); save(); if (rerender !== false) render(); }
+function updPlan(fn) { syncLatest(); S.plan[S.game] = fn(S.plan[S.game]); relock(); save(); render(); }
+function updActive(fn, rerender) {
+  syncLatest();
+  if (!S.active) return;
+  S.active = fn(S.active);
+  save();
+  if (rerender !== false) render();
+  else syncNotesSilent();
+}
 
 /* ======================= language =======================
    Data and saves stay in English; text is translated only when it is drawn, so switching languages also
@@ -2128,7 +2150,21 @@ const PT = {
  "No companions + No magic: on Hard Mode only the Ghoul and Skeleton can join, and both are raised with Necromancy, so No companions changes nothing.": "Sem companheiros + Sem magia: no Hard Mode só entram o Ghoul e o Skeleton, e os dois são criados com Necromancy, então Sem companheiros não muda nada.",
  "No Marriage + No magic": "Sem Marriage + Sem magia",
  "No Marriage + No magic: the only partner left here is undead, raised with magic, so No Marriage changes nothing.": "Sem Marriage + Sem magia: o único parceiro que sobra aqui é um morto-vivo, criado com magia, então Sem Marriage não muda nada.",
- "Recruit them, then offer them on an Asymmetric circle with the Gro-goroth sigil (Skin Bible - Gro-goroth and Chalk). They turn hostile: kill them.": "Recrute e depois ofereça em um círculo Asymmetric com o sigilo de Gro-goroth (Skin Bible - Gro-goroth e Chalk). A pessoa fica hostil: mate-a."
+ "Recruit them, then offer them on an Asymmetric circle with the Gro-goroth sigil (Skin Bible - Gro-goroth and Chalk). They turn hostile: kill them.": "Recrute e depois ofereça em um círculo Asymmetric com o sigilo de Gro-goroth (Skin Bible - Gro-goroth e Chalk). A pessoa fica hostil: mate-a.",
+ "Mini window": "Mini janela",
+ "Close mini window": "Fechar mini janela",
+ "Opens a compact floating window for this run (stays on top in Chrome/Edge/Brave)": "Abre uma janela flutuante compacta para esta run (fica por cima no Chrome/Edge/Brave)",
+ "Pop-up blocked. Allow pop-ups for this site to open the mini window.": "Pop-up bloqueado. Libere pop-ups para este site para abrir a mini janela.",
+ "No active run": "Nenhuma run em andamento",
+ "Start a run in the main window to track it here.": "Comece uma run na janela principal para acompanhar por aqui.",
+ "Current": "Atual",
+ "Challenges": "Desafios",
+ "Souls": "Almas",
+ "Rules": "Regras",
+ "Add / mark person...": "Adicionar / marcar pessoa...",
+ "Elsewhere / lost": "Fora do grupo / perdidos",
+ "No companions yet.": "Nenhum companheiro ainda.",
+ "Open full planner": "Abrir planejador completo"
 };
 let ptNames = null;
 function ptInit() {
@@ -2155,6 +2191,7 @@ const ptRolled = s => s.replace(" on ", " em ").replace("no house rules", "sem r
    so a goal typed by the player is never half-translated. */
 const known = (n, out) => ptNames.has(n) ? out : null;
 const PT_RE = [
+  [/^Ending ([A-Z]+)$/, e => "Final " + e],
   [/^(.+)'s run$/, n => "Run de " + n],
   [/^(\d+) (?:entry|entries)$/, n => n + (n === "1" ? " registro" : " registros")],
   [/^Entry (\d+) of (\d+)(.*)$/, (i, n, rest) => "Registro " + i + " de " + n + rest],
@@ -2297,6 +2334,7 @@ function applyHeader() {
   for (const k in slot) slot[k].innerHTML = src[k];
   document.documentElement.lang = LANG === "pt" ? "pt-BR" : "en";
   document.getElementById("langBtn").textContent = LANG === "pt" ? "English" : "Português";
+  if (isMiniOpen()) miniWin.document.documentElement.lang = document.documentElement.lang;
 }
 
 /* light or dark plate: follows the system until the person picks one */
@@ -2308,6 +2346,7 @@ function applyTheme() {
   let t = null; try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
   if (t !== "light" && t !== "dark") t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   document.documentElement.dataset.theme = t;
+  if (isMiniOpen()) miniWin.document.documentElement.dataset.theme = t;
   tb.textContent = tr(t === "dark" ? "Light theme" : "Dark theme");
 }
 function toggleTheme() {
@@ -2325,11 +2364,12 @@ function toggleLang() {
 
 /* ======================= DOM helpers ======================= */
 /* h() translates strings; what the player typed goes in as a ready text node so it stays as typed. */
-const raw = s => document.createTextNode(s);
+let DOC = document;
+const raw = s => DOC.createTextNode(s);
 const typed = it => it.kind === "custom" || it.kind === "goal" ? raw(it.text) : it.text;
 const logNode = e => e.k === "note" ? raw(e.t) : logLine(e);
 function h(tag, attrs, ...kids) {
-  const el = document.createElement(tag);
+  const el = DOC.createElement(tag);
   if (attrs) for (const k of Object.keys(attrs)) {
     const v = attrs[k];
     if (v === null || v === undefined || v === false) continue;
@@ -2340,7 +2380,7 @@ function h(tag, attrs, ...kids) {
   }
   for (const c of kids.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    el.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(tr(String(c))) : c);
+    el.appendChild(typeof c === "string" || typeof c === "number" ? DOC.createTextNode(tr(String(c))) : c);
   }
   return el;
 }
@@ -2659,12 +2699,14 @@ function randomizePlanItems(gm, p, startId) {
   return syncPlan(gm, { ...p, items: own.concat(drawn) });
 }
 function shuffleChallenges() {
+  syncLatest();
   S.plan[S.game] = randomizePlanItems(game(), plan(), gs().start);
   save(); render();
   toast("Challenges shuffled.");
 }
 /* Swaps only what a setup change broke, each new goal in the old one's place. had: conflict keys from before the change. */
 function rerollConflicts(had) {
+  syncLatest();
   const gm = game(), g = gs(), mode = { diff: g.diff, ending: g.ending };
   const fresh = list => list.filter(c => !c.dismissed && !had.has(c.key));
   const badRules = new Set(fresh(planConflicts()).filter(c => c.type !== "item").map(c => c.fix.ref));
@@ -2696,6 +2738,7 @@ function rerollConflicts(had) {
   toast("Conflicts rerolled.");
 }
 function doRoll() {
+  syncLatest();
   const d = data(), g = gs();
   const recent = S.history.filter(x => x.game === game()).slice(-2).map(x => x.start);
   let pool = d.starts;
@@ -2743,6 +2786,7 @@ function doRoll() {
   save(); render();
 }
 function startRun() {
+  syncLatest();
   if (S.active) { toast("A run is already in progress. End it first."); return; }
   if (gs().randStart === true) { S.plan[S.game] = randomizePlanItems(game(), plan(), gs().start); }
   const d = data(), g = gs(); // read after the draw: it can set the ending
@@ -2820,6 +2864,7 @@ const PORTRAIT_FILES = {
 };
 ["Levi", "Marina", "Daan", "Abella", "O'saa", "Olivia", "Marcoh", "Karin", "Samarie", "Henryk", "Tanaka", "Pav", "August", "Caligura"].forEach(n => { PORTRAIT_FILES.fh2[n.toLowerCase().replace("'", "")] = n + "_portrait2.png"; });
 const portraitPath = f => "fear-hunger-portraits/" + f.replace(/'/g, "");
+const assetUrl = p => DOC === document ? p : new URL(p, location.href).href;
 const MAX_COMPANIONS = 3; // party of 4 counting you
 const FATES = {
   fh1: [["with", "With you"], ["left", "Left behind"], ["sacrificed", "Sacrificed"], ["married", "Married"], ["dead", "Died"]],
@@ -2843,9 +2888,10 @@ const MOON_FORMS = { levi: "Weeping_scope", marina: "Cocoon", daan: "Pocketcat_D
 /* where the face sits in each form, as x% y% and a zoom */
 const MOON_FACE = { Weeping_scope: [62, 9, 1.3], Cocoon: [40, 76, 3], Pocketcat_Daan: [36, 9, 1.3], Chaugnar: [47, 12, 1.3], Mastermind: [50, 14, 1.3], Mechanical_dance: [46, 8, 1.3], Giant: [58, 22, 1.3], Valkyrie: [42, 44, 3], Gentleman: [30, 17, 1.3], Dysmorphia: [42, 12, 1.15], Judgement: [33, 14, 1.15], Monster: [44, 12, 1.3] };
 function portrait(gm, ref, name, cls, state) {
+  const lazy = DOC === document ? "lazy" : null;
   if (gm === "fh2" && state === "moonscorched" && MOON_FORMS[ref]) {
     const box = h("span", { class: "face monster " + (cls || "") }, h("span", { class: "initial", "aria-hidden": "true" }, name.charAt(0)));
-    const img = h("img", { src: "fear-hunger-portraits/" + MOON_FORMS[ref] + "_moonscorched.png", alt: "", loading: "lazy", draggable: "false" });
+    const img = h("img", { src: assetUrl("fear-hunger-portraits/" + MOON_FORMS[ref] + "_moonscorched.png"), alt: "", loading: lazy, draggable: "false" });
     img.addEventListener("load", () => box.classList.add("loaded"));
     img.addEventListener("error", () => img.remove());
     const [fx, fy, z] = MOON_FACE[MOON_FORMS[ref]] || [50, 10, 1.5];
@@ -2860,7 +2906,7 @@ function portrait(gm, ref, name, cls, state) {
   const box = h("span", { class: "face " + (cls || "") }, h("span", { class: "initial", "aria-hidden": "true" }, name.charAt(0)));
   const f = ref && PORTRAIT_FILES[gm][ref];
   if (f) {
-    const img = h("img", { src: portraitPath(f), alt: "", loading: "lazy", draggable: "false" });
+    const img = h("img", { src: assetUrl(portraitPath(f)), alt: "", loading: lazy, draggable: "false" });
     img.addEventListener("load", () => box.classList.add("loaded")); // transparent art: hide the initial behind it
     img.addEventListener("error", () => img.remove()); // missing file: the initial stays visible
     if (FACE_POSITION[ref]) img.style.objectPosition = FACE_POSITION[ref];
@@ -2898,6 +2944,7 @@ function addParty(name, ref) {
   if (name) setFate({ name, ref: ref || null }, "with");
 }
 function endRun(outcome) {
+  syncLatest();
   const a = S.active;
   if (!a) return;
   const entry = {
@@ -3610,10 +3657,9 @@ function nameField(entry, type) {
   input.addEventListener("input", () => updActive(x => ({ ...x, party: x.party.map(p => p.id === entry.id ? { ...p, name: input.value.trim() || type } : p) }), false));
   return h("div", null, input, meta(type));
 }
-function personCard(a, person, entry, cfs, warn) {
-  const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
+function validFatesFor(a, person) {
   const partners = PARTNERS[ownRef(a)] || [];
-  const fates = FATES[a.game].filter(([f]) => {
+  return FATES[a.game].filter(([f]) => {
     if (!person.joins && ["with", "left", "sacrificed", "married"].includes(f)) return false;
     /* Caligura and August never wait at the train or PRHVL Bop; Pav can wait at the train only */
     if (f === "moonscorched" && person.ref === "august") return false; // he kills himself before turning
@@ -3624,6 +3670,11 @@ function personCard(a, person, entry, cfs, warn) {
     if (f === "married") return !a.items.some(i => /^endS_/.test(i.ref || "")) && (!person.ref || partners.includes(person.ref));
     return true;
   });
+}
+const defaultFateFor = (r, diffId) => r.joins ? "with" : (diffId === "maso" ? (r.ref === "august" ? "dead" : "moonscorched") : ["caligura", "august"].includes(r.ref) ? "met" : "train");
+function personCard(a, person, entry, cfs, warn) {
+  const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
+  const fates = validFatesFor(a, person);
   return h("article", { class: "person is-" + entry.state, "data-party": entry.id },
     portrait(a.game, person.ref, person.name, null, entry.state),
     h("div", { class: "pinfo" },
@@ -3661,7 +3712,7 @@ function rosterBoard(a, cfs, warn) {
     h("h3", { class: "resthead" }, "Not met yet"),
     h("p", { class: "meta" }, a.game === "fh1" ? (diffId === "hard" ? "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join." : "Click a face to recruit.") : (diffId === "maso" ? "Everyone is moonscorched or dead in this mode: click a face to mark it." : "Click a face to recruit. Those who never join get marked directly.")),
     h("div", { class: "rest" }, rest.map(r => h("div", { class: "tile" },
-      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: a.game === "fh1" && r.barred ? "disabled" : null, onclick: () => setFate(r, r.joins ? "with" : (diffId === "maso" ? (r.ref === "august" ? "dead" : "moonscorched") : ["caligura", "august"].includes(r.ref) ? "met" : "train")) },
+      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: a.game === "fh1" && r.barred ? "disabled" : null, onclick: () => setFate(r, defaultFateFor(r, diffId)) },
         portrait(a.game, r.ref, r.name), h("span", { class: "tname" }, r.name)),
       h("button", { type: "button", class: "deadbtn", "aria-label": r.name + " died", onclick: () => setFate(r, "dead") }, "Died")))),
     h("div", { class: "addline" }, pinput, btn("Add", addP, null, { id: "addPartyBtn" })));
@@ -3701,7 +3752,7 @@ function activeView() {
   });
   const ta = h("textarea", { placeholder: "What happened, where you are, what to do next", "aria-label": "Run notes", "data-note": "active-notes" });
   ta.value = a.notes;
-  ta.addEventListener("input", () => { const v = ta.value; if (S.active) { S.active = { ...S.active, notes: v }; save(); } });
+  ta.addEventListener("input", () => { const v = ta.value; updActive(x => ({ ...x, notes: v }), false); });
   let endingInput = null;
   if (confirmEnd) {
     endingInput = textInput("ending", "Ending reached (optional), e.g. Ending A", null, "Ending reached");
@@ -3725,7 +3776,10 @@ function activeView() {
         h("div", { class: "d", style: "width:" + (total ? (done / total * 100) : 0) + "%" }),
         h("div", { class: "f", style: "width:" + (total ? (failed / total * 100) : 0) + "%" })),
       meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (curIdx >= 0 ? ". Current: " + (curIdx + 1) + "." : ". All challenges resolved.") : "No active challenges were planned for this run.", curIdx >= 0 ? [" ", typed(a.items[curIdx])] : null),
-      h("div", { class: "inline" }, btn("Copy run link", () => shareRun(runSnapshot(a), a.notes), "small", { id: "runLinkBtn" }), btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
+      h("div", { class: "inline" },
+        btn(isMiniOpen() ? "Close mini window" : "Mini window", toggleMiniWindow, "small", { id: "miniWinBtn", title: "Opens a compact floating window for this run (stays on top in Chrome/Edge/Brave)" }),
+        btn("Copy run link", () => shareRun(runSnapshot(a), a.notes), "small", { id: "runLinkBtn" }),
+        btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
     h("section", { class: "sec rulespanel", id: "runrules" },
       h("div", { class: "spread" }, h("h2", null, "Run rules (persistent)"),
         rules.length ? h("span", { class: "rulestally", id: "rulesTally" }, h("span", { class: "kept" }, "Kept " + (rules.length - broken)), h("span", { class: "broken" }, "Broken " + broken)) : null),
@@ -3771,18 +3825,264 @@ function activeView() {
   ];
 }
 
+/* ======================= mini window (Picture-in-Picture / popup / ?mini=1) ======================= */
+let miniWin = null;
+let pageClosing = false;
+const miniIsStandalone = typeof location !== "undefined" && new URLSearchParams(location.search).get("mini") === "1";
+const miniOpenSec = { challenges: true, souls: true, rules: true, party: true, notes: false };
+const isMiniOpen = () => !!(miniWin && !miniWin.closed);
+function closeMiniWindow() {
+  if (!miniWin) return;
+  const w = miniWin;
+  miniWin = null;
+  try { if (!w.closed) w.close(); } catch (e) {}
+  render();
+}
+function setupMiniWindow(win) {
+  miniWin = win;
+  const d = win.document;
+  d.documentElement.lang = document.documentElement.lang || "en";
+  d.documentElement.dataset.theme = document.documentElement.dataset.theme || "dark";
+  const prevDoc = DOC;
+  try {
+    DOC = d;
+    const cssLink = document.querySelector('link[rel="stylesheet"]');
+    d.head.replaceChildren(
+      h("meta", { charset: "utf-8" }),
+      h("meta", { name: "color-scheme", content: "light dark" }),
+      h("title", null, "Fear & Hunger — " + tr("Mini window")),
+      cssLink ? h("link", { rel: "stylesheet", href: cssLink.href }) : null
+    );
+  } finally { DOC = prevDoc; }
+  d.body.className = "mini-body";
+  const onGone = () => { if (!pageClosing && miniWin === win) { miniWin = null; render(); } };
+  win.addEventListener("pagehide", onGone);
+  win.addEventListener("unload", onGone);
+  renderMini();
+  render();
+}
+function openPopupMini() {
+  const win = window.open("", "fh-run-mini", "popup=yes,width=380,height=560,resizable=yes,scrollbars=yes");
+  if (!win) { toast("Pop-up blocked. Allow pop-ups for this site to open the mini window."); return; }
+  setupMiniWindow(win);
+}
+function toggleMiniWindow() {
+  if (isMiniOpen()) { closeMiniWindow(); return; }
+  const pip = window.documentPictureInPicture;
+  if (pip && typeof pip.requestWindow === "function") {
+    pip.requestWindow({ width: 380, height: 540 }).then(setupMiniWindow, () => openPopupMini());
+    return;
+  }
+  openPopupMini();
+}
+function syncNotesSilent() {
+  const val = S.active ? S.active.notes : "";
+  const mainEl = document.querySelector('[data-note="active-notes"]');
+  if (mainEl && document.activeElement !== mainEl) mainEl.value = val;
+  const d = miniIsStandalone ? document : isMiniOpen() ? miniWin.document : null;
+  if (!d) return;
+  const el = d.querySelector('[data-note="mini-notes"]');
+  if (el && d.activeElement !== el) el.value = val;
+}
+function miniSec(key, title, count, body) {
+  const det = h("details", { class: "mini-sec", open: miniOpenSec[key] ? true : null },
+    h("summary", null, title, count ? h("span", { class: "count" }, count) : null),
+    h("div", { class: "mini-sec-body" }, body));
+  det.addEventListener("toggle", () => { miniOpenSec[key] = det.open; });
+  return det;
+}
+function miniView(standalone) {
+  const a = S.active;
+  if (!a) {
+    return h("div", { class: "mini-shell" },
+      h("div", { class: "mini-empty" },
+        h("h2", null, "No active run"),
+        h("p", { class: "meta" }, "Start a run in the main window to track it here."),
+        h("div", { class: "inline", style: "justify-content:center" },
+          standalone ? h("a", { class: "btn small primary", href: location.pathname }, "Open full planner")
+            : btn("Close", closeMiniWindow, "small"))));
+  }
+  const d = DATA[a.game];
+  const rules = a.rules || [];
+  const broken = rules.filter(r => r.broken).length;
+  const refs = activeRuleRefs(rules);
+  const done = a.items.filter(i => i.status === "done").length;
+  const failed = a.items.filter(i => i.status === "failed").length;
+  const total = a.items.length;
+  const own = ownRef(a);
+  const ownName = a.start.replace(/\s*\(.*\)$/, "");
+  const nonSouls = a.items.map((it, idx) => ({ it, idx })).filter(x => !soulOf(x.it));
+  const souls = a.items.filter(soulOf);
+  const curNonSoul = nonSouls.find(x => x.it.status === "open");
+  const curSoul = !curNonSoul ? souls.find(s => s.status === "open") : null;
+  const curItem = curNonSoul ? curNonSoul.it : curSoul;
+
+  const head = h("div", { class: "mini-head" },
+    portrait(a.game, own, ownName || "?", "mini-you"),
+    h("div", { class: "mini-head-info" },
+      h("h2", null, ownName || a.start),
+      h("div", { class: "mini-sub" }, d.label + " · " + a.diff + (a.ending && a.ending !== "random" ? " · " + tr("Ending " + a.ending) : "")),
+      h("div", { class: "progress", title: done + " done, " + failed + " failed, " + (total - done - failed) + " open" },
+        h("div", { class: "d", style: "width:" + (total ? (done / total * 100) : 0) + "%" }),
+        h("div", { class: "f", style: "width:" + (total ? (failed / total * 100) : 0) + "%" })),
+      h("div", { class: "mini-stats" },
+        (total ? done + "/" + total + " " + tr("done") + (failed ? " · " + failed + " " + tr("failed") : "") : tr("No active challenges."))
+        + (rules.length ? " · " + tr("Rules kept") + " " + (rules.length - broken) + "/" + rules.length : ""))));
+
+  const ph = a.phase || 0;
+  const clock = tracksTime(a) ? h("div", { class: "mini-clock" },
+    h("div", { class: "spread" },
+      h("span", { class: "mini-phase-now" }, h("b", null, tr("Time") + ": "), tr(PHASES[ph])),
+      btn("I slept", sleepOnce, "primary small", { disabled: ph >= PHASES.length - 1 ? "disabled" : null })),
+    h("div", { class: "mini-days" }, [1, 2, 3].map(dn => h("div", { class: "mini-day" },
+      h("span", { class: "mini-dayname" }, "D" + dn),
+      [0, 1, 2].map(k => {
+        const i = (dn - 1) * 3 + k;
+        return h("button", {
+          type: "button",
+          class: "phase" + (i < ph ? " past" : i === ph ? " now" : ""),
+          title: PHASES[i], "aria-label": PHASES[i], "aria-pressed": String(i === ph),
+          onclick: () => setPhase(i)
+        }, raw(LANG === "pt" ? ["M", "T", "N"][k] : ["M", "E", "N"][k]));
+      }))))) : null;
+
+  const curBox = curItem ? h("div", { class: "mini-cur" },
+    h("div", { class: "mini-cur-top" },
+      h("span", { class: "mini-cur-lbl" }, curNonSoul ? tr("Current") + " · #" + (curNonSoul.idx + 1) : tr("Current")),
+      h("span", { class: "tag " + curItem.kind }, curItem.kind)),
+    h("div", { class: "mini-cur-text" }, curSoul ? soulOf(curItem)[0] : typed(curItem)),
+    curSoul ? meta(soulOf(curItem)[1]) : null,
+    curItem.cond ? h("div", { class: "goalcond" }, curItem.cond) : null,
+    curItem.detail ? meta(curItem.detail) : null,
+    curItem.kind === "boss" ? bossMetaLine(a.game, curItem, refs) : null,
+    h("div", { class: "mini-cur-btns" },
+      btn("✓ Done", () => setStatus(curItem.id, "done"), "small", { "aria-label": "Done: " + curItem.text }),
+      btn("✗ Failed", () => setStatus(curItem.id, "failed"), "small", { "aria-label": "Failed: " + curItem.text }))) : null;
+
+  const chList = nonSouls.length ? miniSec("challenges", "Challenges",
+    nonSouls.filter(x => x.it.status === "done").length + "/" + nonSouls.length,
+    nonSouls.map(({ it, idx }) => h("div", { class: "mini-row" + (it.status !== "open" ? " " + it.status : "") + (curItem && curItem.id === it.id ? " current" : "") },
+      h("span", { class: "mini-num" }, (idx + 1) + "."),
+      h("div", { class: "mini-row-body" },
+        h("span", { class: "tag " + it.kind }, it.kind),
+        h("span", { class: "rtext" }, typed(it)),
+        it.cond ? h("span", { class: "goalcond" }, it.cond) : null),
+      h("div", { class: "mini-acts" },
+        btn("✓", () => setStatus(it.id, "done"), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Done", "aria-pressed": String(it.status === "done"), "aria-label": "Done: " + it.text }),
+        btn("✗", () => setStatus(it.id, "failed"), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }))))) : null;
+
+  const soulList = souls.length ? miniSec("souls", "Souls",
+    souls.filter(s => s.status === "done").length + "/" + souls.length,
+    souls.map((it, idx) => {
+      const [sname, where] = soulOf(it);
+      return h("div", { class: "mini-row" + (it.status !== "open" ? " " + it.status : "") + (curItem && curItem.id === it.id ? " current" : "") },
+        h("span", { class: "mini-num" }, (idx + 1) + "."),
+        h("div", { class: "mini-row-body" },
+          h("span", { class: "rtext" }, sname),
+          h("span", { class: "where meta" }, where),
+          it.cond ? h("span", { class: "goalcond" }, it.cond) : null),
+        h("div", { class: "mini-acts" },
+          btn("✓", () => setStatus(it.id, "done"), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Got it", "aria-pressed": String(it.status === "done"), "aria-label": "Got it: " + sname }),
+          btn("✗", () => setStatus(it.id, "failed"), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + sname })));
+    })) : null;
+
+  const ruleList = rules.length ? miniSec("rules", "Rules",
+    (rules.length - broken) + "/" + rules.length,
+    rulesForDisplay(rules).map(r => h("div", { class: "mini-rule" + (r.broken ? " isbroken" : "") },
+      h("div", null,
+        h("span", { class: "rtext" }, typed(r)),
+        h("span", { class: "rulestate " + (r.broken ? "broken" : "kept") }, r.broken ? "Broken" : "On")),
+      btn(r.broken ? "Undo" : "Broken", () => toggleBroken(r.id), "small" + (r.broken ? " on-failed" : ""), { "aria-pressed": String(!!r.broken), "aria-label": (r.broken ? "Undo broken: " : "Broken: ") + r.text })))) : null;
+
+  const diffId = (d.diffs.find(x => x.name === a.diff) || {}).id;
+  const roster = rosterFor(a.game, own).map(r => banReason(a.game, "recruit", r.ref, { diff: diffId }) ? { ...r, joins: false, barred: banReason(a.game, "recruit", r.ref, { diff: diffId }) } : r);
+  const personOf = e => roster.find(r => r.ref === e.ref) || { ref: e.ref, name: e.name, joins: true };
+  const party = a.party.filter(p => !p.ref || p.ref !== own);
+  const withYou = party.filter(p => p.state === "with");
+  const others = party.filter(p => p.state !== "with");
+  const rest = roster.filter(r => SUMMON_ALLY.includes(r.ref) || !party.some(p => p.ref === r.ref));
+  const miniMember = entry => {
+    const person = personOf(entry);
+    const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
+    const sel = h("select", { class: "mini-fatesel", "aria-label": "Where is " + person.name },
+      validFatesFor(a, person).map(([v, label]) => h("option", { value: v, selected: entry.state === v ? true : null }, raw(trFor(person.ref, label)))),
+      h("option", { value: "__clear" }, "Clear"));
+    sel.value = entry.state;
+    sel.addEventListener("change", () => setFate(entry, sel.value === "__clear" ? null : sel.value));
+    return h("div", { class: "mini-person is-" + entry.state },
+      portrait(a.game, person.ref, person.name, null, entry.state),
+      h("div", { class: "mini-person-info" },
+        h("span", { class: "mini-person-name" }, person.ref ? person.name : raw(person.name)),
+        goals.map(g => h("span", { class: "mini-person-goal " + g.status }, g.text))),
+      sel);
+  };
+  const addSel = rest.length ? h("select", { class: "mini-addsel", "aria-label": "Add / mark person..." },
+    h("option", { value: "" }, "Add / mark person..."),
+    rest.map(r => h("option", { value: r.ref, disabled: a.game === "fh1" && r.barred ? "disabled" : null }, r.name))) : null;
+  if (addSel) {
+    addSel.addEventListener("change", () => {
+      const r = rest.find(x => x.ref === addSel.value);
+      addSel.value = "";
+      if (r) setFate(r, defaultFateFor(r, diffId));
+    });
+  }
+  const partySec = miniSec("party", "Party", withYou.length + "/" + MAX_COMPANIONS,
+    h("div", { class: "mini-party-list" },
+      withYou.length ? withYou.map(miniMember) : meta("No companions yet."),
+      others.length ? [h("div", { class: "meta", style: "margin-top:4px" }, "Elsewhere / lost"), others.map(miniMember)] : null,
+      addSel));
+
+  const noteTa = h("textarea", { class: "mini-notes", placeholder: "What happened, where you are, what to do next", "aria-label": "Run notes", "data-note": "mini-notes" });
+  noteTa.value = a.notes;
+  noteTa.addEventListener("input", () => { const v = noteTa.value; updActive(x => ({ ...x, notes: v }), false); });
+  const notesSec = miniSec("notes", "Notes", "", noteTa);
+
+  return h("div", { class: "mini-shell" }, head, clock, curBox, chList, soulList, ruleList, partySec, notesSec);
+}
+function renderMini() {
+  if (!isMiniOpen()) return;
+  const w = miniWin, d = w.document;
+  const sy = w.scrollY || 0;
+  const active = d.activeElement;
+  const noteFocus = active && active.dataset && active.dataset.note === "mini-notes";
+  const selStart = noteFocus ? active.selectionStart : null, selEnd = noteFocus ? active.selectionEnd : null;
+  try {
+    DOC = d;
+    d.body.replaceChildren(miniView(false));
+  } finally { DOC = document; }
+  if (noteFocus) {
+    const el = d.querySelector('[data-note="mini-notes"]');
+    if (el) { el.focus(); try { if (selStart !== null && selEnd !== null) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
+  }
+  try { w.scrollTo(0, sy); } catch (e) {}
+}
+
 /* ======================= render ======================= */
 function render() {
   const active = document.activeElement;
   const focusKey = active && active.dataset ? (active.dataset.draft ? ["draft", active.dataset.draft] : active.dataset.note ? ["note", active.dataset.note] : active.id ? ["id", active.id] : null) : null;
   const selStart = active && active.selectionStart, selEnd = active && active.selectionEnd;
   const app = document.getElementById("app");
+  if (miniIsStandalone) {
+    document.body.classList.add("mini-body", "mini-standalone");
+    document.getElementById("toc").hidden = true;
+    app.replaceChildren(miniView(true));
+    document.body.dataset.game = S.active ? S.active.game : game();
+    document.body.dataset.view = S.active ? "active" : "plan";
+    if (focusKey && focusKey[0] === "note") {
+      const el = document.querySelector('[data-note="' + CSS.escape(focusKey[1]) + '"]');
+      if (el) { el.focus(); try { if (selStart !== null && selEnd !== null) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
+    }
+    updateStoreMsg();
+    return;
+  }
   if (viewing) {
     app.replaceChildren(...viewerView().filter(Boolean));
     document.querySelector(".layout").classList.add("norail");
     document.getElementById("toc").hidden = true;
     document.body.dataset.view = "viewer";
     updateStoreMsg();
+    renderMini();
     return;
   }
   const showActive = !!S.active && !viewPlan;
@@ -3804,6 +4104,7 @@ function render() {
     if (el) { el.focus(); try { if (selStart !== null && selStart !== undefined) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
   }
   updateStoreMsg();
+  renderMini();
 }
 
 document.getElementById("langBtn").addEventListener("click", toggleLang);
@@ -3834,6 +4135,22 @@ document.getElementById("importFile").addEventListener("change", e => {
 });
 document.getElementById("resetBtn").addEventListener("click", () => {
   if (confirm(tr("Reset the planner? This erases the plan, any run in progress, all ticks, notes, your sections and the run history for both games. Save a backup first if you want to keep it."))) resetAll();
+});
+window.addEventListener("pagehide", () => { pageClosing = true; });
+window.addEventListener("storage", e => {
+  if (e.key === LANG_KEY) {
+    if (e.newValue === "pt" || e.newValue === "en") LANG = e.newValue;
+    applyHeader(); applyTheme();
+    if (!viewing) render();
+    return;
+  }
+  if (e.key === THEME_KEY) { applyTheme(); return; }
+  if (e.key === KEY || e.key === null) {
+    if (e.newValue && e.newValue === lastSavedRaw) return;
+    S = loadV2();
+    if (!S.active) confirmEnd = false;
+    if (!viewing) render();
+  }
 });
 render();
 
