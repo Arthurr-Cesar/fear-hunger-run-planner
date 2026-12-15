@@ -2165,6 +2165,9 @@ const PT = {
  "Go back": "Voltar como estava",
  "Done": "Feito",
  "Failed": "Falhou",
+ "Marked done": "Marcado como feito",
+ "Marked failed": "Marcado como falhou",
+ "Reopened": "Reaberto",
  "recruit the Girl": "recrutar The Girl",
  "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never.": "Fuja sempre que puder. Só lute se não der para correr, contornar ou conversar, inclusive contra inimigos comuns no caminho. Chefes opcionais: nunca.",
  "Endings B and C need every other contestant eliminated.": "Os Finais B e C exigem eliminar todos os outros participantes.",
@@ -2869,7 +2872,61 @@ function addSection() {
 /* ======================= active run actions ======================= */
 function logEntry(a, k, fields) { return { id: uid(), at: nowStamp(), ph: tracksTime(a) ? (a.phase || 0) : -1, k, n: "", r: null, s: "", t: "", x: "", ...fields }; }
 const addLog = (a, e) => (a.log || []).concat([e]).slice(-LOG_MAX);
-function setStatus(id, status) {
+function currentRunItem(a) {
+  if (!a || !a.items) return null;
+  return a.items.find(x => !soulOf(x) && x.status === "open") || a.items.find(x => soulOf(x) && x.status === "open") || null;
+}
+function clearMiniUndo() {
+  if (!miniUndo) return;
+  clearTimeout(miniUndo.timer);
+  miniUndo = null;
+  const docs = [miniIsStandalone ? document : null, isMiniOpen() ? miniWin.document : null].filter(Boolean);
+  for (const d of docs) {
+    const el = d.querySelector(".mini-toast");
+    if (el) el.remove();
+  }
+}
+function undoMiniStatus() {
+  if (!miniUndo) return;
+  const { id, prev } = miniUndo;
+  clearMiniUndo();
+  const prevCur = currentRunItem(S.active);
+  const nextCur = S.active ? currentRunItem({ items: S.active.items.map(x => x.id === id ? { ...x, status: prev } : x) }) : null;
+  if ((prevCur && prevCur.id) !== (nextCur && nextCur.id)) {
+    const d = miniIsStandalone ? document : isMiniOpen() ? miniWin.document : null;
+    const w = miniIsStandalone ? window : isMiniOpen() ? miniWin : null;
+    const curBox = d && d.querySelector(".mini-cur");
+    const curBoxVisible = curBox && w && curBox.getBoundingClientRect().bottom > 0 && curBox.getBoundingClientRect().top < w.innerHeight;
+    if (!curBoxVisible) miniScrollToCur = true;
+  }
+  updActive(a => {
+    const it = a.items.find(x => x.id === id);
+    if (!it) return a;
+    let log = (a.log || []).filter(e => !(e.x === id && (e.k === "done" || e.k === "failed")));
+    if (prev !== "open") log = addLog({ log }, logEntry(a, prev, { n: it.text, x: id }));
+    return { ...a, items: a.items.map(x => x.id === id ? { ...x, status: prev } : x), log };
+  });
+}
+function setStatus(id, status, opts) {
+  const before = S.active ? S.active.items.find(x => x.id === id) : null;
+  const prevStatus = before ? before.status : null;
+  const prevCur = currentRunItem(S.active);
+  const nextStatus = before && before.status === status ? "open" : status;
+  clearMiniUndo();
+  if (before && prevStatus !== nextStatus) {
+    const soul = soulOf(before);
+    miniUndo = {
+      id,
+      prev: prevStatus,
+      next: nextStatus,
+      label: soul ? soul[0] : (before.kind === "custom" || before.kind === "goal" ? before.text : tr(before.text)),
+      timer: setTimeout(clearMiniUndo, 5000)
+    };
+  }
+  if (opts && opts.fromList && before) {
+    const nextCur = currentRunItem({ items: S.active.items.map(x => x.id === id ? { ...x, status: nextStatus } : x) });
+    if ((prevCur && prevCur.id) !== (nextCur && nextCur.id)) miniScrollToCur = true;
+  }
   updActive(a => {
     const it = a.items.find(x => x.id === id);
     if (!it) return a;
@@ -2955,7 +3012,7 @@ const FACE_POSITION = { moonless: "center 70%", demonkid: "center 39%", girl: "c
 /* Termina: what each contestant turns into (wiki "Moonscorch" table). Pav and August have no form. */
 const MOON_FORMS = { levi: "Weeping_scope", marina: "Cocoon", daan: "Pocketcat_Daan", abella: "Chaugnar", osaa: "Mastermind", olivia: "Mechanical_dance", marcoh: "Giant", karin: "Valkyrie", henryk: "Gentleman", samarie: "Dysmorphia", tanaka: "Judgement", caligura: "Monster" };
 /* where the face sits in each form, as x% y% and a zoom */
-const MOON_FACE = { Weeping_scope: [62, 9, 1.3], Cocoon: [40, 76, 3], Pocketcat_Daan: [36, 9, 1.3], Chaugnar: [47, 12, 1.3], Mastermind: [50, 14, 1.3], Mechanical_dance: [46, 8, 1.3], Giant: [58, 22, 1.3], Valkyrie: [42, 44, 3], Gentleman: [30, 17, 1.3], Dysmorphia: [42, 12, 1.15], Judgement: [33, 14, 1.15], Monster: [44, 12, 1.3] };
+const MOON_FACE = { Weeping_scope: [62, 9, 1.3], Cocoon: [40, 76, 3], Pocketcat_Daan: [36, 9, 1.3], Chaugnar: [47, 12, 1.3], Mastermind: [50, 14, 1.3], Mechanical_dance: [46, 8, 1.3], Giant: [58, 22, 1.3], Valkyrie: [42, 44, 3], Gentleman: [41, 20, 1.3], Dysmorphia: [42, 12, 1.15], Judgement: [33, 14, 1.15], Monster: [44, 12, 1.3] };
 function portrait(gm, ref, name, cls, state) {
   const lazy = DOC === document ? "lazy" : null;
   if (gm === "fh2" && state === "moonscorched" && MOON_FORMS[ref]) {
@@ -3963,6 +4020,17 @@ let miniWin = null;
 let pageClosing = false;
 const miniIsStandalone = typeof location !== "undefined" && new URLSearchParams(location.search).get("mini") === "1";
 const miniOpenSec = { challenges: true, souls: true, rules: true, party: true, journal: true, tracker: false, notes: false };
+let miniUndo = null;
+let miniScrollToCur = false;
+function scrollMiniToCurrent(w, d) {
+  if (!miniScrollToCur) return;
+  miniScrollToCur = false;
+  const el = d.querySelector(".mini-row.current");
+  if (!el) return;
+  const smooth = !(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  try { el.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" }); }
+  catch (e) { el.scrollIntoView(false); }
+}
 const isMiniOpen = () => !!(miniWin && !miniWin.closed);
 function closeMiniWindow() {
   if (!miniWin) return;
@@ -4101,8 +4169,8 @@ function miniView(standalone) {
         h("span", { class: "rtext" }, typed(it)),
         it.cond ? h("span", { class: "goalcond" }, it.cond) : null),
       h("div", { class: "mini-acts" },
-        btn("✓", () => setStatus(it.id, "done"), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Done", "aria-pressed": String(it.status === "done"), "aria-label": "Done: " + it.text }),
-        btn("✗", () => setStatus(it.id, "failed"), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }))))) : null;
+        btn("✓", () => setStatus(it.id, "done", { fromList: true }), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Done", "aria-pressed": String(it.status === "done"), "aria-label": "Done: " + it.text }),
+        btn("✗", () => setStatus(it.id, "failed", { fromList: true }), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text }))))) : null;
 
   const soulList = souls.length ? miniSec("souls", "Souls",
     souls.filter(s => s.status === "done").length + "/" + souls.length,
@@ -4115,8 +4183,8 @@ function miniView(standalone) {
           h("span", { class: "where meta" }, where),
           it.cond ? h("span", { class: "goalcond" }, it.cond) : null),
         h("div", { class: "mini-acts" },
-          btn("✓", () => setStatus(it.id, "done"), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Got it", "aria-pressed": String(it.status === "done"), "aria-label": "Got it: " + sname }),
-          btn("✗", () => setStatus(it.id, "failed"), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + sname })));
+          btn("✓", () => setStatus(it.id, "done", { fromList: true }), "small mini-act" + (it.status === "done" ? " on-done" : ""), { title: "✓ Got it", "aria-pressed": String(it.status === "done"), "aria-label": "Got it: " + sname }),
+          btn("✗", () => setStatus(it.id, "failed", { fromList: true }), "small mini-act" + (it.status === "failed" ? " on-failed" : ""), { title: "✗ Failed", "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + sname })));
     })) : null;
 
   const ruleList = rules.length ? miniSec("rules", "Rules",
@@ -4190,7 +4258,13 @@ function miniView(standalone) {
   noteTa.addEventListener("input", () => { const v = noteTa.value; updActive(x => ({ ...x, notes: v }), false); });
   const notesSec = miniSec("notes", "Notes", "", noteTa);
 
-  return h("div", { class: "mini-shell" }, head, clock, curBox, chList, soulList, ruleList, partySec, journalSec, trackerSec, notesSec);
+  const undoBar = miniUndo && a.items.some(x => x.id === miniUndo.id) ? h("div", { class: "mini-toast", role: "status" },
+    h("span", { class: "mini-toast-msg" },
+      tr(miniUndo.next === "done" ? "Marked done" : miniUndo.next === "failed" ? "Marked failed" : "Reopened") + ": ",
+      h("b", null, raw(miniUndo.label))),
+    btn("Undo", undoMiniStatus, "small")) : null;
+
+  return h("div", { class: "mini-shell" }, head, clock, curBox, chList, soulList, ruleList, partySec, journalSec, trackerSec, notesSec, undoBar);
 }
 function renderMini() {
   if (!isMiniOpen()) return;
@@ -4208,6 +4282,7 @@ function renderMini() {
     if (el) { el.focus(); try { if (selStart !== null && selEnd !== null) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
   }
   try { w.scrollTo(0, sy); } catch (e) {}
+  scrollMiniToCurrent(w, d);
 }
 
 /* ======================= PNG run summary card ======================= */
@@ -4597,6 +4672,7 @@ function render() {
       if (el) { el.focus(); try { if (selStart !== null && selEnd !== null) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
     }
     updateStoreMsg();
+    scrollMiniToCurrent(window, document);
     return;
   }
   if (viewing) {
