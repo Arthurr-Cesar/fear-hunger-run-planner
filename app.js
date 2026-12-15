@@ -2085,7 +2085,7 @@ const PT = {
  "In your order. Mark each one Done or Failed; the current one is highlighted.": "Na sua ordem. Marque Feito ou Falhou; o atual fica destacado.",
  "✓ Done": "✓ Feito",
  "Run notes": "Notas da run",
- "What happened, where you are, what to do next": "O que aconteceu, onde você está, o que fazer agora",
+ "Reminders: where you are, what to do next": "Lembretes: onde você está, o que fazer agora",
  "Ending reached (optional), e.g. Ending A": "Final alcançado (opcional), ex.: Final A",
  "Ending reached": "Final alcançado",
  "End run": "Encerrar run",
@@ -3864,7 +3864,7 @@ function activeView() {
         btn("✗ Failed", () => setStatus(it.id, "failed"), "small" + (it.status === "failed" ? " on-failed" : ""), { "aria-pressed": String(it.status === "failed"), "aria-label": "Failed: " + it.text })));
     return row;
   });
-  const ta = h("textarea", { placeholder: "What happened, where you are, what to do next", "aria-label": "Run notes", "data-note": "active-notes" });
+  const ta = h("textarea", { placeholder: "Reminders: where you are, what to do next", "aria-label": "Run notes", "data-note": "active-notes" });
   ta.value = a.notes;
   ta.addEventListener("input", () => { const v = ta.value; updActive(x => ({ ...x, notes: v }), false); });
   let endingInput = null;
@@ -4166,7 +4166,7 @@ function miniView(standalone) {
 
   const trackerSec = miniSec("tracker", "Tracker", trackSummary(a), trackerContent(a));
 
-  const noteTa = h("textarea", { class: "mini-notes", placeholder: "What happened, where you are, what to do next", "aria-label": "Run notes", "data-note": "mini-notes" });
+  const noteTa = h("textarea", { class: "mini-notes", placeholder: "Reminders: where you are, what to do next", "aria-label": "Run notes", "data-note": "mini-notes" });
   noteTa.value = a.notes;
   noteTa.addEventListener("input", () => { const v = noteTa.value; updActive(x => ({ ...x, notes: v }), false); });
   const notesSec = miniSec("notes", "Notes", "", noteTa);
