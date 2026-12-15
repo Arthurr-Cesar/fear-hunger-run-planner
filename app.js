@@ -1827,7 +1827,7 @@ const PT = {
  "No run rules yet.": "Nenhuma regra ainda.",
  "Add": "Adicionar",
  "Choose Persistent rule for a condition that lasts the whole run, or Active challenge for an objective you complete in order.": "Escolha Regra permanente para algo que dura a run toda, ou Desafio ativo para um objetivo que você cumpre em ordem.",
- "e.g. Kill the Crow Mauler, Get ending C": "ex.: matar o Crow Mauler, pegar o final C",
+ "e.g. Beat a boss, reach an ending": "ex.: vencer um chefe, chegar a um final",
  "Add an active challenge or goal": "Adicionar um desafio ou meta",
  "Drag to reorder": "Arraste para reordenar",
  "custom": "seu",
@@ -3351,7 +3351,7 @@ function secChallenges() {
   const gk = "goal:" + game();
   let ginput;
   const addGoal = () => addPlanText(gk, "goal");
-  ginput = textInput(gk, "e.g. Kill the Crow Mauler, Get ending C", addGoal, "Add an active challenge or goal");
+  ginput = textInput(gk, "e.g. Beat a boss, reach an ending", addGoal, "Add an active challenge or goal");
   const refs = activeRuleRefs(plan().rules);
   const pacOn = forbidsOptional(refs);
   const cfs = planConflicts();
