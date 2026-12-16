@@ -487,6 +487,23 @@ button.pip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);co
 .histact{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:4px 0 0 -10px}
 .histact .btn{white-space:nowrap}
 
+/* history stats and filters */
+.hist-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.hist-stat{border:1px solid var(--rule);background:var(--field);padding:8px 10px}
+.hist-stat-lbl{font-size:12.5px;color:var(--ink3);font-variant:all-small-caps;letter-spacing:.06em}
+.hist-stat-val{font:400 20px/1.15 "IM Fell English",serif;margin-top:2px;font-variant-numeric:lining-nums tabular-nums}
+.hist-stat-sub{font-size:13px;color:var(--ink2);margin-top:2px;font-variant-numeric:lining-nums tabular-nums}
+.hist-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.hist-filters select,.hist-filters input{min-width:0;width:100%;font-size:14.5px;padding:5px 8px}
+.hist-filters #histSearch{grid-column:1 / -1}
+.hist-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;min-height:26px}
+@media (max-width:860px){
+  .hist-stats,.hist-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:480px){
+  .hist-stats,.hist-filters{grid-template-columns:1fr}
+}
+
 /* PNG summary card preview dialog */
 dialog.setupdlg.carddlg{width:min(760px,calc(100vw - 24px))}
 .cardwrap{border:1px solid var(--rule);background:var(--field);padding:6px;margin:8px 0 4px}

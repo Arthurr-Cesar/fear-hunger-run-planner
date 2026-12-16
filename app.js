@@ -2173,6 +2173,24 @@ const PT = {
  "Reopened": "Reaberto",
  "Reorder": "Reordenar",
  "Done reordering": "Concluir ordem",
+ "All games": "Todos os jogos",
+ "All characters": "Todos os personagens",
+ "All modes": "Todos os modos",
+ "All outcomes": "Todos os resultados",
+ "Search notes, rules, challenges...": "Buscar notas, regras, desafios...",
+ "Clear filters": "Limpar filtros",
+ "No runs match these filters.": "Nenhuma run corresponde aos filtros.",
+ "Win rate": "Taxa de vitória",
+ "Challenges done": "Desafios feitos",
+ "Most played": "Mais jogado",
+ "wins": "vitórias",
+ "win": "vitória",
+ "deaths": "mortes",
+ "death": "morte",
+ "abandoned": "abandonada",
+ "of": "de",
+ "run": "run",
+ "runs": "runs",
  "recruit the Girl": "recrutar The Girl",
  "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never.": "Fuja sempre que puder. Só lute se não der para correr, contornar ou conversar, inclusive contra inimigos comuns no caminho. Chefes opcionais: nunca.",
  "Endings B and C need every other contestant eliminated.": "Os Finais B e C exigem eliminar todos os outros participantes.",
@@ -3780,27 +3798,80 @@ function customBlock(cs) {
         btn("Remove", () => setItems(items => items.filter(x => x.id !== it.id)), "quiet small")))),
     h("div", { class: "addline" }, input, btn("Add", add)));
 }
-function historyTable() {
+const histFilter = { game: "all", start: "all", diff: "all", outcome: "all", q: "" };
+const histStartName = x => ((x && x.start) || "").replace(/\s*\(.*\)$/, "").trim();
+function histSearchBlob(x) {
+  const parts = [
+    x.date, x.start, x.diff, x.ending, x.note,
+    DATA[x.game] ? DATA[x.game].label : x.game
+  ];
+  if (Array.isArray(x.party)) parts.push(...x.party);
+  if (Array.isArray(x.rules)) x.rules.forEach(r => parts.push(r && r.text, r && r.text ? tr(r.text) : ""));
+  if (Array.isArray(x.results)) x.results.forEach(r => parts.push(r && r.text, r && r.text ? tr(r.text) : ""));
+  else if (Array.isArray(x.challenges)) parts.push(...x.challenges);
+  return parts.filter(Boolean).join("\n").toLowerCase();
+}
+function histMatches(x, f) {
+  if (f.game !== "all" && x.game !== f.game) return false;
+  if (f.start !== "all" && histStartName(x) !== f.start) return false;
+  if (f.diff !== "all" && (x.diff || "") !== f.diff) return false;
+  if (f.outcome !== "all" && (x.outcome || "") !== f.outcome) return false;
+  const q = (f.q || "").trim().toLowerCase();
+  if (q && !histSearchBlob(x).includes(q)) return false;
+  return true;
+}
+function historyStats(list) {
+  let wins = 0, deaths = 0, abandoned = 0, chDone = 0, chTotal = 0, rKept = 0, rTotal = 0;
+  const counts = {};
+  for (const x of list) {
+    if (x.outcome === "win") wins++;
+    else if (x.outcome === "death") deaths++;
+    else if (x.outcome === "abandoned") abandoned++;
+    if (Array.isArray(x.results)) {
+      for (const r of x.results) { chTotal++; if (r && r.status === "done") chDone++; }
+    }
+    if (Array.isArray(x.rules)) {
+      for (const r of x.rules) { rTotal++; if (r && !r.broken) rKept++; }
+    }
+    const name = histStartName(x);
+    if (name) counts[name] = (counts[name] || 0) + 1;
+  }
+  let topStart = "", topCount = 0;
+  for (const k of Object.keys(counts)) {
+    if (counts[k] > topCount) { topStart = k; topCount = counts[k]; }
+  }
+  const known = wins + deaths + abandoned;
+  return {
+    total: list.length,
+    wins, deaths, abandoned,
+    winPct: known ? Math.round(wins / known * 100) : null,
+    chDone, chTotal, chPct: chTotal ? Math.round(chDone / chTotal * 100) : null,
+    rKept, rTotal, rPct: rTotal ? Math.round(rKept / rTotal * 100) : null,
+    topStart, topCount
+  };
+}
+function historyTable(rows) {
+  const list = rows || S.history;
   const outcomeLabel = { win: "Win / ending", death: "Death", abandoned: "Abandoned" };
   const st = r => "(" + (r.action ? r.action + ", " : "") + (r.status === "done" ? "done" : r.status === "failed" ? "failed" : "open") + ")";
   const cols = ["Date", "Game", "Start", "Mode", "Outcome", "Run rules (persistent)", "Active challenges", "Party", "Notes"];
   const box = h("div", { class: "tablewrap" }, h("table", { id: "historyTable" },
     h("thead", null, h("tr", null, cols.map(c => h("th", null, c)))),
-    h("tbody", null, S.history.slice().reverse().map(x => h("tr", { "data-hist": x.id },
+    h("tbody", null, list.slice().reverse().map(x => h("tr", { "data-hist": x.id },
       h("td", null, x.date,
         h("div", { class: "histact" },
           x.snap ? btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small") : null,
           btn("Save card (PNG)", () => openRunCard(x), "quiet small"))),
-      h("td", null, DATA[x.game].label),
-      h("td", null, x.start),
-      h("td", null, x.diff),
-      h("td", null, x.outcome ? h("span", { class: "outcome " + x.outcome }, outcomeLabel[x.outcome], x.ending ? [": ", raw(x.ending)] : null) : h("span", { class: "meta" }, "—")),
+      h("td", null, DATA[x.game] ? DATA[x.game].label : (x.game || "—")),
+      h("td", null, x.start || "—"),
+      h("td", null, x.diff || "—"),
+      h("td", null, x.outcome && outcomeLabel[x.outcome] ? h("span", { class: "outcome " + x.outcome }, outcomeLabel[x.outcome], x.ending ? [": ", raw(x.ending)] : null) : h("span", { class: "meta" }, "—")),
       h("td", { class: "h-rules" }, x.rules ? (x.rules.length ? [
           h("div", { class: "meta" }, "Kept " + x.rules.filter(r => !r.broken).length + "/" + x.rules.length),
           h("ul", null, x.rules.map(r => h("li", null, typed(r), " ", h("span", { class: "meta" }, r.broken ? "(broken" + (r.brokenAt ? " " + r.brokenAt : "") + (r.brokenBy ? ", fought " + r.brokenBy : "") + ")" : "(kept)"))))] : h("span", { class: "meta" }, "None"))
         : h("span", { class: "meta" }, "—")),
       h("td", { class: "h-active" }, x.results ? (x.results.length ? h("ol", null, x.results.map(r => h("li", null, typed(r), " ", h("span", { class: "meta" }, st(r))))) : h("span", { class: "meta" }, "None"))
-        : (x.rules ? "None" : (x.challenges.length > 0 ? x.challenges.join(", ") : "None"))),
+        : (x.rules ? "None" : (Array.isArray(x.challenges) && x.challenges.length > 0 ? x.challenges.join(", ") : "None"))),
       h("td", null, x.party ? (x.party.length ? x.party.join(", ") : h("span", { class: "meta" }, "Nobody.")) : h("span", { class: "meta" }, "—")),
       h("td", null, raw(x.note || "")))))));
   /* phones show each run as a block, so every cell carries its column name */
@@ -3819,9 +3890,62 @@ function refMine() {
 }
 function secHistory() {
   if (S.history.length === 0) return null;
+  const byGame = histFilter.game === "all" ? S.history : S.history.filter(x => x.game === histFilter.game);
+  const starts = Array.from(new Set(byGame.map(histStartName).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const diffs = Array.from(new Set(byGame.map(x => x.diff).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  if (histFilter.start !== "all" && !starts.includes(histFilter.start)) histFilter.start = "all";
+  if (histFilter.diff !== "all" && !diffs.includes(histFilter.diff)) histFilter.diff = "all";
+  const rows = S.history.filter(x => histMatches(x, histFilter));
+  const st = historyStats(rows);
+  const hasFilter = histFilter.game !== "all" || histFilter.start !== "all" || histFilter.diff !== "all" || histFilter.outcome !== "all" || histFilter.q.trim() !== "";
+  const outcomeSummary = [
+    st.wins ? st.wins + " " + tr(st.wins === 1 ? "win" : "wins") : "",
+    st.deaths ? st.deaths + " " + tr(st.deaths === 1 ? "death" : "deaths") : "",
+    st.abandoned ? st.abandoned + " " + (LANG === "pt" ? (st.abandoned === 1 ? "abandonada" : "abandonadas") : "abandoned") : ""
+  ].filter(Boolean).join(" · ") || "—";
+  const statCard = (lbl, val, sub) => h("div", { class: "hist-stat" },
+    h("div", { class: "hist-stat-lbl" }, lbl),
+    h("div", { class: "hist-stat-val" }, raw(String(val))),
+    sub ? h("div", { class: "hist-stat-sub" }, raw(sub)) : null);
+  const statsBar = h("div", { class: "hist-stats" },
+    statCard("Win rate", st.winPct !== null ? st.winPct + "%" : "—", st.total + " " + tr(st.total === 1 ? "run" : "runs") + (outcomeSummary !== "—" ? " · " + outcomeSummary : "")),
+    statCard("Challenges done", st.chTotal ? st.chDone + "/" + st.chTotal : "—", st.chPct !== null ? st.chPct + "%" : ""),
+    statCard("Rules kept", st.rTotal ? st.rKept + "/" + st.rTotal : "—", st.rPct !== null ? st.rPct + "%" : ""),
+    statCard("Most played", st.topStart || "—", st.topCount ? st.topCount + " " + tr(st.topCount === 1 ? "run" : "runs") : ""));
+
+  const mkSel = (id, label, val, opts, onChange) => {
+    const sel = h("select", { id, "aria-label": label }, opts.map(([v, t]) => h("option", { value: v, selected: val === v ? true : null }, t)));
+    sel.value = val;
+    sel.addEventListener("change", () => { onChange(sel.value); render(); });
+    return sel;
+  };
+  const searchInp = h("input", {
+    type: "search", id: "histSearch",
+    placeholder: "Search notes, rules, challenges...", "aria-label": "Search notes, rules, challenges..."
+  });
+  searchInp.value = histFilter.q;
+  searchInp.addEventListener("input", () => { histFilter.q = searchInp.value; render(); });
+  const filtersBar = h("div", { class: "hist-filters" },
+    mkSel("histGame", "Game", histFilter.game, [["all", "All games"], ["fh1", DATA.fh1.label], ["fh2", DATA.fh2.label]], v => { histFilter.game = v; }),
+    mkSel("histStart", "Start", histFilter.start, [["all", "All characters"], ...starts.map(s => [s, raw(s)])], v => { histFilter.start = v; }),
+    mkSel("histDiff", "Mode", histFilter.diff, [["all", "All modes"], ...diffs.map(d => [d, raw(d)])], v => { histFilter.diff = v; }),
+    mkSel("histOutcome", "Outcome", histFilter.outcome, [["all", "All outcomes"], ["win", "Win / ending"], ["death", "Death"], ["abandoned", "Abandoned"]], v => { histFilter.outcome = v; }),
+    searchInp);
+  const metaRow = h("div", { class: "hist-meta" },
+    h("span", { class: "meta" }, hasFilter
+      ? rows.length + " " + tr("of") + " " + S.history.length + " " + tr(S.history.length === 1 ? "run" : "runs")
+      : S.history.length + " " + tr(S.history.length === 1 ? "run" : "runs")),
+    hasFilter ? btn("Clear filters", () => {
+      histFilter.game = "all"; histFilter.start = "all"; histFilter.diff = "all"; histFilter.outcome = "all"; histFilter.q = "";
+      render();
+    }, "quiet small") : null);
+
   return h("section", { class: "sec", id: "history" },
     h("h2", null, "Run history"),
-    historyTable(),
+    statsBar,
+    filtersBar,
+    metaRow,
+    rows.length ? historyTable(rows) : h("p", { class: "meta" }, "No runs match these filters."),
     h("div", { style: "margin-top:10px" }, btn("Clear history", () => { if (confirm(tr("Clear the run history?"))) { S = { ...S, history: [] }; save(); render(); } }, "quiet")));
 }
 function footerSources() {
