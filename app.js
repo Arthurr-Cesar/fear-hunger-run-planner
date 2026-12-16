@@ -4055,21 +4055,21 @@ function rosterBoard(a, cfs, warn) {
   const withYou = party.filter(p => p.state === "with");
   const slots = withYou.map(card);
   while (slots.length < MAX_COMPANIONS) slots.push(h("div", { class: "slot" }, "Empty slot"));
-  const tile = e => {
+  const tile = (e, title) => {
     const person = personOf(e), open = openMember === e.id;
     const flagged = cfs.some(c => c.memberId === e.id && !c.dismissed);
     const where = (FATES[a.game].find(([f]) => f === e.state) || [])[1];
     return h("button", { type: "button", class: "ptile is-" + e.state, id: "tile-" + e.id, "data-tile": e.id, "aria-expanded": String(open), onclick: () => { openMember = open ? null : e.id; render(); } },
       portrait(a.game, person.ref, person.name, null, e.state),
       h("span", { class: "tname" }, person.ref && !SUMMON_ALLY.includes(person.ref) ? person.name : raw(e.name)),
-      h("span", { class: "pwhere" }, trFor(person.ref, where)),
+      where !== title ? h("span", { class: "pwhere" }, trFor(person.ref, where)) : null, // the heading already says it
       flagged ? h("span", { class: "pflag" }, "⚠ Conflict") : null);
   };
   const band = b => {
     const open = b.people.find(p => p.id === openMember);
     return h("div", { class: "pband " + b.tone },
       h("h3", null, tr(b.title) + " (" + b.people.length + ")"),
-      h("div", { class: "ptiles" }, b.people.map(tile)),
+      h("div", { class: "ptiles" }, b.people.map(p => tile(p, b.title))),
       open ? h("div", { class: "fatepanel" }, card(open)) : null);
   };
   const rest = roster.filter(r => SUMMON_ALLY.includes(r.ref) || !party.some(p => p.ref === r.ref));

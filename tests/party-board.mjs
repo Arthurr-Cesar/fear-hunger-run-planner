@@ -72,7 +72,7 @@ test("slots keep 3 cards and bands come in order with counts", async page => {
   eq(await page.locator("#party .slots .person").count(), 3);
   eq(await titles(page), ["Alive, not with you (2)", "Moonscorched (2)", "Dead (2)"]);
   eq(await page.locator("#party").getByText("Nobody.").count(), 0);
-  eq(await page.locator("#party .ptile .pwhere").allTextContents(), ["Left at PRHVL Bop", "Left at PRHVL Bop", "Moonscorched", "Moonscorched", "Died", "Sacrificed"]);
+  eq(await page.locator("#party .ptile .pwhere").allTextContents(), ["Left at PRHVL Bop", "Left at PRHVL Bop", "Died", "Sacrificed"]);
 });
 test("no bands when nobody is outside the party", async page => {
   await seedRun(page, run(partyFixture.party.slice(0, 3)));
