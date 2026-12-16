@@ -151,7 +151,7 @@ const FH2 = {
   label: "Fear & Hunger 2: Termina",
   starts: [
     { id: "levi", name: "Levi", role: "Ex-soldier", soul: "Solitary soul", gear: "Knife, Army jumpsuit. 4 Shillings + Lucky coin if main character.", limits: "Can use two-handed weapons and firearms.", skipGain: "Skipping the history gives a Lugr Pistol, 10 9mm Bullets, 1 Blue vial (4 on Easy(er)), Moldy bread and Gunslinger.", picks: "The history lets you pray to one of the gods for +1 affinity and take +25 Max Body for standing up to your father. Gunslinger is the quick-start route." },
-    { id: "marina", name: "Marina", role: "Occultist", soul: "Changeling soul", gear: "Knife, Collared blouse. 4 Shillings, Chalk, Lucky coin if main character.", limits: "No two-handed weapons. Can use firearms.", skipGain: "Skipping gives 1 Blue vial (4 on Easy(er)), Moldy bread, Engrave and Necromancy.", picks: "One Masoχ-S/M clearer's write-up used Marina and recommends the Alchemy Research history pick (Alchemillia Vol. 1 and 2) plus maxing one god's affinity. See the Masochist section." },
+    { id: "marina", name: "Marina", role: "Occultist", soul: "Changeling soul", gear: "Knife, Collared blouse. 4 Shillings, Chalk, Lucky coin if main character.", limits: "No two-handed weapons. Can use firearms.", skipGain: "Skipping gives 1 Blue vial (4 on Easy(er)), Moldy bread, Engrave and Necromancy.", picks: "One Masoχ-S/M clearer's write-up used Marina and recommends the Alchemy Research history pick (Alchemillia Vol. 1 and 2) plus maxing one god's affinity." },
     { id: "daan", name: "Daan", role: "Doctor", soul: "Blank soul", gear: "Scalpel, Silk vest. Knife, 4 Shillings, Lucky coin if main character.", limits: "Can use two-handed weapons and firearms.", skipGain: "Skipping gives Pep pills, Green herb, 2 Blue vials (5 on Easy(er)), Moldy bread, Medicinal, Organ harvest, +1 Sylvian affinity.", picks: "Healer kit. Good for a slower, supply-driven run." },
     { id: "abella", name: "Abella", role: "Mechanic", soul: "Caressing soul", gear: "Pipe wrench, Sturdy overalls. Knife, 4 Shillings, Lucky coin if main character.", limits: "Can use two-handed weapons and firearms.", skipGain: "Skipping gives 2 Duct tape, 4 Bolts, 2 Blue vials (5 on Easy(er)), Moldy bread, Wrench toss and Trapcraft.", picks: "Learn electronics (Short circuit) or mechanics (Wrench toss). Trapcraft pairs with a bear-trap style run. Playing as Abella, Needles can show up in Tunnel 7 if you have not entered the city yet." },
     { id: "osaa", name: "O'saa", role: "Yellow mage", soul: "Enlightened soul", gear: "Yellow mage robes, Beheaded wizard. 125 Max Body (100 if you lose the full-text-adventure coin flip). Knife, 4 Shillings, Lucky coin.", limits: "Can use two-handed weapons. Cannot use firearms.", skipGain: "Skipping gives 2 Tobacco, Condensed lavender, Skin Bible - Rher, 3 Blue vials on Easy(er), La Danse Macabre, Hurting, +1 Gro-goroth affinity.", picks: "Magic start. With O'saa as the player, August does not fire on Kaiser at the Ending A duel on Day 1." },
@@ -178,11 +178,11 @@ const FH2 = {
       "The Mob may appear on certain tiles.",
       "The Tes'tich Table in the Orphanage cannot be used."
     ] },
-    { id: "maso", name: "Masoχ-S/M", blurb: "Added challenge for players who have beaten the game. Details in the Masochist section.", mods: [
+    { id: "maso", name: "Masoχ-S/M", blurb: "Added challenge for players who have beaten the game.", mods: [
       "The game starts on Day 3 Night. Every contestant is moonscorched or dead, so you cannot recruit and you cannot save by sleeping (sleeping is an instant game over).",
       "Save with a Book of enlightenment, or by drawing the God of Fear and Hunger sigil (needs the Skin Bible - God of Fear and Hunger).",
       "All shops are open. The Orphanage Tes'tich Table can be used once before the Gull bros destroy it and attack.",
-      "About 68 s outdoors kills you once the Moon God has noticed you (see the Masochist section).",
+      "About 68 s outdoors kills you once the Moon God has noticed you (see the wiki guide for timer details).",
       "All enemies except doors take 50% less Physical and Magical Attack damage.",
       "You and your party take 150% Blunt, Slashing, Piercing, Fire and Otherworldly damage.",
       "Rusty nails are back: 1 damage, Bleeding and Leg infection.",
@@ -1484,7 +1484,7 @@ const PT = {
  "Knife, Collared blouse. 4 Shillings, Chalk, Lucky coin if main character.": "Faca, Collared blouse. 4 Shillings, Chalk, Lucky coin se for a personagem principal.",
  "No two-handed weapons. Can use firearms.": "Sem armas de duas mãos. Pode usar armas de fogo.",
  "Skipping gives 1 Blue vial (4 on Easy(er)), Moldy bread, Engrave and Necromancy.": "Pular dá 1 Blue vial (4 no Easy(er)), Moldy bread, Engrave e Necromancy.",
- "One Masoχ-S/M clearer's write-up used Marina and recommends the Alchemy Research history pick (Alchemillia Vol. 1 and 2) plus maxing one god's affinity. See the Masochist section.": "O relato de quem zerou o Masoχ-S/M usou a Marina e recomenda a escolha Alchemy Research (Alchemillia Vol. 1 e 2) e maximizar a afinidade de um deus. Veja a seção Masochist.",
+ "One Masoχ-S/M clearer's write-up used Marina and recommends the Alchemy Research history pick (Alchemillia Vol. 1 and 2) plus maxing one god's affinity.": "O relato de quem zerou o Masoχ-S/M usou a Marina e recomenda a escolha Alchemy Research (Alchemillia Vol. 1 e 2) e maximizar a afinidade de um deus.",
  "Doctor": "Médico",
  "Scalpel, Silk vest. Knife, 4 Shillings, Lucky coin if main character.": "Scalpel, Silk vest. Faca, 4 Shillings, Lucky coin se for o personagem principal.",
  "Skipping gives Pep pills, Green herb, 2 Blue vials (5 on Easy(er)), Moldy bread, Medicinal, Organ harvest, +1 Sylvian affinity.": "Pular dá Pep pills, Green herb, 2 Blue vials (5 no Easy(er)), Moldy bread, Medicinal, Organ harvest, +1 afinidade com Sylvian.",
@@ -1529,11 +1529,12 @@ const PT = {
  "Some enemy ambushes. Two random Death masks are active: passing through any of their spawn tiles three times makes them appear. The two in Old Town Gate and Slums wait until you enter the sewers, the main city or the Deeper Woods.": "Algumas emboscadas. Duas Death masks aleatórias ficam ativas: passar três vezes por um ponto de surgimento faz elas aparecerem. As duas de Old Town Gate e Slums esperam até você entrar nos esgotos, na cidade principal ou na Deeper Woods.",
  "The Mob may appear on certain tiles.": "O Mob pode aparecer em certos pontos.",
  "The Tes'tich Table in the Orphanage cannot be used.": "A Tes'tich Table do Orphanage não pode ser usada.",
- "Added challenge for players who have beaten the game. Details in the Masochist section.": "Desafio extra para quem já zerou. Detalhes na seção Masochist.",
+ "Added challenge for players who have beaten the game.": "Desafio extra para quem já zerou.",
  "The game starts on Day 3 Night. Every contestant is moonscorched or dead, so you cannot recruit and you cannot save by sleeping (sleeping is an instant game over).": "O jogo começa na noite do Dia 3. Todo participante está moonscorched ou morto, então não dá para recrutar nem salvar dormindo (dormir é game over na hora).",
  "Save with a Book of enlightenment, or by drawing the God of Fear and Hunger sigil (needs the Skin Bible - God of Fear and Hunger).": "Salve com um Book of enlightenment ou desenhando o sigilo do God of Fear and Hunger (precisa da Skin Bible - God of Fear and Hunger).",
  "All shops are open. The Orphanage Tes'tich Table can be used once before the Gull bros destroy it and attack.": "Todas as lojas abertas. A Tes'tich Table do Orphanage pode ser usada uma vez antes de os Gull bros a destruírem e atacarem.",
- "About 68 s outdoors kills you once the Moon God has noticed you (see the Masochist section).": "Cerca de 68 s ao ar livre te matam depois que o Moon God te notar (veja a seção Masochist).",
+ "About 68 s outdoors kills you once the Moon God has noticed you (see the wiki guide for timer details).": "Cerca de 68 s ao ar livre te matam depois que o Moon God te notar (veja o guia da wiki para detalhes do cronômetro).",
+ "Open difficulty guide on wiki": "Abrir guia de dificuldade na wiki",
  "All enemies except doors take 50% less Physical and Magical Attack damage.": "Todos os inimigos, menos portas, recebem 50% menos dano de Physical e Magical Attack.",
  "You and your party take 150% Blunt, Slashing, Piercing, Fire and Otherworldly damage.": "Você e seu grupo recebem 150% de dano Blunt, Slashing, Piercing, Fire e Otherworldly.",
  "Rusty nails are back: 1 damage, Bleeding and Leg infection.": "Os pregos enferrujados voltam: 1 de dano, Bleeding e Leg infection.",
@@ -2887,12 +2888,6 @@ function startRun() {
 }
 function moveBoss(id, dir) { upd(g => ({ ...g, bossOrder: moveIn(g.bossOrder, id, dir) })); }
 function reorderBoss(from, to) { upd(g => ({ ...g, bossOrder: dropIn(g.bossOrder, from, to) })); }
-function addSection() {
-  const title = (drafts.newSection || "").trim();
-  if (!title) return;
-  drafts.newSection = "";
-  upd(g => ({ ...g, custom: g.custom.concat([{ id: uid(), title, items: [] }]) }));
-}
 
 /* ======================= active run actions ======================= */
 function logEntry(a, k, fields) { return { id: uid(), at: nowStamp(), ph: tracksTime(a) ? (a.phase || 0) : -1, k, n: "", r: null, s: "", t: "", x: "", ...fields }; }
@@ -3704,99 +3699,19 @@ function refStart() {
         h("tbody", null, d.starts.map(s => h("tr", null, [s.name, s.role, s.soul, s.skipGain].map(c => h("td", null, c))))))))
   ]);
 }
+const WIKI_DIFF = {
+  fh1: "https://fearandhunger.wiki.gg/wiki/Difficulty_Settings_F%26H1",
+  fh2: "https://fearandhunger.wiki.gg/wiki/Difficulty_Settings_F%26H2"
+};
 function refDiff() {
   const d = data(), g = gs();
   const diff = d.diffs.find(x => x.id === g.diff) || d.diffs[0];
   return refBlock("difficulty", "Difficulty: " + diff.name, null, [
     h("p", { class: "t" }, diff.blurb),
-    h("p", { class: "t" }, "Tick a modifier once you have a plan for it."),
-    itemList("diff:" + diff.id + ":", diff.mods.map((m, i) => ({ id: "m" + i, text: m }))),
-    extras("diff:" + diff.id, "Add your own note for " + diff.name)
+    diff.mods && diff.mods.length ? h("ul", { class: "refmods" }, diff.mods.map(m => h("li", null, m))) : null,
+    h("div", { class: "inline", style: "margin-top:10px" },
+      h("a", { class: "btn small", href: WIKI_DIFF[game()], target: "_blank", rel: "noopener noreferrer" }, "Open difficulty guide on wiki"))
   ]);
-}
-function refRoutes() {
-  return refBlock("routes", "Key item routes", null, [
-    h("p", { class: "t" }, "Tick things off as you go. Routes marked with an ending are alternatives, so pick your target first."),
-    data().routes.map(grp => h("div", null, label(grp.title), itemList("route:", grp.items))),
-    extras("routes", "Add your own route step"),
-    notes("routes-perm", "Route notes (kept across runs)", "Shortcuts and item locations you found")
-  ]);
-}
-function refCompanions() {
-  return refBlock("companions", "Companions and recruits", null, [
-    h("p", { class: "t" }, "Max party size is 4. Tick what you have recruited this run."),
-    itemList("comp:", data().companions),
-    extras("companions", "Add a recruit or summon")
-  ]);
-}
-function refBosses() {
-  const d = data(), g = gs(), pre = game() + ":";
-  const list = g.bossOrder.map((id, idx) => {
-    const b = d.bosses.find(x => x.id === id);
-    if (!b) return null;
-    const inPlan = planHas("boss", b.id);
-    const row = h("div", { class: "row boss", "data-boss": id },
-      h("div", { class: "spread" },
-        h("div", { style: "display:flex;gap:6px;align-items:flex-start" },
-          h("span", { class: "handle", title: "Drag to reorder", "aria-hidden": "true" }, "⠿"),
-          check((idx + 1) + ". " + b.name, g.checks[pre + "boss:" + id] ?? false, v => upd(x => ({ ...x, checks: { ...x.checks, [pre + "boss:" + id]: v } })))),
-        h("div", { class: "bossctl" },
-          btn("▲ Up", () => moveBoss(id, -1), "quiet small", { disabled: idx === 0, "aria-label": "Move " + b.name + " up" }),
-          btn("▼ Down", () => moveBoss(id, 1), "quiet small", { disabled: idx === g.bossOrder.length - 1, "aria-label": "Move " + b.name + " down" }),
-          btn(inPlan ? "✓ In plan" : "+ Plan", () => toggleBossGoal(b, !inPlan), "small"))),
-      meta(b.where + ". " + b.note));
-    makeDraggable(row, "boss", id, reorderBoss);
-    return row;
-  });
-  return refBlock("bosses", "Boss priorities", null, [
-    h("p", { class: "t" }, "Default order is a sensible progression for this game. Reorder it for your run and tick bosses as they fall."),
-    list,
-    extras("bosses", "Add your own boss or encounter")
-  ]);
-}
-function refTips() {
-  return refBlock("tips", "Avoiding early wipes", null, [
-    h("p", { class: "t" }, "Tick a tip when it is in your muscle memory, or use the list as a pre-run read."),
-    itemList("tip:", data().tips),
-    extras("tips", "Add a lesson you learned the hard way"),
-    notes("tips-perm", "What killed me early (kept across runs)", "Cause of death, what to do differently")
-  ]);
-}
-function refMaso() {
-  const d = data(), g = gs();
-  const diff = d.diffs.find(x => x.id === g.diff) || d.diffs[0];
-  const isHard = diff.id === d.hardDiffId;
-  const m = d.maso;
-  return refBlock("maso", m.title, null, [
-    h("p", { class: "t" }, m.intro),
-    isHard ? h("div", { class: "callout sel" }, h("b", null, "Selected mode"), " ", diff.name + " is the mode currently selected.") : null,
-    label("Rules to plan around"), itemList("maso-rule:", m.rules),
-    label("Threats"), itemList("maso-threat:", m.threats),
-    label("Adjusted tips"), itemList("maso-tip:", m.tips),
-    label("Pre-run checklist"), itemList("maso-prep:", m.prep),
-    extras("maso", "Add your own masochist rule, threat or prep step"),
-    notes("maso-perm", "My masochist run notes (kept across runs)", "What worked, what killed the run, build and route that got furthest")
-  ]);
-}
-function customBlock(cs) {
-  const dk = "cs:" + game() + ":" + cs.id;
-  const setItems = fn => upd(g => ({ ...g, custom: g.custom.map(c => c.id === cs.id ? { ...c, items: fn(c.items) } : c) }));
-  let input;
-  const add = () => {
-    const text = input.value.trim();
-    if (!text) return;
-    drafts[dk] = "";
-    setItems(items => items.concat([{ id: uid(), text, done: false }]));
-  };
-  input = textInput(dk, "Add an item to " + cs.title, add);
-  return h("div", { style: "margin-bottom:20px", class: "custom-section" },
-    h("div", { class: "spread" }, label(raw(cs.title)),
-      btn("Delete section", () => upd(g => ({ ...g, custom: g.custom.filter(c => c.id !== cs.id) })), "quiet small")),
-    cs.items.map(it => h("div", { class: "row item" },
-      h("div", { class: "spread" },
-        check(raw(it.text), it.done, v => setItems(items => items.map(x => x.id === it.id ? { ...x, done: v } : x))),
-        btn("Remove", () => setItems(items => items.filter(x => x.id !== it.id)), "quiet small")))),
-    h("div", { class: "addline" }, input, btn("Add", add)));
 }
 const histFilter = { game: "all", start: "all", diff: "all", outcome: "all", q: "" };
 const histStartName = x => ((x && x.start) || "").replace(/\s*\(.*\)$/, "").trim();
@@ -3878,16 +3793,6 @@ function historyTable(rows) {
   box.querySelectorAll("tbody tr").forEach(row => [...row.children].forEach((td, i) => { td.dataset.label = tr(cols[i]); }));
   return box;
 }
-function refMine() {
-  const d = data(), g = gs();
-  let inp;
-  inp = textInput("newSection", "e.g. Heroin routes, Shop timings", addSection, "New section title");
-  return refBlock("mine", "Your sections", g.custom.length ? String(g.custom.length) : null, [
-    label("Your own sections (" + d.label + ")"),
-    g.custom.map(cs => customBlock(cs)),
-    h("label", { class: "field" }, h("span", null, "New section title"), h("div", { class: "addline" }, inp, btn("+ Add section", addSection)))
-  ]);
-}
 function secHistory() {
   if (S.history.length === 0) return null;
   const byGame = histFilter.game === "all" ? S.history : S.history.filter(x => x.game === histFilter.game);
@@ -3955,7 +3860,7 @@ function footerSources() {
 }
 
 const TOC_PLAN = [["1. Game, start and difficulty", "setup"], ["2. Run rules (persistent)", "rules"], ["3. Active challenges", "challenges"], ["4. Start the run", "order"]];
-const TOC_REF = [["Start", "start"], ["Difficulty", "difficulty"], ["Key item routes", "routes"], ["Companions", "companions"], ["Boss priorities", "bosses"], ["Avoiding early wipes", "tips"], ["Masochist section", "maso"], ["Your sections", "mine"]];
+const TOC_REF = [["Start", "start"], ["Difficulty", "difficulty"]];
 
 function planningView() {
   const a = S.active;
@@ -3963,7 +3868,7 @@ function planningView() {
     a ? h("div", { class: "runbanner" }, h("span", null, "A run is in progress: " + DATA[a.game].label + ", " + a.start + ", " + a.diff + "."), btn("Back to active run", () => { viewPlan = false; render(); window.scrollTo(0, 0); }, "primary")) : null,
     secSetup(), secRules(), secChallenges(), secStart(),
     h("h3", { class: "refhead" }, "Reference (" + data().label + ")"),
-    refStart(), refDiff(), refRoutes(), refCompanions(), refBosses(), refTips(), refMaso(), refMine(),
+    refStart(), refDiff(),
     secHistory(),
     null
   ];

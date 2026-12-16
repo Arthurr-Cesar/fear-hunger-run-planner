@@ -128,6 +128,8 @@ details.ref>summary::before{content:"+";color:var(--red);width:14px;font-family:
 details.ref[open]>summary::before{content:"\2212"}
 details.ref>summary .count{margin-left:auto;color:var(--ink3);font:15px "EB Garamond",serif}
 details.ref>.refbody{padding:0 0 22px 24px}
+.refmods{margin:6px 0 0;padding-left:20px}
+.refmods li{margin-bottom:4px}
 details.glance{margin-top:16px}
 details.glance summary{cursor:pointer;color:var(--red)}
 
