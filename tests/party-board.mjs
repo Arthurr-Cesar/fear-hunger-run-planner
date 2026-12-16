@@ -147,6 +147,22 @@ test("fits a 390px phone, panel open", async page => {
   eq(await page.evaluate(() => document.documentElement.scrollWidth), 390);
 });
 
+test("renaming a Ghoul in the panel updates its tile at once", async page => {
+  await seedRun(page, run([person("g1", "Ghoul", "train", "ghoul"), person("g2", "Ghoul 2", "train", "ghoul")]));
+  await tile(page, "g2").click();
+  await panel(page).locator("input.allyname").fill("Zed");
+  eq(await tile(page, "g2").locator(".tname").textContent(), "Zed");
+  eq((await savedParty(page)).find(p => p.id === "g2").name, "Zed");
+  eq(await panel(page).count(), 1);
+});
+test("changing someone else keeps the open panel", async page => {
+  await seedRun(page, partyFixture);
+  await tile(page, "p4").click();
+  await page.locator("#party .slots .person").first().getByRole("button", { name: "Died", exact: true }).click();
+  eq((await savedParty(page)).find(p => p.id === "p1").state, "dead");
+  eq(await panel(page).locator("h4").allTextContents(), ["Marina"]);
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;

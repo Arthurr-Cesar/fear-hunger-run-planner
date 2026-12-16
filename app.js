@@ -3067,7 +3067,7 @@ function setFate(person, state) {
   if (!a) return;
   const cur = person.id ? a.party.find(p => p.id === person.id) : SUMMON_ALLY.includes(person.ref) ? undefined : a.party.find(p => person.ref && p.ref === person.ref);
   if (state === null) {
-    openMember = null;
+    if (cur && openMember === cur.id) openMember = null;
     updActive(x => {
       const log = x.log || [], last = cur ? log.map(e => e.x).lastIndexOf(cur.id) : -1;
       return { ...x, party: x.party.filter(p => p !== cur), log: log.filter((e, i) => i !== last) };
@@ -3082,7 +3082,7 @@ function setFate(person, state) {
   if (SUMMON_ALLY.includes(person.ref)) for (let i = 2; a.party.some(p => p.name === name); i++) name = person.name + " " + i;
   const next = { ...(cur || { id: uid(), name, ref: person.ref || null }), state, joined: ["with", "sacrificed", "married"].includes(state) || !!(cur && cur.joined) };
   const changed = !cur || cur.state !== state;
-  openMember = null;
+  if (cur && openMember === cur.id) openMember = null;
   updActive(x => ({ ...x, party: cur ? x.party.map(p => (p === cur ? next : p)) : x.party.concat([next]), log: changed ? addLog(x, logEntry(x, "fate", { n: next.name, r: next.ref, s: state, x: next.id })) : x.log }));
   if (state === "with") {
     const cs = collectConflicts(a.game, "", a.rules, [], [], [next], false);
@@ -4004,7 +4004,12 @@ function planningView() {
 function nameField(entry, type) {
   const input = h("input", { type: "text", class: "allyname", maxlength: "24", "aria-label": "Name of " + type, placeholder: "Give it a name", "data-draft": "ally:" + entry.id });
   input.value = entry.name;
-  input.addEventListener("input", () => updActive(x => ({ ...x, party: x.party.map(p => p.id === entry.id ? { ...p, name: input.value.trim() || type } : p) }), false));
+  input.addEventListener("input", () => {
+    const name = input.value.trim() || type;
+    updActive(x => ({ ...x, party: x.party.map(p => p.id === entry.id ? { ...p, name } : p) }), false);
+    const label = document.querySelector("#tile-" + CSS.escape(entry.id) + " .tname"); // no redraw here, so the tile is updated by hand
+    if (label) label.textContent = name;
+  });
   return h("div", null, input, meta(type));
 }
 function validFatesFor(a, person, cur) {
