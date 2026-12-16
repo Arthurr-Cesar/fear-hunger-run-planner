@@ -26,7 +26,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "EB Garamond",Georgia,serif;font-variant-numeric:oldstyle-nums;-webkit-font-smoothing:antialiased;overflow-wrap:break-word} /* a pasted link must not widen the page */
-.chk .txt,.custom-section .label,.pinfo,.place h3,#historyTable li,.allyname{overflow-wrap:anywhere;max-width:100%}
+.chk .txt,.custom-section .label,.pinfo,.place h3,.hist-entry li,.h-note-body,.allyname{overflow-wrap:anywhere;max-width:100%}
 ::selection{background:var(--sel);color:var(--ink)}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 a{color:var(--ink);text-decoration-color:var(--rule2);text-underline-offset:3px}
@@ -310,7 +310,7 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable} /* the page stay
   .statusbtns{grid-column:2}
 }
 @media (max-width:860px){
-  .hist-details{grid-template-columns:1fr;gap:10px}
+  .hist-details{grid-template-columns:1fr;gap:14px}
 }
 /* fingers need taller targets than a mouse pointer */
 @media (pointer:coarse){
@@ -482,52 +482,119 @@ button.pip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);co
 .track-checks label.chk{font-size:14.5px}
 .track-checks label.chk .txt.done{color:var(--ink);text-decoration:none}
 
-/* history table layout: portrait + start first, then game, difficulty, outcome, and roomy details below */
-#historyTable,#historyTable thead,#historyTable tbody{display:block}
-#historyTable thead tr,#historyTable tbody tr{display:grid;grid-template-columns:minmax(220px,1.45fr) minmax(130px,1fr) minmax(110px,.85fr) minmax(110px,.85fr);gap:6px 14px;align-items:start}
-#historyTable thead th{border-bottom:1px solid var(--ink);padding:6px 0}
-#historyTable tbody tr{padding:12px 0;border-bottom:1px solid var(--rule)}
-#historyTable tbody td{border:0;padding:0;min-width:0;overflow-wrap:anywhere}
-#historyTable td.h-start{display:flex;gap:10px;align-items:flex-start}
-.face.hist-face{width:50px;height:50px}
-.h-start-info{min-width:0;flex:1}
-.h-start-name{font-weight:600;line-height:1.25}
-.histact{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:4px}
-.histact .btn.quiet{padding:0;white-space:nowrap}
-#historyTable td.h-details{grid-column:1 / -1;margin-top:6px;padding-top:8px;border-top:1px dashed var(--rule)}
-.hist-details{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px 20px;align-items:start}
-.hist-lbl{font-size:15px;color:var(--ink3);font-variant:all-small-caps;letter-spacing:.05em;margin-bottom:2px}
-.hist-side{display:flex;flex-direction:column;gap:8px;min-width:0}
-.h-active ol,.h-rules ul{margin:2px 0 0;padding-left:20px}
-.h-active li.is-done{color:var(--ink2)}
-.h-active li.is-failed{color:var(--red)}
-.h-more{margin-top:4px}
-.h-more summary{cursor:pointer;color:var(--red);font-size:14px}
-.hist-party{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:2px}
-.hist-party-chip{border:1px solid var(--rule);background:var(--field);padding:1px 7px;font-size:13.5px;border-radius:2px}
-.h-note-body{white-space:pre-wrap;font-size:14.5px}
-@media (max-width:860px){
-  #historyTable thead{display:none}
-  #historyTable tbody tr{grid-template-columns:1fr;gap:4px;padding:12px 0;border-bottom:1px solid var(--ink)}
-  #historyTable td[data-label]::before{content:attr(data-label) ": ";color:var(--ink3);font-style:italic}
-  #historyTable td:empty{display:none}
-}
+/* run history ledger & dossier cards */
+.hist-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.hist-head h2{margin:0}
+.hist-count{font:15px "EB Garamond",serif;color:var(--ink2);font-variant-numeric:lining-nums tabular-nums}
 
-/* history stats and filters */
-.hist-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 12px}
-.hist-stat{border:1px solid var(--rule);background:var(--field);padding:8px 10px}
-.hist-stat-lbl{font-size:12.5px;color:var(--ink3);font-variant:all-small-caps;letter-spacing:.06em}
-.hist-stat-val{font:400 20px/1.15 "IM Fell English",serif;margin-top:2px;font-variant-numeric:lining-nums tabular-nums}
-.hist-stat-sub{font-size:13px;color:var(--ink2);margin-top:2px;font-variant-numeric:lining-nums tabular-nums}
-.hist-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
-.hist-filters select,.hist-filters input{min-width:0;width:100%;font-size:14.5px;padding:5px 8px}
-.hist-filters #histSearch{grid-column:1 / -1}
-.hist-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;min-height:26px}
+.hist-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--rule2);background:var(--field);margin:0 0 14px}
+.hist-stat{padding:11px 14px;border-right:1px solid var(--rule);display:flex;flex-direction:column;min-width:0}
+.hist-stat:last-child{border-right:0}
+.hist-stat-lbl{font-size:13px;color:var(--ink2);font-variant:all-small-caps;letter-spacing:.05em;line-height:1.2}
+.hist-stat-val{font:400 24px/1.1 "IM Fell English",serif;color:var(--ink);margin-top:3px;font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
+.hist-stat-sub{font-size:13.5px;color:var(--ink2);margin-top:3px;margin-bottom:8px;font-variant-numeric:lining-nums tabular-nums}
+.hist-stat-bar{height:3px;background:var(--paper2);border:1px solid var(--rule);margin-top:auto}
+.hist-stat-fill{display:block;height:100%;background:var(--done)}
+
+.hist-toolbar{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.hist-search-row{display:flex;gap:8px;align-items:center}
+.hist-search-wrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.hist-search-wrap .hist-ico{position:absolute;left:10px;color:var(--ink3);pointer-events:none}
+.hist-search-wrap input{width:100%;min-width:0;font:inherit;font-size:15px;padding:6px 10px 6px 32px;background:var(--field);color:var(--ink);border:1px solid var(--rule2);border-radius:2px;caret-color:var(--red)}
+.hist-search-wrap input::placeholder{color:var(--ink3)}
+.hist-search-wrap input:focus{outline:none;border-color:var(--red)}
+.hist-clear-filters{flex:none}
+.hist-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hist-filters select{min-width:0;width:100%;font-size:14.5px;padding:6px 8px}
+
+.hist-list{display:flex;flex-direction:column;gap:16px}
+.hist-entry{border:1px solid var(--rule2);background:var(--paper)}
+.hist-entry-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 18px;flex-wrap:wrap;padding:14px 16px;background:var(--field);border-bottom:1px solid var(--rule)}
+.hist-id{display:flex;gap:14px;align-items:center;min-width:0;flex:1 1 280px}
+.face.hist-face{width:56px;height:56px;outline:1px solid var(--rule);outline-offset:2px}
+.h-start-info,.hist-id-info{min-width:0;flex:1}
+.hist-start-name{font:400 20px/1.15 "IM Fell English",Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.hist-meta-line{display:flex;flex-wrap:wrap;gap:2px 7px;align-items:baseline;font-size:14.5px;color:var(--ink2);margin-top:3px;font-variant-numeric:lining-nums tabular-nums}
+.hist-sep{color:var(--ink3)}
+.hist-head-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:0 1 auto}
+.hist-outcome{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;font-size:14.5px;line-height:1.25;border:1px solid var(--rule2);border-radius:2px;background:var(--paper2);color:var(--ink2)}
+.hist-outcome.is-win{border-color:var(--done);background:var(--donewash);color:var(--done)}
+.hist-outcome.is-death{border-color:var(--red);background:var(--redwash);color:var(--red)}
+.hist-outcome.is-abandoned{border-color:var(--rule2);background:var(--paper2);color:var(--ink2)}
+.hist-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+button.btn.hist-act-btn{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;font-size:14px;background:var(--paper)}
+button.btn.hist-act-btn:hover{border-color:var(--ink);color:var(--ink)}
+.hist-ico{flex:none}
+
+.hist-details{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 24px;padding:14px 16px 16px;align-items:start}
+.hist-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.hist-panel{min-width:0}
+.hist-panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
+.hist-lbl{margin:0;font:400 17.5px/1.2 "IM Fell English",Georgia,serif;color:var(--ink);letter-spacing:.01em}
+.hist-tally-wrap{display:inline-flex;align-items:center;gap:8px}
+.hist-tally{font-size:13.5px;color:var(--ink2);font-variant-numeric:lining-nums tabular-nums}
+.hist-tally.is-done{color:var(--done);font-weight:600}
+.hist-tally.is-broken{color:var(--red);font-weight:600}
+.hist-bar{display:inline-flex;width:54px;height:5px;background:var(--paper2);border:1px solid var(--rule)}
+.hist-bar .d{background:var(--done)}
+.hist-bar .f{background:var(--red)}
+
+.hist-ch-list,.hist-rule-list{list-style:none;margin:0;padding:0}
+.hist-ch-item{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.35}
+.hist-ch-item:last-child{border-bottom:0}
+.h-more .hist-ch-list{border-top:1px solid var(--rule)}
+.hist-ch-num{font:600 14.5px/1.2 "EB Garamond",Georgia,serif;color:var(--ink3);text-align:right;font-variant-numeric:lining-nums tabular-nums}
+.hist-ch-item.is-done .hist-ch-num{color:var(--done)}
+.hist-ch-item.is-failed .hist-ch-num{color:var(--red)}
+.hist-ch-text{min-width:0;color:var(--ink)}
+.hist-ch-item.is-failed .hist-ch-text{color:var(--red)}
+.hist-ch-tag{font-size:13px;line-height:1.25;padding:1px 7px;border:1px solid var(--rule);border-radius:2px;background:var(--field);color:var(--ink2);white-space:nowrap}
+.hist-ch-tag.is-done{border-color:var(--done);background:var(--donewash);color:var(--done)}
+.hist-ch-tag.is-failed{border-color:var(--red);background:var(--redwash);color:var(--red)}
+.hist-ch-act{font-style:italic}
+
+.h-more{margin-top:6px}
+.h-more summary{display:inline-flex;align-items:center;gap:5px;cursor:pointer;list-style:none;font-size:14px;color:var(--ink);padding:3px 10px;border:1px solid var(--rule2);border-radius:2px;background:var(--field)}
+.h-more summary::-webkit-details-marker{display:none}
+.h-more summary:hover{border-color:var(--ink)}
+.h-more[open] summary{margin-bottom:4px}
+.h-more[open] summary .hist-ico{transform:rotate(180deg)}
+
+.hist-rule-item{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.35}
+.hist-rule-item:last-child{border-bottom:0}
+.hist-rule-text{min-width:0;color:var(--ink)}
+.hist-rule-item.is-broken .hist-rule-text{color:var(--red)}
+.hist-rule-state{flex:none;font-size:13px;line-height:1.25;padding:1px 7px;border:1px solid var(--rule);border-radius:2px;font-variant-numeric:lining-nums tabular-nums}
+.hist-rule-state.is-kept{border-color:var(--done);background:var(--donewash);color:var(--done)}
+.hist-rule-state.is-broken{border-color:var(--red);background:var(--redwash);color:var(--red)}
+
+.hist-party{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.hist-party-chip{border:1px solid var(--rule2);background:var(--field);padding:3px 9px;font-size:14px;border-radius:2px;color:var(--ink)}
+.hist-party-chip.is-with{border-color:var(--done);background:var(--donewash);color:var(--done)}
+.hist-party-chip.is-lost{color:var(--ink2);border-color:var(--rule)}
+.hist-party-chip.is-away{color:var(--ink2)}
+.h-note-body{white-space:pre-wrap;font-size:15px;line-height:1.45;background:var(--field);border:1px solid var(--rule);padding:8px 11px;color:var(--ink)}
+
+.hist-empty{border:1px dashed var(--rule2);background:var(--field);padding:20px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.hist-empty .meta{margin:0}
+.hist-foot{display:flex;justify-content:flex-start;margin-top:16px;padding-top:10px;border-top:1px solid var(--rule)}
+
 @media (max-width:860px){
-  .hist-stats,.hist-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hist-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hist-stat:nth-child(2){border-right:0}
+  .hist-stat:nth-child(-n+2){border-bottom:1px solid var(--rule)}
+  .hist-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hist-head-right{align-items:flex-start}
+  .hist-actions{justify-content:flex-start}
 }
 @media (max-width:480px){
-  .hist-stats,.hist-filters{grid-template-columns:1fr}
+  .hist-stats{grid-template-columns:1fr}
+  .hist-stat{border-right:0;border-bottom:1px solid var(--rule)}
+  .hist-stat:last-child{border-bottom:0}
+  .hist-filters{grid-template-columns:1fr}
+  .hist-entry-head,.hist-details{padding:12px}
+  .hist-ch-item{grid-template-columns:22px minmax(0,1fr)}
+  .hist-ch-tag{grid-column:2;justify-self:start;margin-top:2px}
 }
 
 /* PNG summary card preview dialog */

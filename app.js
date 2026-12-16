@@ -1978,6 +1978,7 @@ const PT = {
  "spare": "não matar",
  "avoid": "evitar",
  "kept": "mantida",
+ "fought": "lutou com",
  "Date": "Data",
  "Mode": "Modo",
  "Outcome": "Resultado",
@@ -3777,69 +3778,132 @@ function histStartRef(x) {
   const hit = d.starts.find(s => x.start === s.name + " (" + s.role + ")" || base === s.name);
   return hit ? hit.id : null;
 }
+const HIST_ICONS = {
+  search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>',
+  link: '<path d="M6.5 9.5a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M9.5 6.5a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 0 0 5 5l1-1"/>',
+  card: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.2"/><path d="M1.75 6.25h12.5M5 9.5h3.5"/>',
+  win: '<path d="M3 8.5 6.5 12 13 4.5"/>',
+  death: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  abandoned: '<path d="M3.5 8h9"/>',
+  chevron: '<path d="M4 6l4 4 4-4"/>'
+};
+function histSvg(kind) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = DOC.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "14");
+  svg.setAttribute("height", "14");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.6");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "hist-ico");
+  svg.innerHTML = HIST_ICONS[kind] || "";
+  return svg;
+}
+function partyChipClass(rawParty) {
+  const m = /\(([^()]+)\)$/.exec(rawParty || "");
+  if (!m) return "is-with";
+  const f = m[1].toLowerCase();
+  if (f === "died" || f === "sacrificed" || f === "moonscorched") return "is-lost";
+  if (f === "married") return "is-married";
+  return "is-away";
+}
 function histChallengesBlock(x, openAll) {
   if (Array.isArray(x.results)) {
     if (!x.results.length) return h("span", { class: "meta" }, "None");
-    const st = r => "(" + (r.action ? r.action + ", " : "") + (r.status === "done" ? "done" : r.status === "failed" ? "failed" : "open") + ")";
-    const doneN = x.results.filter(r => r.status === "done").length;
-    const renderItem = r => h("li", { class: r.status === "done" ? "is-done" : r.status === "failed" ? "is-failed" : null },
-      typed(r), " ", h("span", { class: "meta" }, st(r)));
-    const head = h("div", { class: "meta" }, doneN + "/" + x.results.length + " " + tr("done"));
+    const stText = r => r.status === "done" ? "Done" : r.status === "failed" ? "Failed" : "Open";
+    const renderItem = (r, idx) => h("li", { class: "hist-ch-item is-" + (r.status || "open") },
+      h("span", { class: "hist-ch-num" }, (idx + 1) + "."),
+      h("span", { class: "hist-ch-text" }, typed(r)),
+      h("span", { class: "hist-ch-tag is-" + (r.status || "open") },
+        r.action ? [h("span", { class: "hist-ch-act" }, r.action), " · "] : null,
+        stText(r)));
     if (x.results.length <= 5 || openAll) {
-      return [head, h("ol", null, x.results.map(renderItem))];
+      return h("ol", { class: "hist-ch-list" }, x.results.map((r, i) => renderItem(r, i)));
     }
     return [
-      head,
-      h("ol", null, x.results.slice(0, 4).map(renderItem)),
+      h("ol", { class: "hist-ch-list" }, x.results.slice(0, 4).map((r, i) => renderItem(r, i))),
       h("details", { class: "h-more" },
-        h("summary", null, tr("Show all") + " (" + x.results.length + ")"),
-        h("ol", { start: "5" }, x.results.slice(4).map(renderItem)))
+        h("summary", null, histSvg("chevron"), h("span", null, tr("Show all") + " (" + x.results.length + ")")),
+        h("ol", { class: "hist-ch-list", start: "5" }, x.results.slice(4).map((r, i) => renderItem(r, i + 4))))
     ];
   }
   if (x.rules) return h("span", { class: "meta" }, "None");
-  return Array.isArray(x.challenges) && x.challenges.length > 0 ? x.challenges.join(", ") : h("span", { class: "meta" }, "None");
+  return Array.isArray(x.challenges) && x.challenges.length > 0 ? h("p", { class: "meta" }, x.challenges.join(", ")) : h("span", { class: "meta" }, "None");
 }
-function historyTable(rows) {
+function historyList(rows) {
   const list = rows || S.history;
   const outcomeLabel = { win: "Win / ending", death: "Death", abandoned: "Abandoned" };
   const openAll = histFilter.q.trim() !== "";
-  const cols = ["Start", "Game", "Difficulty", "Outcome"];
-  const box = h("div", { class: "tablewrap" }, h("table", { id: "historyTable" },
-    h("thead", null, h("tr", null, cols.map(c => h("th", null, c)))),
-    h("tbody", null, list.slice().reverse().map(x => {
-      const base = histStartName(x);
-      const ref = histStartRef(x);
-      const gm = DATA[x.game] ? x.game : "fh2";
-      const rulesNode = x.rules ? (x.rules.length ? [
-        h("div", { class: "meta" }, "Kept " + x.rules.filter(r => !r.broken).length + "/" + x.rules.length),
-        h("ul", null, x.rules.map(r => h("li", null, typed(r), " ", h("span", { class: "meta" }, r.broken ? "(broken" + (r.brokenAt ? " " + r.brokenAt : "") + (r.brokenBy ? ", fought " + r.brokenBy : "") + ")" : "(kept)"))))
-      ] : h("span", { class: "meta" }, "None")) : h("span", { class: "meta" }, "—");
-      const partyNode = x.party ? (x.party.length
-        ? h("div", { class: "hist-party" }, x.party.map(p => h("span", { class: "hist-party-chip" }, p)))
-        : h("span", { class: "meta" }, "Nobody.")) : h("span", { class: "meta" }, "—");
-      return h("tr", { "data-hist": x.id },
-        h("td", { class: "h-start" },
+  return h("div", { class: "hist-list" }, list.slice().reverse().map(x => {
+    const base = histStartName(x);
+    const ref = histStartRef(x);
+    const gm = DATA[x.game] ? x.game : "fh2";
+    const gameLabel = DATA[x.game] ? DATA[x.game].label : (x.game || "—");
+    const chTot = Array.isArray(x.results) ? x.results.length : 0;
+    const chDone = chTot ? x.results.filter(r => r.status === "done").length : 0;
+    const chFail = chTot ? x.results.filter(r => r.status === "failed").length : 0;
+    const rKept = Array.isArray(x.rules) ? x.rules.filter(r => !r.broken).length : 0;
+    const rTot = Array.isArray(x.rules) ? x.rules.length : 0;
+    const rulesNode = x.rules ? (rTot
+      ? h("ul", { class: "hist-rule-list" }, x.rules.map(r =>
+        h("li", { class: "hist-rule-item " + (r.broken ? "is-broken" : "is-kept") },
+          h("span", { class: "hist-rule-text" }, typed(r)),
+          h("span", { class: "hist-rule-state " + (r.broken ? "is-broken" : "is-kept") },
+            r.broken
+              ? ["Broken", r.brokenAt ? " · " + r.brokenAt : "", r.brokenBy ? [" · ", tr("fought"), " ", r.brokenBy] : ""]
+              : "Kept"))))
+      : h("span", { class: "meta" }, "None")) : h("span", { class: "meta" }, "—");
+    const partyNode = x.party ? (x.party.length
+      ? h("div", { class: "hist-party" }, x.party.map(p => h("span", { class: "hist-party-chip " + partyChipClass(p) }, p)))
+      : h("span", { class: "meta" }, "Nobody.")) : h("span", { class: "meta" }, "—");
+    const metaParts = [h("span", { class: "hist-game" }, gameLabel)];
+    if (x.diff) metaParts.push(h("span", { class: "hist-sep", "aria-hidden": "true" }, "·"), h("span", { class: "hist-diff" }, x.diff));
+    if (x.date) metaParts.push(h("span", { class: "hist-sep", "aria-hidden": "true" }, "·"), h("span", { class: "hist-date" }, x.date));
+    return h("article", { class: "hist-entry" + (x.outcome ? " is-" + x.outcome : ""), "data-hist": x.id },
+      h("header", { class: "hist-entry-head" },
+        h("div", { class: "hist-id" },
           portrait(gm, ref, base || "?", "hist-face"),
-          h("div", { class: "h-start-info" },
-            h("div", { class: "h-start-name" }, x.start || "—"),
-            h("div", { class: "meta" }, x.date || ""),
-            h("div", { class: "histact" },
-              x.snap ? btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small") : null,
-              btn("Save card (PNG)", () => openRunCard(x), "quiet small")))),
-        h("td", { class: "h-game", "data-label": tr("Game") }, DATA[x.game] ? DATA[x.game].label : (x.game || "—")),
-        h("td", { class: "h-diff", "data-label": tr("Difficulty") }, x.diff || "—"),
-        h("td", { class: "h-outcome", "data-label": tr("Outcome") }, x.outcome && outcomeLabel[x.outcome] ? h("span", { class: "outcome " + x.outcome }, outcomeLabel[x.outcome], x.ending ? [": ", raw(x.ending)] : null) : h("span", { class: "meta" }, "—")),
-        h("td", { class: "h-details" },
-          h("div", { class: "hist-details" },
-            h("div", { class: "h-active" },
-              h("div", { class: "hist-lbl" }, "Active challenges"),
-              histChallengesBlock(x, openAll)),
-            h("div", { class: "hist-side" },
-              h("div", { class: "h-rules" }, h("div", { class: "hist-lbl" }, "Run rules (persistent)"), rulesNode),
-              h("div", { class: "h-party" }, h("div", { class: "hist-lbl" }, "Party"), partyNode),
-              x.note ? h("div", { class: "h-note" }, h("div", { class: "hist-lbl" }, "Notes"), h("div", { class: "h-note-body" }, raw(x.note))) : null))));
-    }))));
-  return box;
+          h("div", { class: "hist-id-info" },
+            h("div", { class: "hist-start-name" }, x.start || "—"),
+            h("div", { class: "hist-meta-line" }, metaParts))),
+        h("div", { class: "hist-head-right" },
+          x.outcome && outcomeLabel[x.outcome]
+            ? h("span", { class: "hist-outcome is-" + x.outcome },
+              histSvg(x.outcome),
+              h("span", null, outcomeLabel[x.outcome], x.ending ? [": ", h("strong", null, raw(x.ending))] : null))
+            : null,
+          h("div", { class: "hist-actions" },
+            x.snap ? btn([histSvg("link"), "Copy run link"], () => shareRun(x.snap, x.note), "small hist-act-btn") : null,
+            btn([histSvg("card"), "Save card (PNG)"], () => openRunCard(x), "small hist-act-btn")))),
+      h("div", { class: "hist-details" },
+        h("div", { class: "hist-panel h-active" },
+          h("div", { class: "hist-panel-head" },
+            h("h3", { class: "hist-lbl" }, "Active challenges"),
+            chTot ? h("div", { class: "hist-tally-wrap" },
+              h("span", { class: "hist-tally" + (chDone === chTot ? " is-done" : "") }, chDone + "/" + chTot + " " + tr("done")),
+              h("span", { class: "hist-bar", "aria-hidden": "true" },
+                chDone ? h("span", { class: "d", style: "width:" + (chDone / chTot * 100) + "%" }) : null,
+                chFail ? h("span", { class: "f", style: "width:" + (chFail / chTot * 100) + "%" }) : null)) : null),
+          histChallengesBlock(x, openAll)),
+        h("div", { class: "hist-side" },
+          h("div", { class: "hist-panel h-rules" },
+            h("div", { class: "hist-panel-head" },
+              h("h3", { class: "hist-lbl" }, "Run rules (persistent)"),
+              rTot ? h("span", { class: "hist-tally " + (rKept === rTot ? "is-done" : "is-broken") }, "Kept " + rKept + "/" + rTot) : null),
+            rulesNode),
+          h("div", { class: "hist-panel h-party" },
+            h("div", { class: "hist-panel-head" },
+              h("h3", { class: "hist-lbl" }, "Party"),
+              x.party && x.party.length ? h("span", { class: "hist-tally" }, String(x.party.length)) : null),
+            partyNode),
+          x.note ? h("div", { class: "hist-panel h-note" },
+            h("div", { class: "hist-panel-head" }, h("h3", { class: "hist-lbl" }, "Notes")),
+            h("div", { class: "h-note-body" }, raw(x.note))) : null)));
+  }));
 }
 function secHistory() {
   if (S.history.length === 0) return null;
@@ -3851,20 +3915,27 @@ function secHistory() {
   const rows = S.history.filter(x => histMatches(x, histFilter));
   const st = historyStats(rows);
   const hasFilter = histFilter.game !== "all" || histFilter.start !== "all" || histFilter.diff !== "all" || histFilter.outcome !== "all" || histFilter.q.trim() !== "";
+  const clearFilters = () => {
+    histFilter.game = "all"; histFilter.start = "all"; histFilter.diff = "all"; histFilter.outcome = "all"; histFilter.q = "";
+    render();
+  };
   const outcomeSummary = [
     st.wins ? st.wins + " " + tr(st.wins === 1 ? "win" : "wins") : "",
     st.deaths ? st.deaths + " " + tr(st.deaths === 1 ? "death" : "deaths") : "",
     st.abandoned ? st.abandoned + " " + (LANG === "pt" ? (st.abandoned === 1 ? "abandonada" : "abandonadas") : "abandoned") : ""
   ].filter(Boolean).join(" · ") || "—";
-  const statCard = (lbl, val, sub) => h("div", { class: "hist-stat" },
+  const statCard = (lbl, val, sub, pct) => h("div", { class: "hist-stat" },
     h("div", { class: "hist-stat-lbl" }, lbl),
     h("div", { class: "hist-stat-val" }, raw(String(val))),
-    sub ? h("div", { class: "hist-stat-sub" }, raw(sub)) : null);
+    sub ? h("div", { class: "hist-stat-sub" }, raw(sub)) : null,
+    pct !== null && pct !== undefined
+      ? h("div", { class: "hist-stat-bar", "aria-hidden": "true" }, h("span", { class: "hist-stat-fill", style: "width:" + pct + "%" }))
+      : null);
   const statsBar = h("div", { class: "hist-stats" },
-    statCard("Win rate", st.winPct !== null ? st.winPct + "%" : "—", st.total + " " + tr(st.total === 1 ? "run" : "runs") + (outcomeSummary !== "—" ? " · " + outcomeSummary : "")),
-    statCard("Challenges done", st.chTotal ? st.chDone + "/" + st.chTotal : "—", st.chPct !== null ? st.chPct + "%" : ""),
-    statCard("Rules kept", st.rTotal ? st.rKept + "/" + st.rTotal : "—", st.rPct !== null ? st.rPct + "%" : ""),
-    statCard("Most played", st.topStart || "—", st.topCount ? st.topCount + " " + tr(st.topCount === 1 ? "run" : "runs") : ""));
+    statCard("Win rate", st.winPct !== null ? st.winPct + "%" : "—", st.total + " " + tr(st.total === 1 ? "run" : "runs") + (outcomeSummary !== "—" ? " · " + outcomeSummary : ""), st.winPct),
+    statCard("Challenges done", st.chTotal ? st.chDone + "/" + st.chTotal : "—", st.chPct !== null ? st.chPct + "%" : "", st.chPct),
+    statCard("Rules kept", st.rTotal ? st.rKept + "/" + st.rTotal : "—", st.rPct !== null ? st.rPct + "%" : "", st.rPct),
+    statCard("Most played", st.topStart || "—", st.topCount ? st.topCount + " " + tr(st.topCount === 1 ? "run" : "runs") : "", null));
 
   const mkSel = (id, label, val, opts, onChange) => {
     const sel = h("select", { id, "aria-label": label }, opts.map(([v, t]) => h("option", { value: v, selected: val === v ? true : null }, t)));
@@ -3878,28 +3949,32 @@ function secHistory() {
   });
   searchInp.value = histFilter.q;
   searchInp.addEventListener("input", () => { histFilter.q = searchInp.value; render(); });
-  const filtersBar = h("div", { class: "hist-filters" },
-    mkSel("histGame", "Game", histFilter.game, [["all", "All games"], ["fh1", DATA.fh1.label], ["fh2", DATA.fh2.label]], v => { histFilter.game = v; }),
-    mkSel("histStart", "Start", histFilter.start, [["all", "All characters"], ...starts.map(s => [s, raw(s)])], v => { histFilter.start = v; }),
-    mkSel("histDiff", "Difficulty", histFilter.diff, [["all", "All difficulties"], ...diffs.map(d => [d, raw(d)])], v => { histFilter.diff = v; }),
-    mkSel("histOutcome", "Outcome", histFilter.outcome, [["all", "All outcomes"], ["win", "Win / ending"], ["death", "Death"], ["abandoned", "Abandoned"]], v => { histFilter.outcome = v; }),
-    searchInp);
-  const metaRow = h("div", { class: "hist-meta" },
-    h("span", { class: "meta" }, hasFilter
-      ? rows.length + " " + tr("of") + " " + S.history.length + " " + tr(S.history.length === 1 ? "run" : "runs")
-      : S.history.length + " " + tr(S.history.length === 1 ? "run" : "runs")),
-    hasFilter ? btn("Clear filters", () => {
-      histFilter.game = "all"; histFilter.start = "all"; histFilter.diff = "all"; histFilter.outcome = "all"; histFilter.q = "";
-      render();
-    }, "quiet small") : null);
+  const toolbar = h("div", { class: "hist-toolbar" },
+    h("div", { class: "hist-search-row" },
+      h("div", { class: "hist-search-wrap" }, histSvg("search"), searchInp),
+      hasFilter ? btn("Clear filters", clearFilters, "small hist-clear-filters") : null),
+    h("div", { class: "hist-filters" },
+      mkSel("histGame", "Game", histFilter.game, [["all", "All games"], ["fh1", DATA.fh1.label], ["fh2", DATA.fh2.label]], v => { histFilter.game = v; }),
+      mkSel("histStart", "Start", histFilter.start, [["all", "All characters"], ...starts.map(s => [s, raw(s)])], v => { histFilter.start = v; }),
+      mkSel("histDiff", "Difficulty", histFilter.diff, [["all", "All difficulties"], ...diffs.map(d => [d, raw(d)])], v => { histFilter.diff = v; }),
+      mkSel("histOutcome", "Outcome", histFilter.outcome, [["all", "All outcomes"], ["win", "Win / ending"], ["death", "Death"], ["abandoned", "Abandoned"]], v => { histFilter.outcome = v; })));
+  const countText = hasFilter
+    ? rows.length + " " + tr("of") + " " + S.history.length + " " + tr(S.history.length === 1 ? "run" : "runs")
+    : S.history.length + " " + tr(S.history.length === 1 ? "run" : "runs");
 
   return h("section", { class: "sec", id: "history" },
-    h("h2", null, "Run history"),
+    h("div", { class: "hist-head" },
+      h("h2", null, "Run history"),
+      h("span", { class: "hist-count" }, countText)),
     statsBar,
-    filtersBar,
-    metaRow,
-    rows.length ? historyTable(rows) : h("p", { class: "meta" }, "No runs match these filters."),
-    h("div", { style: "margin-top:10px" }, btn("Clear history", () => { if (confirm(tr("Clear the run history?"))) { S = { ...S, history: [] }; save(); render(); } }, "quiet")));
+    toolbar,
+    rows.length
+      ? historyList(rows)
+      : h("div", { class: "hist-empty", role: "status" },
+        h("p", { class: "meta" }, "No runs match these filters."),
+        hasFilter ? btn("Clear filters", clearFilters, "small") : null),
+    h("div", { class: "hist-foot" },
+      btn("Clear history", () => { if (confirm(tr("Clear the run history?"))) { S = { ...S, history: [] }; save(); render(); } }, "quiet small")));
 }
 function footerSources() {
   return h("footer", { class: "src" },
