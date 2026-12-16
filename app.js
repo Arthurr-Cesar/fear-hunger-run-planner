@@ -172,7 +172,7 @@ const FH2 = {
       "The Tes'tich Table in the Orphanage works."
     ] },
     { id: "fh", name: "Fear & Hunger", blurb: "The intended experience.", mods: [
-      "Hunger -1 every 20 s and Mind -1 every 20 s.",
+      "Hunger and Mind -1 every 20 s.",
       "All overworld traps except rusty nails are present.",
       "Some enemy ambushes. Two random Death masks are active: passing through any of their spawn tiles three times makes them appear. The two in Old Town Gate and Slums wait until you enter the sewers, the main city or the Deeper Woods.",
       "The Mob may appear on certain tiles.",
@@ -1524,7 +1524,7 @@ const PT = {
  "God of Fear and Hunger sigils allow three saves at matching ritual circles.": "Sigilos do God of Fear and Hunger permitem três saves em círculos correspondentes.",
  "The Tes'tich Table in the Orphanage works.": "A Tes'tich Table do Orphanage funciona.",
  "The intended experience.": "A experiência pretendida.",
- "Hunger -1 every 20 s and Mind -1 every 20 s.": "Hunger -1 a cada 20 s e Mind -1 a cada 20 s.",
+ "Hunger and Mind -1 every 20 s.": "Hunger e Mind - 1 a cada 20s.",
  "All overworld traps except rusty nails are present.": "Todas as armadilhas do mapa estão presentes, menos os pregos enferrujados.",
  "Some enemy ambushes. Two random Death masks are active: passing through any of their spawn tiles three times makes them appear. The two in Old Town Gate and Slums wait until you enter the sewers, the main city or the Deeper Woods.": "Algumas emboscadas. Duas Death masks aleatórias ficam ativas: passar três vezes por um ponto de surgimento faz elas aparecerem. As duas de Old Town Gate e Slums esperam até você entrar nos esgotos, na cidade principal ou na Deeper Woods.",
  "The Mob may appear on certain tiles.": "O Mob pode aparecer em certos pontos.",
