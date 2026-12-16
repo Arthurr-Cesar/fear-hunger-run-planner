@@ -2176,7 +2176,8 @@ const PT = {
  "Done reordering": "Concluir ordem",
  "All games": "Todos os jogos",
  "All characters": "Todos os personagens",
- "All modes": "Todos os modos",
+ "All difficulties": "Todas as dificuldades",
+ "Show all": "Ver todos",
  "All outcomes": "Todos os resultados",
  "Search notes, rules, challenges...": "Buscar notas, regras, desafios...",
  "Clear filters": "Limpar filtros",
@@ -3768,32 +3769,76 @@ function historyStats(list) {
     topStart, topCount
   };
 }
+function histStartRef(x) {
+  if (x && x.snap && x.snap.own) return x.snap.own;
+  const d = x && DATA[x.game];
+  if (!d) return null;
+  const base = histStartName(x);
+  const hit = d.starts.find(s => x.start === s.name + " (" + s.role + ")" || base === s.name);
+  return hit ? hit.id : null;
+}
+function histChallengesBlock(x, openAll) {
+  if (Array.isArray(x.results)) {
+    if (!x.results.length) return h("span", { class: "meta" }, "None");
+    const st = r => "(" + (r.action ? r.action + ", " : "") + (r.status === "done" ? "done" : r.status === "failed" ? "failed" : "open") + ")";
+    const doneN = x.results.filter(r => r.status === "done").length;
+    const renderItem = r => h("li", { class: r.status === "done" ? "is-done" : r.status === "failed" ? "is-failed" : null },
+      typed(r), " ", h("span", { class: "meta" }, st(r)));
+    const head = h("div", { class: "meta" }, doneN + "/" + x.results.length + " " + tr("done"));
+    if (x.results.length <= 5 || openAll) {
+      return [head, h("ol", null, x.results.map(renderItem))];
+    }
+    return [
+      head,
+      h("ol", null, x.results.slice(0, 4).map(renderItem)),
+      h("details", { class: "h-more" },
+        h("summary", null, tr("Show all") + " (" + x.results.length + ")"),
+        h("ol", { start: "5" }, x.results.slice(4).map(renderItem)))
+    ];
+  }
+  if (x.rules) return h("span", { class: "meta" }, "None");
+  return Array.isArray(x.challenges) && x.challenges.length > 0 ? x.challenges.join(", ") : h("span", { class: "meta" }, "None");
+}
 function historyTable(rows) {
   const list = rows || S.history;
   const outcomeLabel = { win: "Win / ending", death: "Death", abandoned: "Abandoned" };
-  const st = r => "(" + (r.action ? r.action + ", " : "") + (r.status === "done" ? "done" : r.status === "failed" ? "failed" : "open") + ")";
-  const cols = ["Date", "Game", "Start", "Mode", "Outcome", "Run rules (persistent)", "Active challenges", "Party", "Notes"];
+  const openAll = histFilter.q.trim() !== "";
+  const cols = ["Start", "Game", "Difficulty", "Outcome"];
   const box = h("div", { class: "tablewrap" }, h("table", { id: "historyTable" },
     h("thead", null, h("tr", null, cols.map(c => h("th", null, c)))),
-    h("tbody", null, list.slice().reverse().map(x => h("tr", { "data-hist": x.id },
-      h("td", null, x.date,
-        h("div", { class: "histact" },
-          x.snap ? btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small") : null,
-          btn("Save card (PNG)", () => openRunCard(x), "quiet small"))),
-      h("td", null, DATA[x.game] ? DATA[x.game].label : (x.game || "—")),
-      h("td", null, x.start || "—"),
-      h("td", null, x.diff || "—"),
-      h("td", null, x.outcome && outcomeLabel[x.outcome] ? h("span", { class: "outcome " + x.outcome }, outcomeLabel[x.outcome], x.ending ? [": ", raw(x.ending)] : null) : h("span", { class: "meta" }, "—")),
-      h("td", { class: "h-rules" }, x.rules ? (x.rules.length ? [
-          h("div", { class: "meta" }, "Kept " + x.rules.filter(r => !r.broken).length + "/" + x.rules.length),
-          h("ul", null, x.rules.map(r => h("li", null, typed(r), " ", h("span", { class: "meta" }, r.broken ? "(broken" + (r.brokenAt ? " " + r.brokenAt : "") + (r.brokenBy ? ", fought " + r.brokenBy : "") + ")" : "(kept)"))))] : h("span", { class: "meta" }, "None"))
-        : h("span", { class: "meta" }, "—")),
-      h("td", { class: "h-active" }, x.results ? (x.results.length ? h("ol", null, x.results.map(r => h("li", null, typed(r), " ", h("span", { class: "meta" }, st(r))))) : h("span", { class: "meta" }, "None"))
-        : (x.rules ? "None" : (Array.isArray(x.challenges) && x.challenges.length > 0 ? x.challenges.join(", ") : "None"))),
-      h("td", null, x.party ? (x.party.length ? x.party.join(", ") : h("span", { class: "meta" }, "Nobody.")) : h("span", { class: "meta" }, "—")),
-      h("td", null, raw(x.note || "")))))));
-  /* phones show each run as a block, so every cell carries its column name */
-  box.querySelectorAll("tbody tr").forEach(row => [...row.children].forEach((td, i) => { td.dataset.label = tr(cols[i]); }));
+    h("tbody", null, list.slice().reverse().map(x => {
+      const base = histStartName(x);
+      const ref = histStartRef(x);
+      const gm = DATA[x.game] ? x.game : "fh2";
+      const rulesNode = x.rules ? (x.rules.length ? [
+        h("div", { class: "meta" }, "Kept " + x.rules.filter(r => !r.broken).length + "/" + x.rules.length),
+        h("ul", null, x.rules.map(r => h("li", null, typed(r), " ", h("span", { class: "meta" }, r.broken ? "(broken" + (r.brokenAt ? " " + r.brokenAt : "") + (r.brokenBy ? ", fought " + r.brokenBy : "") + ")" : "(kept)"))))
+      ] : h("span", { class: "meta" }, "None")) : h("span", { class: "meta" }, "—");
+      const partyNode = x.party ? (x.party.length
+        ? h("div", { class: "hist-party" }, x.party.map(p => h("span", { class: "hist-party-chip" }, p)))
+        : h("span", { class: "meta" }, "Nobody.")) : h("span", { class: "meta" }, "—");
+      return h("tr", { "data-hist": x.id },
+        h("td", { class: "h-start" },
+          portrait(gm, ref, base || "?", "hist-face"),
+          h("div", { class: "h-start-info" },
+            h("div", { class: "h-start-name" }, x.start || "—"),
+            h("div", { class: "meta" }, x.date || ""),
+            h("div", { class: "histact" },
+              x.snap ? btn("Copy run link", () => shareRun(x.snap, x.note), "quiet small") : null,
+              btn("Save card (PNG)", () => openRunCard(x), "quiet small")))),
+        h("td", { class: "h-game", "data-label": tr("Game") }, DATA[x.game] ? DATA[x.game].label : (x.game || "—")),
+        h("td", { class: "h-diff", "data-label": tr("Difficulty") }, x.diff || "—"),
+        h("td", { class: "h-outcome", "data-label": tr("Outcome") }, x.outcome && outcomeLabel[x.outcome] ? h("span", { class: "outcome " + x.outcome }, outcomeLabel[x.outcome], x.ending ? [": ", raw(x.ending)] : null) : h("span", { class: "meta" }, "—")),
+        h("td", { class: "h-details" },
+          h("div", { class: "hist-details" },
+            h("div", { class: "h-active" },
+              h("div", { class: "hist-lbl" }, "Active challenges"),
+              histChallengesBlock(x, openAll)),
+            h("div", { class: "hist-side" },
+              h("div", { class: "h-rules" }, h("div", { class: "hist-lbl" }, "Run rules (persistent)"), rulesNode),
+              h("div", { class: "h-party" }, h("div", { class: "hist-lbl" }, "Party"), partyNode),
+              x.note ? h("div", { class: "h-note" }, h("div", { class: "hist-lbl" }, "Notes"), h("div", { class: "h-note-body" }, raw(x.note))) : null))));
+    }))));
   return box;
 }
 function secHistory() {
@@ -3836,7 +3881,7 @@ function secHistory() {
   const filtersBar = h("div", { class: "hist-filters" },
     mkSel("histGame", "Game", histFilter.game, [["all", "All games"], ["fh1", DATA.fh1.label], ["fh2", DATA.fh2.label]], v => { histFilter.game = v; }),
     mkSel("histStart", "Start", histFilter.start, [["all", "All characters"], ...starts.map(s => [s, raw(s)])], v => { histFilter.start = v; }),
-    mkSel("histDiff", "Mode", histFilter.diff, [["all", "All modes"], ...diffs.map(d => [d, raw(d)])], v => { histFilter.diff = v; }),
+    mkSel("histDiff", "Difficulty", histFilter.diff, [["all", "All difficulties"], ...diffs.map(d => [d, raw(d)])], v => { histFilter.diff = v; }),
     mkSel("histOutcome", "Outcome", histFilter.outcome, [["all", "All outcomes"], ["win", "Win / ending"], ["death", "Death"], ["abandoned", "Abandoned"]], v => { histFilter.outcome = v; }),
     searchInp);
   const metaRow = h("div", { class: "hist-meta" },
