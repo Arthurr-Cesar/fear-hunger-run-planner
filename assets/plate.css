@@ -132,6 +132,8 @@ details.ref>.refbody{padding:0 0 22px 24px}
 .refmods li{margin-bottom:4px}
 details.glance{margin-top:16px}
 details.glance summary{cursor:pointer;color:var(--red)}
+details.glance th:nth-child(-n+3),details.glance td:nth-child(-n+3){white-space:nowrap}
+details.glance td:first-child{font-weight:600}
 
 /* tags: small caps annotations, no pills */
 .tag{font-size:13px;font-variant:all-small-caps;letter-spacing:.06em;color:var(--ink3);margin-right:8px}
