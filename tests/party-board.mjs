@@ -63,6 +63,90 @@ test("fh1 bands: left behind, ritual circle, dead", async page => {
   eq(bands.map(b => [b.title, b.people.map(x => x.name)]), [["Left behind", ["A"]], ["Ritual circle", ["B", "C"]], ["Dead", ["D"]]]);
 });
 
+const titles = page => page.locator("#party .pband h3").allTextContents();
+const tile = (page, id) => page.locator('#party .ptile[data-tile="' + id + '"]');
+const panel = page => page.locator("#party .fatepanel");
+
+test("slots keep 3 cards and bands come in order with counts", async page => {
+  await seedRun(page, partyFixture);
+  eq(await page.locator("#party .slots .person").count(), 3);
+  eq(await titles(page), ["Alive, not with you (2)", "Moonscorched (2)", "Dead (2)"]);
+  eq(await page.locator("#party").getByText("Nobody.").count(), 0);
+  eq(await page.locator("#party .ptile .pwhere").allTextContents(), ["Left at PRHVL Bop", "Left at PRHVL Bop", "Moonscorched", "Moonscorched", "Died", "Sacrificed"]);
+});
+test("no bands when nobody is outside the party", async page => {
+  await seedRun(page, run(partyFixture.party.slice(0, 3)));
+  eq(await page.locator("#party .slots .person").count(), 3);
+  eq(await titles(page), []);
+});
+test("a tile opens its panel and a second click closes it", async page => {
+  await seedRun(page, partyFixture);
+  await tile(page, "p4").click();
+  eq(await panel(page).locator("h4").allTextContents(), ["Marina"]);
+  eq(await tile(page, "p4").getAttribute("aria-expanded"), "true");
+  await tile(page, "p4").click();
+  eq(await panel(page).count(), 0);
+});
+test("choosing a fate moves the person, closes the panel and saves the same state name", async page => {
+  await seedRun(page, partyFixture);
+  await tile(page, "p4").click();
+  await panel(page).getByRole("button", { name: "Moonscorched", exact: true }).click();
+  eq(await panel(page).count(), 0);
+  eq(await titles(page), ["Alive, not with you (1)", "Moonscorched (3)", "Dead (2)"]);
+  eq((await savedParty(page)).find(p => p.id === "p4").state, "moonscorched");
+});
+test("opening and closing a tile does not change the saved party", async page => {
+  await seedRun(page, partyFixture);
+  await tile(page, "p8").click();
+  await tile(page, "p8").click();
+  eq((await savedParty(page)).map(p => [p.id, p.name, p.ref, p.state]), partyFixture.party.map(p => [p.id, p.name, p.ref, p.state]));
+});
+test("two Ghouls open one at a time", async page => {
+  await seedRun(page, run([person("g1", "Ghoul", "train", "ghoul"), person("g2", "Ghoul 2", "train", "ghoul")]));
+  await tile(page, "g2").click();
+  eq(await panel(page).count(), 1);
+  eq(await panel(page).locator("input.allyname").inputValue(), "Ghoul 2");
+  eq(await tile(page, "g1").getAttribute("aria-expanded"), "false");
+  eq(await page.locator("#party .ptile .tname").allTextContents(), ["Ghoul", "Ghoul 2"]);
+});
+test("a full party refuses With you and keeps the panel open", async page => {
+  await seedRun(page, partyFixture);
+  await tile(page, "p4").click();
+  await panel(page).getByRole("button", { name: "With you", exact: true }).click();
+  eq(await page.locator("#toast").textContent(), "Your party is full. Leave someone behind first.");
+  eq(await panel(page).count(), 1);
+  eq((await savedParty(page)).find(p => p.id === "p4").state, "bop");
+});
+test("Clear removes the person and closes the panel", async page => {
+  await seedRun(page, partyFixture);
+  await tile(page, "p4").click();
+  await panel(page).getByRole("button", { name: "Clear Marina" }).click();
+  eq(await panel(page).count(), 0);
+  eq(await titles(page), ["Alive, not with you (1)", "Moonscorched (2)", "Dead (2)"]);
+});
+test("a closed tile shows that its person has a rule conflict", async page => {
+  const active = run([person("p4", "Marina", "bop")]);
+  active.rules = [{ id: "q1", kind: "rule", ref: "solo", text: "No companions" }];
+  await seedRun(page, active);
+  eq(await tile(page, "p4").locator(".pflag").count(), 1);
+  await tile(page, "p4").click();
+  assert.ok(await panel(page).locator(".warn").count() > 0);
+});
+test("Fear & Hunger 1 has its own bands", async page => {
+  await seedRun(page, run([person("a", "Cahara", "left"), person("b", "The Girl", "sacrificed", "girl"), person("c", "D'arce", "married", "darce"), person("d", "Enki", "dead")], "fh1"));
+  eq(await titles(page), ["Left behind (1)", "Ritual circle (2)", "Dead (1)"]);
+});
+test("Portuguese titles", async page => {
+  await seedRun(page, partyFixture, "pt");
+  eq(await titles(page), ["Vivos, fora do grupo (2)", "Moonscorched (2)", "Mortos (2)"]);
+});
+test("fits a 390px phone, panel open", async page => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedRun(page, partyFixture);
+  await tile(page, "p4").click();
+  eq(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;

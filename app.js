@@ -455,6 +455,7 @@ const drafts = {};
 let rolled = "";
 let dragInfo = null;
 let confirmEnd = false;
+let openMember = null; // party member whose fate buttons are showing; never saved
 let viewPlan = false; // while a run is active, allow peeking at the planning page
 let S = null;
 
@@ -1999,13 +2000,12 @@ const PT = {
  "Left on the train": "Deixado no trem",
   "Left at PRHVL Bop": "Deixado no PRHVL Bop",
  "Met, still out there": "Encontrado, segue por aí",
- "Met": "Encontrados",
  "Moonscorched": "Moonscorched",
  "Clear": "Limpar",
  "Empty slot": "Vaga livre",
- "On the train": "No trem",
- "At PRHVL Bop": "No PRHVL Bop",
- "Lost": "Perdidos",
+ "Alive, not with you": "Vivos, fora do grupo",
+ "Dead": "Mortos",
+ "⚠ Conflict": "⚠ Conflito",
  "Ritual circle": "Círculo de ritual",
  "Nobody.": "Ninguém.",
  "Someone else's name": "Nome de outra pessoa",
@@ -3067,6 +3067,7 @@ function setFate(person, state) {
   if (!a) return;
   const cur = person.id ? a.party.find(p => p.id === person.id) : SUMMON_ALLY.includes(person.ref) ? undefined : a.party.find(p => person.ref && p.ref === person.ref);
   if (state === null) {
+    openMember = null;
     updActive(x => {
       const log = x.log || [], last = cur ? log.map(e => e.x).lastIndexOf(cur.id) : -1;
       return { ...x, party: x.party.filter(p => p !== cur), log: log.filter((e, i) => i !== last) };
@@ -3081,6 +3082,7 @@ function setFate(person, state) {
   if (SUMMON_ALLY.includes(person.ref)) for (let i = 2; a.party.some(p => p.name === name); i++) name = person.name + " " + i;
   const next = { ...(cur || { id: uid(), name, ref: person.ref || null }), state, joined: ["with", "sacrificed", "married"].includes(state) || !!(cur && cur.joined) };
   const changed = !cur || cur.state !== state;
+  openMember = null;
   updActive(x => ({ ...x, party: cur ? x.party.map(p => (p === cur ? next : p)) : x.party.concat([next]), log: changed ? addLog(x, logEntry(x, "fate", { n: next.name, r: next.ref, s: state, x: next.id })) : x.log }));
   if (state === "with") {
     const cs = collectConflicts(a.game, "", a.rules, [], [], [next], false);
@@ -4053,9 +4055,23 @@ function rosterBoard(a, cfs, warn) {
   const withYou = party.filter(p => p.state === "with");
   const slots = withYou.map(card);
   while (slots.length < MAX_COMPANIONS) slots.push(h("div", { class: "slot" }, "Empty slot"));
-  const places = a.game === "fh2"
-    ? [["On the train", ["train"]], ["At PRHVL Bop", ["bop"]], ...(party.some(p => p.state === "met") ? [["Met", ["met"]]] : []), ["Lost", ["sacrificed", "moonscorched", "dead"]]]
-    : [["Left behind", ["left"]], ["Ritual circle", ["sacrificed", "married"]], ["Lost", ["dead"]]];
+  const tile = e => {
+    const person = personOf(e), open = openMember === e.id;
+    const flagged = cfs.some(c => c.memberId === e.id && !c.dismissed);
+    const where = (FATES[a.game].find(([f]) => f === e.state) || [])[1];
+    return h("button", { type: "button", class: "ptile is-" + e.state, id: "tile-" + e.id, "data-tile": e.id, "aria-expanded": String(open), onclick: () => { openMember = open ? null : e.id; render(); } },
+      portrait(a.game, person.ref, person.name, null, e.state),
+      h("span", { class: "tname" }, person.ref && !SUMMON_ALLY.includes(person.ref) ? person.name : raw(e.name)),
+      h("span", { class: "pwhere" }, trFor(person.ref, where)),
+      flagged ? h("span", { class: "pflag" }, "⚠ Conflict") : null);
+  };
+  const band = b => {
+    const open = b.people.find(p => p.id === openMember);
+    return h("div", { class: "pband " + b.tone },
+      h("h3", null, tr(b.title) + " (" + b.people.length + ")"),
+      h("div", { class: "ptiles" }, b.people.map(tile)),
+      open ? h("div", { class: "fatepanel" }, card(open)) : null);
+  };
   const rest = roster.filter(r => SUMMON_ALLY.includes(r.ref) || !party.some(p => p.ref === r.ref));
   let pinput;
   const addP = () => { const v = pinput.value.trim(); if (!v) return; drafts.party = ""; addParty(v, null); };
@@ -4063,10 +4079,7 @@ function rosterBoard(a, cfs, warn) {
   return h("section", { class: "sec", id: "party" },
     h("div", { class: "spread" }, h("h2", null, "Party"), h("span", { class: "count" }, withYou.length + " of " + MAX_COMPANIONS + " with you")),
     h("div", { class: "slots" }, slots),
-    h("div", { class: "places n" + places.length }, places.map(([title, states]) => {
-      const here = party.filter(p => states.includes(p.state));
-      return h("div", { class: "place" }, h("h3", null, title + (here.length ? " (" + here.length + ")" : "")), here.length ? here.map(card) : meta("Nobody."));
-    })),
+    partyBands(a.game, party).map(band),
     h("h3", { class: "resthead" }, "Not met yet"),
     h("p", { class: "meta" }, a.game === "fh1" ? (diffId === "hard" ? "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join." : "Click a face to recruit.") : (diffId === "maso" ? "Everyone is moonscorched or dead in this mode: click a face to mark it." : "Click a face to recruit. Those who never join get marked directly.")),
     h("div", { class: "rest" }, rest.map(r => h("div", { class: "tile" },

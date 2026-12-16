@@ -26,7 +26,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "EB Garamond",Georgia,serif;font-variant-numeric:oldstyle-nums;-webkit-font-smoothing:antialiased;overflow-wrap:break-word} /* a pasted link must not widen the page */
-.chk .txt,.custom-section .label,.pinfo,.place h3,.hist-entry li,.h-note-body,.allyname{overflow-wrap:anywhere;max-width:100%}
+.chk .txt,.custom-section .label,.pinfo,.pband h3,.hist-entry li,.h-note-body,.allyname{overflow-wrap:anywhere;max-width:100%}
 ::selection{background:var(--sel);color:var(--ink)}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 a{color:var(--ink);text-decoration-color:var(--rule2);text-underline-offset:3px}
@@ -244,27 +244,37 @@ details.glance td:first-child{font-weight:600}
 .person h4{margin:0 0 4px;font-size:18px;display:flex;align-items:baseline;gap:8px}
 .person h4::before,.person .pinfo>div:first-child:has(.allyname)::before{content:"";flex:1;order:2;border-bottom:1px dotted var(--rule2);min-width:16px;align-self:center}
 .pinfo{min-width:0;flex:1}
-.person.is-sacrificed .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.6)}
-.person.is-dead .face img{filter:grayscale(1) brightness(.55)}
-.person.is-dead .face::after{content:"";position:absolute;left:-12%;top:48%;width:124%;height:2px;background:var(--red);transform:rotate(-40deg)}
-.person.is-dead h4{text-decoration:line-through;color:var(--ink3)}
-.person.is-moonscorched .face{border-color:var(--red)}
-.person.is-moonscorched .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.8)}
+:is(.person,.ptile).is-sacrificed .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.6)}
+:is(.person,.ptile).is-dead .face img{filter:grayscale(1) brightness(.55)}
+:is(.person,.ptile).is-dead .face::after{content:"";position:absolute;left:-12%;top:48%;width:124%;height:2px;background:var(--red);transform:rotate(-40deg)}
+.person.is-dead h4,.ptile.is-dead .tname{text-decoration:line-through;color:var(--ink3)}
+:is(.person,.ptile).is-moonscorched .face{border-color:var(--red)}
+:is(.person,.ptile).is-moonscorched .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.8)}
 .face.monster{container-type:inline-size}
 .face.monster img{object-fit:fill}
-.person.is-moonscorched .face.monster img{filter:none}
+:is(.person,.ptile).is-moonscorched .face.monster img{filter:none}
 .person input.allyname{width:100%;min-width:0;font:inherit;font-weight:600;font-size:18px;padding:1px 6px}
 .fates{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .btn.fate.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .goalnote{font-size:15px;font-style:italic;color:var(--red);margin-bottom:4px}
 .goalnote.done{color:var(--done);text-decoration:line-through}
 .goalnote.failed{text-decoration:line-through}
-.places{display:grid;gap:16px;margin-top:20px}
-.places.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.places.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.places.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
-.place .person{flex-direction:column}
-.place h3,.resthead,.soulboard h3{margin:0 0 8px;font:400 19px "IM Fell English",serif;color:var(--ink)}
+.slots .btn.fate,.slots .fates .btn.quiet{padding-inline:8px}
+/* everyone else: one band per fate, small faces, buttons only for the open one */
+.pband{margin-top:22px;border-top:2px solid var(--ink);padding-top:8px}
+.pband.moon{border-color:var(--red)}
+.pband.dead{border-color:var(--rule2)}
+.ptiles{display:flex;flex-wrap:wrap;gap:14px 12px;align-items:flex-start}
+.ptile{display:flex;flex-direction:column;align-items:center;width:96px;padding:0;background:none;border:0;color:var(--ink);font:16px/1.2 "EB Garamond",serif;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.ptile .face{margin-bottom:6px}
+.ptile:hover .tname{text-decoration:underline;text-underline-offset:3px}
+.ptile[aria-expanded="true"] .face{outline:2px solid var(--ink);outline-offset:3px}
+.ptile[aria-expanded="true"] .tname{font-weight:600}
+.pwhere{font-size:14px;color:var(--ink2)}
+.pflag{font-size:14px;color:var(--red)}
+.fatepanel{margin-top:14px;padding:2px 14px 12px;background:var(--field);border:1px solid var(--rule2)}
+.fatepanel .person{border-top:0;padding-bottom:0}
+.pband h3,.resthead,.soulboard h3{margin:0 0 8px;font:400 19px "IM Fell English",serif;color:var(--ink)}
 .resthead{margin-top:24px}
 .runcols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
 .side{position:sticky;top:16px}
@@ -300,7 +310,7 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable} /* the page stay
   .layout{grid-template-columns:1fr;padding:22px 14px 48px;gap:22px}
   nav.toc{position:static;display:flex;flex-wrap:wrap;gap:0 14px}
   nav.toc .toctitle{width:100%}
-  .grid2,.runcols,.slots,.places.n4,.places.n3,.places.n2{grid-template-columns:1fr}
+  .grid2,.runcols,.slots{grid-template-columns:1fr}
   .props{grid-template-columns:minmax(0,1fr)}
   section.sec{padding:20px 18px}
   .side{position:static}
