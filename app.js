@@ -4020,6 +4020,16 @@ function validFatesFor(a, person, cur) {
   });
 }
 const defaultFateFor = (r, diffId) => r.joins ? "with" : (diffId === "maso" ? (["august", "pav"].includes(r.ref) ? "dead" : "moonscorched") : ["caligura", "august"].includes(r.ref) ? null : "train");
+/* Everyone outside the party, grouped for the run screen. Empty groups are left out. */
+const PARTY_BANDS = {
+  fh1: [["left", "Left behind", "", ["left"]], ["ritual", "Ritual circle", "", ["sacrificed", "married"]], ["dead", "Dead", "dead", ["dead"]]],
+  fh2: [["away", "Alive, not with you", "", ["train", "bop", "met"]], ["moonscorched", "Moonscorched", "moon", ["moonscorched"]], ["dead", "Dead", "dead", ["dead", "sacrificed"]]]
+};
+function partyBands(game, party) {
+  return PARTY_BANDS[game]
+    .map(([key, title, tone, states]) => ({ key, title, tone, people: party.filter(p => states.includes(p.state)) }))
+    .filter(b => b.people.length);
+}
 function personCard(a, person, entry, cfs, warn) {
   const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
   const fates = validFatesFor(a, person, entry.state);
