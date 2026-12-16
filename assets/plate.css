@@ -587,6 +587,9 @@ button.btn.hist-act-btn:hover{border-color:var(--ink);color:var(--ink)}
   .hist-head-right{align-items:flex-start}
   .hist-actions{justify-content:flex-start}
 }
+@media (max-width:640px){
+  .hist-details{grid-template-columns:minmax(0,1fr)}
+}
 @media (max-width:480px){
   .hist-stats{grid-template-columns:1fr}
   .hist-stat{border-right:0;border-bottom:1px solid var(--rule)}
@@ -603,5 +606,6 @@ dialog.setupdlg.carddlg{width:min(760px,calc(100vw - 24px))}
 .cardwrap canvas{display:block;width:100%;height:auto}
 
 .feedbackbtn{position:fixed;right:14px;bottom:14px;z-index:9;box-shadow:0 4px 14px #0003;background:var(--paper)}
+@media (max-width:640px){button.btn.feedbackbtn{right:8px;bottom:8px;padding:3px 9px;font-size:12.5px;opacity:.92}#app{padding-bottom:52px}}
 body.mini-standalone .feedbackbtn{display:none}
 @media print{.feedbackbtn{display:none}}
