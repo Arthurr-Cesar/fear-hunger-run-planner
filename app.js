@@ -3930,13 +3930,13 @@ function nameField(entry, type) {
   input.addEventListener("input", () => updActive(x => ({ ...x, party: x.party.map(p => p.id === entry.id ? { ...p, name: input.value.trim() || type } : p) }), false));
   return h("div", null, input, meta(type));
 }
-function validFatesFor(a, person) {
+function validFatesFor(a, person, cur) {
   const partners = PARTNERS[ownRef(a)] || [];
   return FATES[a.game].filter(([f]) => {
     if (!person.joins && ["with", "left", "sacrificed", "married"].includes(f)) return false;
     /* Caligura and August never wait at the train or PRHVL Bop; Pav can wait at the train only */
-    if (f === "moonscorched" && person.ref === "august") return false; // he kills himself before turning
-    if (f === "met" && !["caligura", "august"].includes(person.ref)) return false;
+    if (f === "moonscorched" && ["august", "pav"].includes(person.ref)) return false; // neither has a moonscorched form
+    if (f === "met") return cur === "met"; // no longer offered; only kept for runs saved with it
     if (f === "train" && ["caligura", "august"].includes(person.ref)) return false;
     if (f === "bop" && ["caligura", "august", "pav"].includes(person.ref)) return false;
     if (f === "sacrificed" && a.game === "fh1") return !person.ref || SACRIFICEABLE.includes(person.ref);
@@ -3944,10 +3944,10 @@ function validFatesFor(a, person) {
     return true;
   });
 }
-const defaultFateFor = (r, diffId) => r.joins ? "with" : (diffId === "maso" ? (r.ref === "august" ? "dead" : "moonscorched") : ["caligura", "august"].includes(r.ref) ? "met" : "train");
+const defaultFateFor = (r, diffId) => r.joins ? "with" : (diffId === "maso" ? (["august", "pav"].includes(r.ref) ? "dead" : "moonscorched") : ["caligura", "august"].includes(r.ref) ? null : "train");
 function personCard(a, person, entry, cfs, warn) {
   const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
-  const fates = validFatesFor(a, person);
+  const fates = validFatesFor(a, person, entry.state);
   return h("article", { class: "person is-" + entry.state, "data-party": entry.id },
     portrait(a.game, person.ref, person.name, null, entry.state),
     h("div", { class: "pinfo" },
@@ -3969,7 +3969,7 @@ function rosterBoard(a, cfs, warn) {
   const slots = withYou.map(card);
   while (slots.length < MAX_COMPANIONS) slots.push(h("div", { class: "slot" }, "Empty slot"));
   const places = a.game === "fh2"
-    ? [["On the train", ["train"]], ["At PRHVL Bop", ["bop"]], ["Met", ["met"]], ["Lost", ["sacrificed", "moonscorched", "dead"]]]
+    ? [["On the train", ["train"]], ["At PRHVL Bop", ["bop"]], ...(party.some(p => p.state === "met") ? [["Met", ["met"]]] : []), ["Lost", ["sacrificed", "moonscorched", "dead"]]]
     : [["Left behind", ["left"]], ["Ritual circle", ["sacrificed", "married"]], ["Lost", ["dead"]]];
   const rest = roster.filter(r => SUMMON_ALLY.includes(r.ref) || !party.some(p => p.ref === r.ref));
   let pinput;
@@ -3985,7 +3985,7 @@ function rosterBoard(a, cfs, warn) {
     h("h3", { class: "resthead" }, "Not met yet"),
     h("p", { class: "meta" }, a.game === "fh1" ? (diffId === "hard" ? "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join." : "Click a face to recruit.") : (diffId === "maso" ? "Everyone is moonscorched or dead in this mode: click a face to mark it." : "Click a face to recruit. Those who never join get marked directly.")),
     h("div", { class: "rest" }, rest.map(r => h("div", { class: "tile" },
-      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: a.game === "fh1" && r.barred ? "disabled" : null, onclick: () => setFate(r, defaultFateFor(r, diffId)) },
+      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: (a.game === "fh1" && r.barred) || defaultFateFor(r, diffId) === null ? "disabled" : null, onclick: () => setFate(r, defaultFateFor(r, diffId)) },
         portrait(a.game, r.ref, r.name), h("span", { class: "tname" }, r.name)),
       h("button", { type: "button", class: "deadbtn", "aria-label": r.name + " died", onclick: () => setFate(r, "dead") }, "Died")))),
     h("div", { class: "addline" }, pinput, btn("Add", addP, null, { id: "addPartyBtn" })));
@@ -4333,7 +4333,7 @@ function miniView(standalone) {
     const person = personOf(entry);
     const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
     const sel = h("select", { class: "mini-fatesel", "aria-label": "Where is " + person.name },
-      validFatesFor(a, person).map(([v, label]) => h("option", { value: v, selected: entry.state === v ? true : null }, raw(trFor(person.ref, label)))),
+      validFatesFor(a, person, entry.state).map(([v, label]) => h("option", { value: v, selected: entry.state === v ? true : null }, raw(trFor(person.ref, label)))),
       h("option", { value: "__clear" }, "Clear"));
     sel.value = entry.state;
     sel.addEventListener("change", () => setFate(entry, sel.value === "__clear" ? null : sel.value));
@@ -4346,7 +4346,7 @@ function miniView(standalone) {
   };
   const addSel = rest.length ? h("select", { class: "mini-addsel", "aria-label": "Add / mark person..." },
     h("option", { value: "" }, "Add / mark person..."),
-    rest.map(r => h("option", { value: r.ref, disabled: a.game === "fh1" && r.barred ? "disabled" : null }, r.name))) : null;
+    rest.map(r => h("option", { value: r.ref, disabled: (a.game === "fh1" && r.barred) || defaultFateFor(r, diffId) === null ? "disabled" : null }, r.name))) : null;
   if (addSel) {
     addSel.addEventListener("change", () => {
       const r = rest.find(x => x.ref === addSel.value);
