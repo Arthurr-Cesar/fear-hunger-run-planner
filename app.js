@@ -2070,8 +2070,8 @@ const PT = {
  "No persistent rules.": "Nenhuma regra permanente.",
  "Open": "Aberto",
  "Kept": "Mantida",
- "Report a mistake": "Reportar um erro",
- "Found a bug or have a suggestion? Email me:": "Achou um erro ou tem uma sugestão? Me escreva:",
+ "Suggest ideas or report a bug": "Sugerir ideias ou reportar um bug",
+ "Found a bug or have an idea? Email me:": "Achou um bug ou tem uma ideia? Me escreva:",
  "If it is about a run, paste its link too (“Copy plan link” or “Copy run link”).": "Se for sobre uma run, cole o link dela também (“Copiar link do plano” ou “Copiar link da run”).",
  "Copy email": "Copiar e-mail",
  "Copied": "Copiado",
@@ -2420,7 +2420,7 @@ function applyHeader() {
 /* light or dark plate: follows the system until the person picks one */
 const THEME_KEY = "fh-run-planner-theme";
 function applyTheme() {
-  const bl = document.getElementById("bugLink"); if (bl) bl.textContent = tr("Report a mistake");
+  const bl = document.getElementById("bugLink"); if (bl) bl.textContent = tr("Suggest ideas or report a bug");
   const tb = document.getElementById("themeBtn");
   if (!tb) return;
   let t = null; try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
@@ -2631,8 +2631,8 @@ function reportDialog() {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(mail).then(done, ask); else ask();
   }, "primary");
   const dlg = h("dialog", { class: "setupdlg", "aria-labelledby": "reportTitle" },
-    h("h2", { id: "reportTitle" }, "Report a mistake"),
-    h("p", { class: "t" }, "Found a bug or have a suggestion? Email me:"),
+    h("h2", { id: "reportTitle" }, "Suggest ideas or report a bug"),
+    h("p", { class: "t" }, "Found a bug or have an idea? Email me:"),
     h("p", { class: "t" }, h("strong", null, mail)),
     meta("If it is about a run, paste its link too (“Copy plan link” or “Copy run link”)."),
     h("div", { class: "inline" }, copy, h("a", { class: "btn", href: "mailto:" + mail + "?subject=F%26H%20Run%20Planner" }, "Open email app"), btn("Close", () => dlg.close())));

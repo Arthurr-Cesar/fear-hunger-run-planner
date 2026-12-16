@@ -534,3 +534,7 @@ button.pip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);co
 dialog.setupdlg.carddlg{width:min(760px,calc(100vw - 24px))}
 .cardwrap{border:1px solid var(--rule);background:var(--field);padding:6px;margin:8px 0 4px}
 .cardwrap canvas{display:block;width:100%;height:auto}
+
+.feedbackbtn{position:fixed;right:14px;bottom:14px;z-index:9;box-shadow:0 4px 14px #0003;background:var(--paper)}
+body.mini-standalone .feedbackbtn{display:none}
+@media print{.feedbackbtn{display:none}}
