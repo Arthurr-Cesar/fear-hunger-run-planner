@@ -3696,7 +3696,10 @@ function refStart() {
       h("summary", null, "All starts at a glance"),
       h("div", { class: "tablewrap" }, h("table", null,
         h("thead", null, h("tr", null, ["Start", "Role", "Soul", "Skipped intro gives"].map(c => h("th", null, c)))),
-        h("tbody", null, d.starts.map(s => h("tr", null, [s.name, s.role, s.soul, s.skipGain].map(c => h("td", null, c))))))))
+        h("tbody", null, d.starts.map(s => {
+          const skip = tr(s.skipGain).replace(/^(?:Skipping(?: the history)? gives (?:a |an )?|Pular(?: a história)? dá (?:um |uma )?)/i, "");
+          return h("tr", null, [s.name, s.role, s.soul, raw(skip.charAt(0).toUpperCase() + skip.slice(1))].map(c => h("td", null, c)));
+        })))))
   ]);
 }
 const WIKI_DIFF = {
