@@ -356,18 +356,62 @@ test("fh2: redvirtue and hardheart are retired from draws and the picker", async
     const b = DATA.fh2.bosses.find(x => x.id === "heartless");
     return tr(bossItem(b, "defeat", false).detail);
   });
+  assert.ok(ptDetail.includes("Heart-shaped lock"), ptDetail);
+  assert.ok(ptDetail.includes("Moonless"), ptDetail);
   assert.ok(ptDetail.includes("lustre da Church"), ptDetail);
-  assert.ok(ptDetail.includes("Red virtue"), ptDetail);
 });
 
-test("challenge count switch persists and controls generated count", async page => {
+test("roll intensity switch persists, shapes draws, and uses variety fallback", async page => {
+  await page.addInitScript(() => { localStorage.setItem("fh-run-planner-lang", "pt"); });
   await page.goto(base);
-  await page.locator('#genCountRow [data-value="3"]').click();
-  eq(await page.evaluate(() => S.g[S.game].genCount), 3);
-  const drawn = await page.evaluate(() => generateChallenges("fh2", "daan", [], [], { diff: "Fear & Hunger", ending: "A", count: 3 }));
-  eq(drawn.length, 3);
+  eq(await page.locator("#intensityRow button").allTextContents(), ["Leve", "Padrão", "Pesada"]);
+  await page.locator('#intensityRow [data-value="light"]').click();
+  eq(await page.evaluate(() => S.g[S.game].intensity), "light");
   await page.reload();
-  eq(await page.locator('#genCountRow [data-value="3"]').getAttribute("aria-pressed"), "true");
+  eq(await page.locator('#intensityRow [data-value="light"]').getAttribute("aria-pressed"), "true");
+
+  const res = await page.evaluate(() => {
+    const lightDraws = Array.from({ length: 20 }, () => generateChallenges("fh2", "daan", [], [], { diff: "fh", ending: "A", intensity: "light" }));
+    const heavyDraws = Array.from({ length: 15 }, () => generateChallenges("fh2", "daan", [], [], { diff: "fh", ending: "A", intensity: "heavy" }));
+    const pacHeavy = generateChallenges("fh2", "marina", [{ id: "r1", kind: "rule", ref: "pacifist", text: "Pacifist-ish" }], [], { diff: "fh", ending: "A", intensity: "heavy" });
+    return {
+      lightLensOk: lightDraws.every(d => d.length >= 2 && d.length <= 4),
+      lightNoHeavy: lightDraws.every(d => d.every(it => itemTier("fh2", it, "fh") !== "heavy")),
+      heavyLensOk: heavyDraws.every(d => d.length >= 6 && d.length <= 8),
+      pacHeavyLen: pacHeavy.length,
+      fh1EndTiers: [endingTier("fh1", "C", "fh"), endingTier("fh1", "C", "ts"), endingTier("fh1", "D", "fh"), endingTier("fh1", "D", "hard"), endingTier("fh1", "A", "ts")],
+      crow2Tier: itemTier("fh1", { kind: "objective", ref: "crow2" }, "fh"),
+      crow2Ends: itemEndings("fh1", { kind: "objective", ref: "crow2" }),
+      crow2Pt: tr(findObjective("fh1", "crow2").title)
+    };
+  });
+  eq(res.lightLensOk, true);
+  eq(res.lightNoHeavy, true);
+  eq(res.heavyLensOk, true);
+  assert.ok(res.pacHeavyLen >= 6, "expected pacifist heavy fallback >= 6, got " + res.pacHeavyLen);
+  eq(res.fh1EndTiers, ["standard", "heavy", "standard", "heavy", "standard"]);
+  eq(res.crow2Tier, "heavy");
+  eq(res.crow2Ends, ["A", "B"]);
+  assert.ok(res.crow2Pt.includes("duas cabeças"), res.crow2Pt);
+});
+
+test("wiki audit conflict fixes: legtimer+recruit, recruit on B/C, save_tanaka+nosleep, francois on S, pacifist+B", async page => {
+  await page.goto(base);
+  const res = await page.evaluate(() => {
+    const cf = (gm, st, rules, items, diff, ending) =>
+      collectConflicts(gm, st, rules.map(r => ({ id: "r_" + r, kind: "rule", ref: r, text: r })), items.map((x, i) => ({ id: "i" + i, ...x, text: x.ref })), [], [], true, { diff, ending }).length;
+    const pacB = generateChallenges("fh2", "daan", [{ id: "r1", kind: "rule", ref: "pacifist", text: "Pacifist-ish" }], [], { diff: "fh", ending: "B", intensity: "heavy" });
+    return {
+      legPair: cf("fh1", "cahara", [], [{ kind: "objective", ref: "legtimer" }, { kind: "recruit", ref: "legarde" }], "fh", "C"),
+      recruitOnB: cf("fh2", "daan", [], [{ kind: "recruit", ref: "abella" }, { kind: "objective", ref: "endB" }], "fh", "B"),
+      tanakaNoSleep: cf("fh2", "daan", ["nosleep"], [{ kind: "objective", ref: "save_tanaka" }], "fh", "A"),
+      francoisCaharaS: cf("fh1", "cahara", [], [{ kind: "boss", ref: "francois", action: "defeat" }], "hard", "S"),
+      crow2BlockedOnC: cf("fh1", "cahara", [], [{ kind: "objective", ref: "crow2" }], "fh", "C") > 0,
+      crow2BlockedPac: cf("fh1", "cahara", ["pacifist"], [{ kind: "objective", ref: "crow2" }], "fh", "A") > 0,
+      pacBHasPerkeleOrRher: pacB.some(it => it.kind === "boss" && (it.ref === "perkele" || it.ref === "rher"))
+    };
+  });
+  eq(res, { legPair: 0, recruitOnB: 0, tanakaNoSleep: 0, francoisCaharaS: 0, crow2BlockedOnC: true, crow2BlockedPac: true, pacBHasPerkeleOrRher: false });
 });
 
 /* ---- runner ---- */

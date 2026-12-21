@@ -253,7 +253,7 @@ const FH2 = {
     { id: "gull", name: "Gull bros (avoid)", where: "Orphanage, then the city", note: "Triggered by using the Tes'tich Table, or collecting any two of the three effigies. Warning message: A terrifying presence has entered your vicinity. They drop 2 Maulers." },
     { id: "needles", name: "Needles (avoid early)", where: "Tunnel 7 and the city under certain conditions", note: "Signalled by distant laughing. Drops Heroin, rust-coloured pearls on Steal." },
     { id: "tormented", name: "Tormented One (optional)", where: "Imperfect circle, with a Dead crow", note: "Summoned only by the Dead crow offering." },
-    { id: "heartless", name: "Heartless One (superboss)", where: "Imperfect circle, with the Heart-shaped lock", note: "Do NOT drop the Church chandelier (locks you out). Sewage Treatment Plant puzzle, beat Moonless, Tunnel 4, get the Heart-shaped lock, offer it at an Imperfect circle. Drops Red virtue (+50 Attack, hits twice) and the Yggaegetsu amulet on Steal." },
+    { id: "heartless", name: "Heartless One (superboss)", where: "Imperfect circle, with the Heart-shaped lock", note: "Take the Moonless path and do not drop the Church chandelier." },
     { id: "platoon", name: "Platoon and Sylvian Trooper", where: "White Bunker level 3", note: "Start of the Ending A gauntlet." },
     { id: "kaiser", name: "Kaiser", where: "White Bunker, after the Platoon", note: "Always a fight. Drops 3 Lucky coins and 3 Light blue vials on Steal." },
     { id: "logic", name: "Logic", where: "White Bunker level 5, after Kaiser", note: "Final Ending A fight. No second phase on Easy(er)." },
@@ -311,7 +311,7 @@ const FH2 = {
       { id: "p4", text: "Timer reset spots mapped for every outdoor leg" },
       { id: "p5", text: "Plan for Death masks (route around spawn tiles, bear traps, guns)" },
       { id: "p6", text: "Telelectroscope order decided; Tunnel 1 scope last or delayed" },
-      { id: "p7", text: "Ending target chosen: A (Machine God), B (Day 4), or C (Sulfur God)" },
+      { id: "p7", text: "Ending target chosen: A (Machine God) or B (Day 4)" },
       { id: "p8", text: "Mind and Hunger consumables stocked; alcohol and food rationed" }
     ]
   }
@@ -338,7 +338,7 @@ function freshGS(game) {
     avoidRecent: true,
     randStart: false,
     ending: "random",
-    genCount: 0,
+    intensity: "standard",
     custom: []
   };
 }
@@ -373,7 +373,7 @@ function sanitizeGS(game, raw) {
   const kept = (merged.bossOrder ?? []).filter((id) => valid.includes(id));
   merged.bossOrder = kept.concat(valid.filter((id) => !kept.includes(id)));
   merged.randStart = merged.randStart === true;
-  merged.genCount = Number.isInteger(merged.genCount) && merged.genCount >= 1 && merged.genCount <= 8 ? merged.genCount : 0;
+  merged.intensity = ["light", "standard", "heavy"].includes(merged.intensity) ? merged.intensity : "standard";
   if (merged.ending !== "random" && !openEndings(game, merged.diff).includes(merged.ending)) merged.ending = "random";
   return merged;
 }
@@ -639,8 +639,7 @@ function itemEndings(game, it) {
   if (it.kind === "boss") return BOSS_ENDINGS[game][it.ref] || null;
   if (it.kind === "objective") { const o = findObjective(game, it.ref); return o && o.ending ? [o.ending] : (o && o.ends) || null; }
   if (it.kind === "recruit") {
-    let not = RECRUIT_NOT_IN_ENDINGS[game][it.ref] || [];
-    if (game === "fh2" && CONTESTANTS.includes(it.ref)) not = ["B", "C"];
+    const not = RECRUIT_NOT_IN_ENDINGS[game][it.ref] || [];
     return not.length ? ENDINGS[game].filter(e => !not.includes(e)) : null;
   }
   return null;
@@ -661,6 +660,7 @@ const OBJECTIVES = {
     { id: "miasma", title: "Get the Miasma", feat: true, where: "wiki: Items List", detail: "Behind the far left door in the basement: break it down or use the Crow emblem key dropped by the Crow Mauler." },
     { id: "stonecrown", boss: "salmon", title: "Get the Stone crown (beat the Salmonsnake)", feat: true, combat: "Defeating the Salmonsnake", where: "wiki: Salmonsnake", detail: "Level 5 Mines, behind a door in a room with water. Defeat the Salmonsnake." },
     { id: "bluesin", title: "Get the Blue sin", feat: true, where: "wiki: Items List", detail: "Take it in the Level 6 Mines, then use Passages of Ma'habre right away to prevent a game over." },
+    { id: "crow2", ends: ["A", "B"], title: "Kill the Double-headed Crow Mauler", feat: true, combat: "Double-headed Crow Mauler fight", where: "wiki: Crow Mauler (Double-headed)", detail: "Bottom floor of the Gauntlet (Endings A and B): fall through the floor trap on the final pathway and defeat it." },
     { id: "endsoul", boss: "granny", title: "Get the Endless soul", basis: "Endless soul", src: "endsoul", where: "Routes: Ma'habre and souls" },
     { id: "legtimer", title: "Save Le'garde (reach his cell inside 30 minutes)", verb: "save", person: "legarde", basis: "Reach Le'garde's cell inside 30 minutes", src: "legtimer", where: "Routes: First path split" },
     { id: "endA", ending: "A", title: "Reach Ending A: The God of Fear and Hunger", basis: "Ending A: The God of Fear and Hunger", src: "endA", where: "Routes: Pick an ending target", party: "Keep the Girl alive in the party" },
@@ -749,8 +749,8 @@ const OFF_ROUTE = "this fight is off this Ending S route.";
 /* what would break or repeat each route */
 const S_BANS = {
   all: { "rule:nomarriage": "becoming a Marriage already locks Ending S, so this rule adds nothing." },
-  cahara: both(["boss:francois", "boss:sylvian"], OFF_ROUTE),
-  darce: { ...both(["boss:francois", "boss:sylvian"], OFF_ROUTE), "rule:nomagic": "Rebirth of the beloved is love magic.", "rule:nobooks": "the Torn Instructions scroll has to be read." },
+  cahara: both(["boss:sylvian"], OFF_ROUTE),
+  darce: { ...both(["boss:sylvian"], OFF_ROUTE), "rule:nomagic": "Rebirth of the beloved is love magic.", "rule:nobooks": "the Torn Instructions scroll has to be read." },
   enki: { ...both(["boss:valteil", "boss:francois", "boss:tormented", "boss:granny"], IN_ROUTE), "rule:pacifist": "the route needs you to defeat Valteil and Francois.", "rule:nomagic": "the route needs the Walk on water spell.", "objective:endsoul": IN_ROUTE, "objective:bluesin": "using the Passages of Ma'habre early can close Nosramus' second laboratory." },
   ragnvaldr: { ...both(["boss:crow", "boss:salmon", "boss:angel", "boss:tormented", "boss:valteil", "boss:francois", "boss:granny"], IN_ROUTE), "boss:sylvian": OFF_ROUTE, "rule:pacifist": "collecting every soul needs many kills.", "objective:endsoul": IN_ROUTE }
 };
@@ -894,7 +894,7 @@ function needsSleep(it) {
   if (it.kind === "recruit") return LATE_JOIN.includes(it.ref);
   if (it.kind !== "objective") return false;
   const [, verb, who] = /^(save|sac|kill)_(\w+)$/.exec(it.ref || "") || [];
-  return verb ? (verb === "kill" ? who !== "abella" : LATE_JOIN.includes(who) || (verb === "save" && who === "tanaka")) : ["hardheart", "endB"].includes(it.ref);
+  return verb ? (verb === "kill" ? who !== "abella" : LATE_JOIN.includes(who)) : ["hardheart", "endB"].includes(it.ref);
 }
 /* Goals that clash in time (wiki: Moonscorch, Abella, Henryk). */
 const NIGHT3 = ["hardheart", "kill_karin", "kill_marina", "kill_osaa"];
@@ -943,15 +943,17 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
     });
     /* Walk the list narrowing the endings still reachable: an item that leaves none is the contradiction. */
     let possible = mode.ending && mode.ending !== "random" ? [mode.ending] : toS && openEndings(game, ctx.diff).includes("S") ? ["S"] : openEndings(game, ctx.diff);
-    const people = new Set();
+    const people = new Map();
+    const isLegPair = (a, b) => (a.kind === "objective" && a.ref === "legtimer" && b.kind === "recruit" && b.ref === "legarde") || (b.kind === "objective" && b.ref === "legtimer" && a.kind === "recruit" && a.ref === "legarde");
     const spared = items.filter(i => i.kind === "boss" && (i.action === "spare" || i.action === "escape")).map(i => i.ref);
     items.forEach(it => {
       if (it.status === "done" || it.status === "failed") return;
       const ob = it.kind === "objective" ? findObjective(game, it.ref) : null;
       const who = ob ? ob.person : it.kind === "recruit" ? it.ref : null;
       if (who) {
-        if (people.has(who)) add({ key: "w:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": this character already has another goal in this run.", fix: { label: "Remove this goal", type: "removeItem" } });
-        people.add(who);
+        const prev = people.get(who) || [];
+        if (prev.some(p => !isLegPair(p, it))) add({ key: "w:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": this character already has another goal in this run.", fix: { label: "Remove this goal", type: "removeItem" } });
+        people.set(who, prev.concat([it]));
       }
       if (ob && ob.boss && spared.includes(ob.boss)) add({ key: "s:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": you promised not to kill the boss that drops it.", fix: { label: "Remove this goal", type: "removeItem" } });
       const remove = { label: "Remove this goal", type: "removeItem" };
@@ -1618,7 +1620,7 @@ const PT = {
  "Imperfect circle, with a Dead crow": "Círculo Imperfect, com um Dead crow",
  "Summoned only by the Dead crow offering.": "Invocado só pela oferta do Dead crow.",
  "Imperfect circle, with the Heart-shaped lock": "Círculo Imperfect, com o Heart-shaped lock",
- "Do NOT drop the Church chandelier (locks you out). Sewage Treatment Plant puzzle, beat Moonless, Tunnel 4, get the Heart-shaped lock, offer it at an Imperfect circle. Drops Red virtue (+50 Attack, hits twice) and the Yggaegetsu amulet on Steal.": "NÃO derrube o lustre da Church (isso te bloqueia). Puzzle da estação de esgoto, vença o Moonless, Tunnel 4, pegue o Heart-shaped lock e ofereça em um círculo Imperfect. Dropa Red virtue (+50 Attack, bate duas vezes) e o Yggaegetsu amulet com Steal.",
+ "Take the Moonless path and do not drop the Church chandelier.": "Faça o caminho da Moonless e não derrube o lustre da Church.",
  "White Bunker level 3": "White Bunker nível 3",
  "Start of the Ending A gauntlet.": "Início da sequência do Final A.",
  "White Bunker, after the Platoon": "White Bunker, depois do Platoon",
@@ -1694,7 +1696,7 @@ const PT = {
  "Timer reset spots mapped for every outdoor leg": "Pontos para zerar o cronômetro mapeados em cada trecho ao ar livre",
  "Plan for Death masks (route around spawn tiles, bear traps, guns)": "Plano para as Death masks (desviar dos pontos, bear traps, armas)",
  "Telelectroscope order decided; Tunnel 1 scope last or delayed": "Ordem dos Telelectroscopes decidida; o do Tunnel 1 por último",
- "Ending target chosen: A (Machine God), B (Day 4), or C (Sulfur God)": "Final escolhido: A (Machine God), B (Dia 4) ou C (Sulfur God)",
+ "Ending target chosen: A (Machine God) or B (Day 4)": "Final escolhido: A (Machine God) ou B (Dia 4)",
  "Mind and Hunger consumables stocked; alcohol and food rationed": "Estoque de Mind e Hunger; álcool e comida racionados",
  "Get the Sergal spear": "Pegar a Sergal spear",
  "In the chasm in the Ancient city. Open it by offering four limbs to the altar slab (arms from Ghoul, Skeleton or Demon Kid). Works in Hard Mode: your own arms, a Ghoul's or Skeleton's, or a Guard's.": "No abismo da cidade antiga. Abra oferecendo quatro membros à laje do altar (braços de Ghoul, Skeleton ou Demon Kid). Funciona no Hard Mode: seus próprios braços, de um Ghoul ou Skeleton, ou de um Guard.",
@@ -1704,6 +1706,9 @@ const PT = {
  "Defeating the Salmonsnake": "Vencer a Salmonsnake",
  "Level 5 Mines, behind a door in a room with water. Defeat the Salmonsnake.": "Mines (nível 5), atrás de uma porta em uma sala com água. Vença a Salmonsnake.",
  "Get the Blue sin": "Pegar o Blue sin",
+ "Kill the Double-headed Crow Mauler": "Matar o Crow Mauler de duas cabeças",
+ "Double-headed Crow Mauler fight": "Luta contra o Crow Mauler de duas cabeças",
+ "Bottom floor of the Gauntlet (Endings A and B): fall through the floor trap on the final pathway and defeat it.": "Andar final do Gauntlet (Finais A e B): caia pela armadilha no piso do caminho final e derrote-o.",
  "Take it in the Level 6 Mines, then use Passages of Ma'habre right away to prevent a game over.": "Pegue no nível 6 das Mines e use Passages of Ma'habre logo em seguida para evitar game over.",
  "Draw it from the stone in the cave, then use Passages of Ma'habre right away to prevent a game over.": "Tire da pedra na caverna e use Passages of Ma'habre logo em seguida para evitar game over.",
  "Get the Endless soul": "Pegar a Endless soul",
@@ -1882,7 +1887,10 @@ const PT = {
  "e.g. Beat a boss, reach an ending": "ex.: vencer um chefe, chegar a um final",
  "Add an active challenge or goal": "Adicionar um desafio ou meta",
  "Drag to reorder": "Arraste para reordenar",
- "Challenges to roll": "Quantidade de desafios",
+ "Roll intensity": "Intensidade do sorteio",
+ "Light": "Leve",
+ "Standard": "Padrão",
+ "Heavy": "Pesada",
  "custom": "seu",
  "boss": "chefe",
  "goal": "meta",
@@ -2696,6 +2704,58 @@ function suggestedObjectives(gm) {
    Candidates: boss Defeat goals, boss Escape goals (optional bosses only), non-combat objectives, recruit goals.
    Generated items carry gen:true so the next generation can replace them while the user's own items stay. */
 const GEN_MIN = 4, GEN_MAX = 8;
+const INTENSITY_RANGE = { light: [2, 4], standard: [GEN_MIN, GEN_MAX], heavy: [6, 8] };
+const RULE_TIER = {
+  fh1: {
+    nomarriage: "light",
+    noeastern: "standard", skipintro: "standard", noscroll: "standard", undead: "standard", nobook: "standard",
+    latemind: "heavy", nobooks: "heavy", nomagic: "heavy", nohealing: "heavy", pacifist: "heavy", solo: "heavy", ironman: "heavy"
+  },
+  fh2: {
+    skiphist: "light", nofire: "light",
+    nobook: "standard",
+    nogrinder: "heavy", noshards: "heavy", latemind: "heavy", noregrow: "heavy", pacifist: "heavy", nohealing: "heavy", nosleep: "heavy", solo: "heavy", ironman: "heavy"
+  }
+};
+const ruleTier = (gm, id) => (RULE_TIER[gm] && RULE_TIER[gm][id]) || "standard";
+const HEAVY_BOSSES = { fh1: ["sylvian", "yellow", "godfh", "gro"], fh2: ["tormented", "heartless", "gull", "platoonmaso", "logic", "rher"] };
+const HEAVY_KILLS = ["abella", "marcoh", "daan", "marina", "caligura"];
+function endingTier(gm, e, diff) {
+  if (gm === "fh2") return e === "C" ? "heavy" : "standard";
+  if (e === "E") return "light";
+  if (e === "B" || e === "S") return "heavy";
+  if (e === "C" || e === "D") return diff === "ts" || diff === "hard" ? "heavy" : "standard";
+  return "standard";
+}
+function itemTier(gm, it, diff) {
+  if (it.kind === "boss") {
+    if (it.action === "spare") return "light";
+    if (it.action === "escape") return gm === "fh2" && it.ref === "needles" ? "light" : "standard";
+    return HEAVY_BOSSES[gm].includes(it.ref) ? "heavy" : "standard";
+  }
+  if (it.kind === "recruit") return gm === "fh1" && (it.ref === "nashrah" || it.ref === "demonkid") ? "standard" : "light";
+  if (it.kind === "objective") {
+    const o = findObjective(gm, it.ref);
+    if (!o) return "standard";
+    if (o.ending) return endingTier(gm, o.ending, diff);
+    if (gm === "fh2") {
+      if (o.verb === "save" || o.verb === "sac" || o.id === "pinecone" || o.id === "joymask") return "light";
+      if (o.verb === "kill") return HEAVY_KILLS.includes(o.person) ? "heavy" : "standard";
+      return "standard";
+    }
+    if (o.id === "crow2") return "heavy";
+    if (o.id === "miasma" || o.id === "bluesin" || o.verb === "marry" || o.verb === "sac" || o.id === "save_girl") return "light";
+    return "standard";
+  }
+  return "standard";
+}
+function orderByIntensity(list, tierOf, intensity, dropHeavy) {
+  if (intensity === "standard") return shuffle(list);
+  const buckets = { light: [], standard: [], heavy: [] };
+  list.forEach(x => { (buckets[tierOf(x)] || buckets.standard).push(x); });
+  if (intensity === "light") return shuffle(buckets.light).concat(shuffle(buckets.standard), dropHeavy ? [] : shuffle(buckets.heavy));
+  return shuffle(buckets.heavy).concat(shuffle(buckets.standard), shuffle(buckets.light));
+}
 /* Items the user owns: their own custom/typed challenges, and boss goals whose action they set by hand ("set by you"). */
 const isOwnItem = it => it.kind === "custom" || it.kind === "goal" || (it.kind === "boss" && it.userSet === true);
 function genCandidates(gm, refs) {
@@ -2730,14 +2790,16 @@ function makeGenItem(gm, c) {
   return it;
 }
 const sameThing = (a, b) => a.kind === b.kind && a.ref === b.ref;
-/* Returns a random list (4-8 items, random order) that has zero conflicts with the given rules/start, plus no duplicate of a kept item. */
+/* Returns a random list shaped by intensity (light 2-4, standard 4-8, heavy 6-8), with zero conflicts and a 2nd-pass variety fallback when restrictive rules shrink the pool. */
 function generateChallenges(gm, startId, rules, kept, mode, swap) { // swap: { n, ending } fills holes only
   const refs = activeRuleRefs(rules);
-  const pool = shuffle(genCandidates(gm, refs));
-  const target = mode.count >= 1 && mode.count <= GEN_MAX ? mode.count : (GEN_MIN + Math.floor(Math.random() * (GEN_MAX - GEN_MIN + 1)));
+  const intensity = INTENSITY_RANGE[mode.intensity] ? mode.intensity : "standard";
+  const [lo, hi] = INTENSITY_RANGE[intensity];
+  const target = lo + Math.floor(Math.random() * (hi - lo + 1));
+  const pool = orderByIntensity(genCandidates(gm, refs), c => itemTier(gm, c, mode.diff), intensity, intensity === "light");
   const count = list => collectConflicts(gm, startId, rules, list, [], [], true, mode).length;
   /* Pick the target ending first: it must be reachable with this difficulty, rules and the items you kept. */
-  const wanted = mode.ending && mode.ending !== "random" ? [mode.ending] : shuffle(openEndings(gm, mode.diff));
+  const wanted = mode.ending && mode.ending !== "random" ? [mode.ending] : orderByIntensity(openEndings(gm, mode.diff), e => endingTier(gm, e, mode.diff), intensity, false);
   let ending = null, goal = null;
   for (const e of swap && !swap.ending && mode.ending === "random" ? [] : wanted) {
     const o = objectivesFor(gm).find(x => x.ending === e && !x.step && !(x.onlyStart && x.onlyStart !== startId));
@@ -2751,6 +2813,7 @@ function generateChallenges(gm, startId, rules, kept, mode, swap) { // swap: { n
     const before = collectConflicts(gm, startId, rules, kept, [], [], true, swap ? mode : ctxE).length;
     if (!it || collectConflicts(gm, startId, rules, kept.concat([it]), [], [], true, ctxE).length === before) { ending = e; goal = it; break; }
   }
+  const origEnding = mode.ending;
   if (ending) mode = { diff: mode.diff, ending };
   if (swap && !swap.ending) goal = null;
   /* Ending S: the whole route goes in first, in order, then a few random extras that do not get in its way. */
@@ -2760,23 +2823,30 @@ function generateChallenges(gm, startId, rules, kept, mode, swap) { // swap: { n
   /* Problems already in the items you kept must not block the whole draw. */
   const baseline = count(kept.concat(route, goal ? [goal] : []));
   const picked = [];
-  for (const c of pool) {
+  /* Pass 1 obeys variety caps (VERB_LIMIT, MAX_RECRUIT, MAX_FEAT); Pass 2 relaxes them if restrictive rules left the draw short. */
+  for (const relax of [false, true]) {
     if (picked.length >= limit) break;
-    if (c.kind === "objective" && findObjective(gm, c.ref).ending) continue; // only the target ending
-    const it = makeGenItem(gm, c);
-    if (ending && it.kind === "boss" && it.action === "defeat" && !isOptionalBoss(gm, it.ref) && (BOSS_ENDINGS[gm][it.ref] || []).includes(ending)) continue;
-    const all = kept.concat(picked);
-    if (all.some(k => sameThing(k, it))) continue;
-    if (it.kind === "boss" && picked.some(p => p.kind === "boss" && p.ref === it.ref)) continue;
-    const o = it.kind === "objective" ? findObjective(gm, it.ref) : null;
-    if (it.kind === "recruit" && CONTESTANTS.includes(it.ref)) continue; // replaced by "Save"
-    if (o && o.verb && all.filter(k => k.kind === "objective" && (findObjective(gm, k.ref) || {}).verb === o.verb).length >= VERB_LIMIT[o.verb]) continue;
-    if (it.kind === "recruit" && all.filter(k => k.kind === "recruit").length >= MAX_RECRUIT) continue;
-    if (o && o.feat && all.filter(k => k.kind === "objective" && (findObjective(gm, k.ref) || {}).feat).length >= MAX_FEAT) continue;
-    /* A feat that needs a boss dead must not sit next to a goal for that same boss. */
-    if (o && o.boss && all.some(k => k.kind === "boss" && k.ref === o.boss)) continue;
-    if (it.kind === "boss" && all.some(k => k.kind === "objective" && (findObjective(gm, k.ref) || {}).boss === it.ref)) continue;
-    if (count(all.concat(route, goal ? [goal] : [], [it])) === baseline) picked.push(it);
+    for (const c of pool) {
+      if (picked.length >= limit) break;
+      if (c.kind === "objective" && findObjective(gm, c.ref).ending) continue; // only the target ending
+      const it = makeGenItem(gm, c);
+      if (ending && it.kind === "boss" && it.action === "defeat" && !isOptionalBoss(gm, it.ref) && (BOSS_ENDINGS[gm][it.ref] || []).includes(ending)) continue;
+      if (!ending && origEnding && origEnding !== "random" && !swap && it.kind === "boss" && (BOSS_ENDINGS[gm][it.ref] || []).includes(origEnding)) continue;
+      const all = kept.concat(picked);
+      if (all.some(k => sameThing(k, it))) continue;
+      if (it.kind === "boss" && picked.some(p => p.kind === "boss" && p.ref === it.ref)) continue;
+      const o = it.kind === "objective" ? findObjective(gm, it.ref) : null;
+      if (it.kind === "recruit" && CONTESTANTS.includes(it.ref)) continue; // replaced by "Save"
+      if (!relax) {
+        if (o && o.verb && all.filter(k => k.kind === "objective" && (findObjective(gm, k.ref) || {}).verb === o.verb).length >= VERB_LIMIT[o.verb]) continue;
+        if (it.kind === "recruit" && all.filter(k => k.kind === "recruit").length >= MAX_RECRUIT) continue;
+        if (o && o.feat && all.filter(k => k.kind === "objective" && (findObjective(gm, k.ref) || {}).feat).length >= MAX_FEAT) continue;
+      }
+      /* A feat that needs a boss dead must not sit next to a goal for that same boss. */
+      if (o && o.boss && all.some(k => k.kind === "boss" && k.ref === o.boss)) continue;
+      if (it.kind === "boss" && all.some(k => k.kind === "objective" && (findObjective(gm, k.ref) || {}).boss === it.ref)) continue;
+      if (count(all.concat(route, goal ? [goal] : [], [it])) === baseline) picked.push(it);
+    }
   }
   const steps = drawSoulChallenges(route, refs), late = ending === "S" && startId === "enki" ? 1 : 0;
   return steps.slice(0, steps.length - late).concat(orderBosses(shuffle(picked)), steps.slice(steps.length - late), goal ? [goal] : []);
@@ -2785,7 +2855,7 @@ function generateChallenges(gm, startId, rules, kept, mode, swap) { // swap: { n
 function randomizePlanItems(gm, p, startId) {
   const own = p.items.filter(isOwnItem);
   const g = S.g[gm], want = g.autoEnding ? "random" : g.ending;
-  const drawn = generateChallenges(gm, startId, p.rules, own, { diff: g.diff, ending: want, count: g.genCount || 0 });
+  const drawn = generateChallenges(gm, startId, p.rules, own, { diff: g.diff, ending: want, intensity: g.intensity || "standard" });
   /* A drawn ending shows on the switcher; autoEnding makes the next draw pick again. */
   const goal = want === "random" && drawn.map(it => it.kind === "objective" && findObjective(gm, it.ref)).find(o => o && o.ending && !o.step);
   S.g[gm] = { ...g, ending: goal ? goal.ending : want, autoEnding: !!goal };
@@ -2855,7 +2925,8 @@ function doRoll() {
   const chosen = [];
   const mode = { diff: diffId, ending: endingPick };
   const clashes = list => collectConflicts(game(), s.id, mkRules(list), visibleItems(game(), p0.items, activeRuleRefs(mkRules(list))), [], [], true, mode).length;
-  for (const c of shuffle(d.challenges)) {
+  const intensity = INTENSITY_RANGE[g.intensity] ? g.intensity : "standard";
+  for (const c of orderByIntensity(d.challenges, x => ruleTier(game(), x.id), intensity, false)) {
     if (chosen.length >= want) break;
     if (sNeeds(c.id, game(), s.id, diffId, endingPick)) continue;
     if (clashes(chosen.concat([c])) <= clashes(chosen)) chosen.push(c);
@@ -3542,12 +3613,12 @@ function secSetup() {
       h("div", null,
         h("div", { style: "margin-bottom:6px" }, meta("House rules to roll")),
         segmented(["0", "1", "2", "3"].map(v => ({ value: v, label: v })), g.nChall, v => upd(x => ({ ...x, nChall: v }))),
-        h("div", { id: "genCountRow", style: "margin-top:12px" },
-          h("div", { style: "margin-bottom:6px" }, meta("Challenges to roll")),
+        h("div", { id: "intensityRow", style: "margin-top:12px" },
+          h("div", { style: "margin-bottom:6px" }, meta("Roll intensity")),
           segmented(
-            [{ value: 0, label: "Random" }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ value: n, label: String(n) }))),
-            g.genCount || 0,
-            v => upd(x => ({ ...x, genCount: v }))
+            [{ value: "light", label: "Light" }, { value: "standard", label: "Standard" }, { value: "heavy", label: "Heavy" }],
+            g.intensity || "standard",
+            v => upd(x => ({ ...x, intensity: v }))
           )))),
     h("div", { class: "inline" }, btn("⟳ Roll a run", doRoll, "primary")),
     rolled ? meta("Rolled: " + rolled + ". The rolled house rules are in Run rules (persistent) below, and the active challenges were randomized too.") : null,
