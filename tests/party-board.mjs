@@ -268,7 +268,7 @@ test("souls: Portuguese labels, and Fear & Hunger 1 has no soul list", async pag
   await seedRun(page, soulRun("Fear & Hunger", soulFixture), "pt");
   eq(await page.locator("#party .soullist h3").textContent(), "Almas (1 de 14)");
   await tile(page, "s1").click();
-  eq(await panel(page).locator(".soulbtn").textContent(), "Peguei a alma");
+  eq(await panel(page).locator(".soulbtn").textContent(), "Matei");
 });
 test("souls: no soul list outside Termina", async page => {
   await seedRun(page, run([person("f1", "Cahara", "with")], "fh1", "Fear & Hunger"));

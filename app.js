@@ -2013,8 +2013,8 @@ const PT = {
  "Companion name": "Nome do companheiro",
  "Not met yet": "Ainda não encontrados",
  "Souls": "Almas",
- "Take the soul": "Peguei a alma",
- "Took the soul": "Peguei a alma ✓",
+ "I killed them": "Matei",
+ "I killed them ✓": "Matei ✓",
  "Not possible in this mode: they start dead and cannot be fought.": "Impossível neste modo: já começam mortos e não dá para lutar.",
  "Kill them yourself, in their moonscorched form or before they turn, and mark it on their card. Your own start already counts. A doppelgänger gives nothing.": "Você mesmo precisa matar, na forma moonscorched ou antes de virarem, e marcar no card da pessoa. A sua própria alma inicial já conta. Doppelgänger não dá nada.",
  "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join.": "Clique em um rosto para recrutar. No Hard Mode só entram o Ghoul e o Skeleton.",
@@ -4078,7 +4078,7 @@ function soulBtn(a, person, entry) {
   const diffId = (DATA[a.game].diffs.find(x => x.name === a.diff) || {}).id;
   if (a.game !== "fh2" || !TERMINA_SOULS[person.ref] || person.ref === ownRef(a) || !SOUL_STATES.includes(entry.state) || soulImpossible(person.ref, diffId)) return null;
   const got = entry.soul === true;
-  return btn(got ? "Took the soul" : "Take the soul", () => toggleSoul(entry), "small fate soulbtn" + (got ? " on" : ""), { "aria-pressed": String(got), title: soulName(person.ref) });
+  return btn(got ? "I killed them ✓" : "I killed them", () => toggleSoul(entry), "small fate soulbtn" + (got ? " on" : ""), { "aria-pressed": String(got), title: soulName(person.ref) });
 }
 /* Who in Termina has given their soul so far. Pav and August are crossed out in Masochist, where they start dead. */
 function soulList(a, diffId) {
