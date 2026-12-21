@@ -4065,9 +4065,12 @@ const PARTY_BANDS = {
   fh1: [["left", "Left behind", "", ["left"]], ["ritual", "Ritual circle", "", ["sacrificed", "married"]], ["dead", "Dead", "dead", ["dead"]]],
   fh2: [["away", "Alive, not with you", "", ["train", "bop", "met"]], ["moonscorched", "Moonscorched", "moon", ["moonscorched"]], ["dead", "Dead", "dead", ["dead", "sacrificed"]]]
 };
+/* A taken soul means they are dead. The state stays moonscorched so the card keeps the transformed art. */
+const slain = p => p.state === "moonscorched" && p.soul === true;
+const fateClass = p => "is-" + p.state + (slain(p) ? " is-slain" : "");
 function partyBands(game, party) {
   return PARTY_BANDS[game]
-    .map(([key, title, tone, states]) => ({ key, title, tone, people: party.filter(p => states.includes(p.state)) }))
+    .map(([key, title, tone, states]) => ({ key, title, tone, people: party.filter(p => states.includes(slain(p) ? "dead" : p.state)) }))
     .filter(b => b.people.length);
 }
 /* Only where a kill can have happened: Termina, a tracked contestant who is moonscorched or dead */
@@ -4093,7 +4096,7 @@ function soulList(a, diffId) {
 function personCard(a, person, entry, cfs, warn) {
   const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
   const fates = validFatesFor(a, person, entry.state);
-  return h("article", { class: "person is-" + entry.state, "data-party": entry.id },
+  return h("article", { class: "person " + fateClass(entry), "data-party": entry.id },
     portrait(a.game, person.ref, person.name, null, entry.state),
     h("div", { class: "pinfo" },
       SUMMON_ALLY.includes(person.ref) ? nameField(entry, person.name) : h("h4", null, person.ref ? person.name : raw(person.name)),
@@ -4118,7 +4121,7 @@ function rosterBoard(a, cfs, warn) {
     const person = personOf(e), open = openMember === e.id;
     const flagged = cfs.some(c => c.memberId === e.id && !c.dismissed);
     const where = (FATES[a.game].find(([f]) => f === e.state) || [])[1];
-    return h("button", { type: "button", class: "ptile is-" + e.state, id: "tile-" + e.id, "data-tile": e.id, "aria-expanded": String(open), onclick: () => { openMember = open ? null : e.id; render(); } },
+    return h("button", { type: "button", class: "ptile " + fateClass(e), id: "tile-" + e.id, "data-tile": e.id, "aria-expanded": String(open), onclick: () => { openMember = open ? null : e.id; render(); } },
       portrait(a.game, person.ref, person.name, null, e.state),
       h("span", { class: "tname" }, person.ref && !SUMMON_ALLY.includes(person.ref) ? person.name : raw(e.name)),
       where !== title ? h("span", { class: "pwhere" }, trFor(person.ref, where)) : null, // the heading already says it
@@ -4495,7 +4498,7 @@ function miniView(standalone) {
       h("option", { value: "__clear" }, "Clear"));
     sel.value = entry.state;
     sel.addEventListener("change", () => setFate(entry, sel.value === "__clear" ? null : sel.value));
-    return h("div", { class: "mini-person is-" + entry.state },
+    return h("div", { class: "mini-person " + fateClass(entry) },
       portrait(a.game, person.ref, person.name, null, entry.state),
       h("div", { class: "mini-person-info" },
         h("span", { class: "mini-person-name" }, person.ref ? person.name : raw(person.name)),

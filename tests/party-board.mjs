@@ -298,6 +298,19 @@ test("mini panel: those who never join can be added as Died, which does not mean
   eq((await savedParty(page)).map(p => [p.ref, p.state]), [["caligura", "dead"], ["pav", "dead"]]);
 });
 
+test("souls: taking a moonscorched soul moves them to Dead, keeping the transformed art with the red mark", async page => {
+  await seedRun(page, soulRun("Fear & Hunger", [person("s1", "Marina", "moonscorched")]));
+  await tile(page, "s1").click();
+  await panel(page).locator(".soulbtn").click();
+  eq(await titles(page), ["Dead (1)"]);
+  eq(await tile(page, "s1").getAttribute("class"), "ptile is-moonscorched is-slain");
+  eq(await tile(page, "s1").locator(".face.monster").count(), 1);
+  eq(await tile(page, "s1").locator(".face").evaluate(n => getComputedStyle(n, "::after").height), "2px");
+  eq((await savedParty(page))[0].state, "moonscorched");
+  await panel(page).locator(".soulbtn").click(); // undo
+  eq(await titles(page), ["Moonscorched (1)"]);
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;

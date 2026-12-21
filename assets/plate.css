@@ -246,8 +246,8 @@ details.glance td:first-child{font-weight:600}
 .pinfo{min-width:0;flex:1}
 :is(.person,.ptile).is-sacrificed .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.6)}
 :is(.person,.ptile).is-dead .face img{filter:grayscale(1) brightness(.55)}
-:is(.person,.ptile).is-dead .face::after{content:"";position:absolute;left:-12%;top:48%;width:124%;height:2px;background:var(--red);transform:rotate(-40deg)}
-.person.is-dead h4,.ptile.is-dead .tname{text-decoration:line-through;color:var(--ink3)}
+:is(.person,.ptile):is(.is-dead,.is-slain) .face::after{content:"";position:absolute;left:-12%;top:48%;width:124%;height:2px;background:var(--red);transform:rotate(-40deg)}
+.person:is(.is-dead,.is-slain) h4,.ptile:is(.is-dead,.is-slain) .tname{text-decoration:line-through;color:var(--ink3)}
 :is(.person,.ptile).is-moonscorched .face{border-color:var(--red)}
 :is(.person,.ptile).is-moonscorched .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.8)}
 .face.monster{container-type:inline-size}
@@ -451,14 +451,14 @@ button.btn.small.mini-act{min-width:30px;padding:2px 7px;font-size:14px;line-hei
 .mini-person:first-child{border-top:0}
 .mini-person .face{width:34px;height:34px}
 .mini-person.is-dead .face img{filter:grayscale(1) brightness(.55)}
-.mini-person.is-dead .face::after{content:"";position:absolute;left:-12%;top:48%;width:124%;height:2px;background:var(--red);transform:rotate(-40deg)}
+.mini-person:is(.is-dead,.is-slain) .face::after{content:"";position:absolute;left:-12%;top:48%;width:124%;height:2px;background:var(--red);transform:rotate(-40deg)}
 .mini-person.is-sacrificed .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.6)}
 .mini-person.is-moonscorched .face{border-color:var(--red)}
 .mini-person.is-moonscorched .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.8)}
 .mini-person.is-moonscorched .face.monster img{filter:none}
 .mini-person-info{min-width:0;flex:1}
 .mini-person-name{font-weight:600;font-size:14.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini-person.is-dead .mini-person-name{text-decoration:line-through;color:var(--ink3)}
+.mini-person:is(.is-dead,.is-slain) .mini-person-name{text-decoration:line-through;color:var(--ink3)}
 .mini-person-goal{font-size:12.5px;font-style:italic;color:var(--red);display:block}
 .mini-person-goal.done{color:var(--done);text-decoration:line-through}
 .mini-person-goal.failed{text-decoration:line-through}
