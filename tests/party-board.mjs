@@ -313,6 +313,35 @@ test("souls: taking a moonscorched soul moves them to Dead, keeping the transfor
   eq(await titles(page), ["Moonscorched (1)"]);
 });
 
+test("run card: a finished Ending B counts the moonscorched as killed and lists the souls", async page => {
+  await page.goto(base);
+  const mk = (n, r, s) => ({ n, r, s });
+  const entry = { game: "fh2", start: "Daan (Doctor)", diff: "Fear & Hunger", outcome: "win", ending: "B", date: "2026-12-21", rules: [],
+    results: [{ text: "Reach Ending B (Day 4)", kind: "objective", status: "done" }],
+    snap: { own: "daan", party: [mk("Abella", "abella", "moonscorched"), mk("Marina", "marina", "moonscorched"), mk("Tanaka", "tanaka", "dead")] } };
+  for (const theme of ["dark", "light"]) {
+    const png = await page.evaluate(async ([e, t]) => { const c = document.createElement("canvas"); await drawRunCard(c, e, t); return c.toDataURL(); }, [entry, theme]);
+    if (process.env.SHOT_DIR) fs.writeFileSync(process.env.SHOT_DIR + "/card-" + theme + ".png", Buffer.from(png.split(",")[1], "base64"));
+  }
+  eq(await page.evaluate(e => [clearedAll(e), clearedAll({ ...e, outcome: "death" }), clearedAll({ ...e, results: [] })], entry), [true, false, false]);
+});
+
+test("finished run: history and shared view say the player killed the moonscorched", async page => {
+  const snap = { v: 1, game: "fh2", start: "Daan (Doctor)", own: "daan", diff: "Fear & Hunger", outcome: "win", ending: "B", items: [{ t: "Reach Ending B (Day 4)", k: "objective", s: "done" }], rules: [], log: [], party: [{ n: "Abella", r: "abella", s: "moonscorched" }, { n: "Levi", r: "levi", s: "train" }] };
+  const hist = { id: "h1", date: "2026-12-21", game: "fh2", start: snap.start, diff: snap.diff, challenges: [], results: [{ text: "Reach Ending B (Day 4)", kind: "objective", status: "done" }], rules: [], party: ["Abella (moonscorched)", "Levi (left on the train)"], outcome: "win", ending: "B", note: "", snap };
+  await page.addInitScript(([key, h]) => { localStorage.setItem(key, JSON.stringify({ version: 2, game: "fh2", g: {}, plan: {}, active: null, history: [h] })); localStorage.setItem("fh-run-planner-lang", "en"); }, [KEY, hist]);
+  await page.goto(base);
+  const texts = await page.locator(".hist-party-chip").allTextContents();
+  eq(texts.map(t => t.includes("I killed them")), [true, false]);
+  const code = await page.evaluate(s => packView(s), snap);
+  await page.goto(base + "#view=" + code);
+  await page.reload();
+  await page.locator(".vtile").first().waitFor();
+  const metas = await page.locator(".vtile .meta").allTextContents();
+  eq(metas[0], "Moonscorched · I killed them");
+  eq(metas[1].includes("killed"), false);
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;
