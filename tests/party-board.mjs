@@ -408,10 +408,11 @@ test("wiki audit conflict fixes: legtimer+recruit, recruit on B/C, save_tanaka+n
       francoisCaharaS: cf("fh1", "cahara", [], [{ kind: "boss", ref: "francois", action: "defeat" }], "hard", "S"),
       crow2BlockedOnC: cf("fh1", "cahara", [], [{ kind: "objective", ref: "crow2" }], "fh", "C") > 0,
       crow2BlockedPac: cf("fh1", "cahara", ["pacifist"], [{ kind: "objective", ref: "crow2" }], "fh", "A") > 0,
+      tanakaKillEnds: itemEndings("fh2", { kind: "objective", ref: "kill_tanaka" }),
       pacBHasPerkeleOrRher: pacB.some(it => it.kind === "boss" && (it.ref === "perkele" || it.ref === "rher"))
     };
   });
-  eq(res, { legPair: 0, recruitOnB: 0, tanakaNoSleep: 0, francoisCaharaS: 0, crow2BlockedOnC: true, crow2BlockedPac: true, pacBHasPerkeleOrRher: false });
+  eq(res, { legPair: 0, recruitOnB: 0, tanakaNoSleep: 0, francoisCaharaS: 0, crow2BlockedOnC: true, crow2BlockedPac: true, tanakaKillEnds: ["A", "B"], pacBHasPerkeleOrRher: false });
 });
 
 /* ---- runner ---- */

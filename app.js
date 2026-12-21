@@ -694,7 +694,7 @@ const PEOPLE = [
   ["levi", "Levi", "Weeping scope", true, "Day 1 Morning or Evening: give him Heroin (Restaurant kitchen), or Day 2 Morning: save him from Caligura at Prehevil West.", true],
   ["karin", "Karin", "Valkyrie", false, "Day 2: in front of the News Agency.", true],
   ["henryk", "Henryk", "Gentleman", true, "Day 1 Morning: meet him in the Mayor's Manor (2nd floor) before meeting Abella, say 'Snap out of it!' and tell him the food supply is in the basement.", false],
-  ["tanaka", "Tanaka", "Judgement", true, "Day 1: leave Tunnel 7 before Needles gets him. Day 2: attack Pav in the Pav / Marcoh fight and do not leave the screen (entering and leaving it kills Tanaka and Marcoh).", false],
+  ["tanaka", "Tanaka", "Judgement", false, "Day 1: leave Tunnel 7 before Needles gets him. Day 2: attack Pav in the Pav / Marcoh fight and do not leave the screen (entering and leaving it kills Tanaka and Marcoh).", false],
   ["pav", "Pav", null, false, "Hollow Tower Kaiser scene: help him with a Cloth fragment and take him to the train before Day 3 Evening.", false],
   ["caligura", "Caligura", "Monster", true, null, false]
 ];
