@@ -163,6 +163,47 @@ test("changing someone else keeps the open panel", async page => {
   eq(await panel(page).locator("h4").allTextContents(), ["Marina"]);
 });
 
+/* ---- Day 3 Night: every contestant moonscorches ---- */
+const night3Run = phase => {
+  const a = run([
+    person("p1", "Abella", "with"), person("p2", "Levi", "train"), person("p3", "Marina", "bop"), person("p4", "Karin", "met"),
+    person("p5", "Tanaka", "dead"), person("p6", "Daan", "sacrificed"), person("p7", "Henryk", "moonscorched"),
+    person("g1", "Ghoul", "with", "ghoul"), person("x1", "Pav", "train", "pav"), person("a1", "August", "met", "august")
+  ]);
+  a.phase = phase;
+  return a;
+};
+const stateOf = async (page, id) => (await savedParty(page)).find(p => p.id === id).state;
+
+test("sleeping into Day 3 Night moonscorches every living contestant, kills Pav and August, leaves the dead and summons", async page => {
+  await seedRun(page, night3Run(7));
+  await page.locator("#sleepBtn").click();
+  const saved = await savedParty(page);
+  eq(saved.map(p => [p.id, p.state]), [["p1", "moonscorched"], ["p2", "moonscorched"], ["p3", "moonscorched"], ["p4", "moonscorched"],
+    ["p5", "dead"], ["p6", "sacrificed"], ["p7", "moonscorched"], ["g1", "with"], ["x1", "dead"], ["a1", "dead"]]);
+  eq(await titles(page), ["Moonscorched (5)", "Dead (4)"]);
+});
+test("jumping the clock to Day 3 Night by hand does the same", async page => {
+  await seedRun(page, night3Run(1));
+  await page.locator('button.phase[aria-label="Day 3 Night"]').click();
+  eq(await stateOf(page, "p1"), "moonscorched");
+  eq(await stateOf(page, "p5"), "dead");
+});
+test("earlier phases and going back leave the party alone", async page => {
+  await seedRun(page, night3Run(1));
+  await page.locator("#sleepBtn").click();
+  eq(await stateOf(page, "p1"), "with");
+  await page.locator('button.phase[aria-label="Day 3 Night"]').click();
+  await page.locator('button.phase[aria-label="Day 2 Night"]').click();
+  eq(await stateOf(page, "p1"), "moonscorched");
+});
+test("the journal records who turned moonscorched", async page => {
+  await seedRun(page, night3Run(7));
+  await page.locator("#sleepBtn").click();
+  const log = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).active.log, KEY);
+  eq(log.filter(e => e.k === "fate").map(e => [e.n, e.s]), [["Abella", "moonscorched"], ["Levi", "moonscorched"], ["Marina", "moonscorched"], ["Karin", "moonscorched"], ["Pav", "dead"], ["August", "dead"]]);
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;

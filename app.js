@@ -1678,7 +1678,7 @@ const PT = {
  "Resource items the same player valued: Salmonsnake rune, Sylvian's eye, Artificial soul, Arm guard, Bear trap, Book of enlightenment.": "Recursos que o mesmo jogador valorizou: Salmonsnake rune, Sylvian's eye, Artificial soul, Arm guard, Bear trap, Book of enlightenment.",
  "Same source.": "Mesma fonte.",
  "Standing still at the train or PRHVL Bop recovers Mind (jazz bar also has a Perfection Circle and firearms).": "Ficar parado no trem ou no PRHVL Bop recupera Mind (o jazz bar também tem um Perfection Circle e armas de fogo).",
- "Day 3 Night: every other contestant moonscorches, your party included.": "Noite do Dia 3: todos os outros contestantes viram moonscorched, inclusive os do seu grupo.",
+ "Day 3 Night: every other contestant moonscorches, your party included. Pav and August die instead.": "Noite do Dia 3: todos os outros contestantes viram moonscorched, inclusive os do seu grupo. Pav e August morrem.",
  "this only happens on Day 3 Night, and the people you save have to be out before then.": "isso só acontece na noite do Dia 3, e quem você salvar precisa sair antes disso.",
  "saving Henryk means entering the Mayor's Manor before meeting Abella, and then she moonscorches.": "salvar o Henryk exige entrar na Mayor's Manor antes de encontrar a Abella, e aí ela vira moonscorched.",
  "Standing still at the train or PRHVL Bop recovers Mind (jazz bar also has a Perfect Symmetry Circle and firearms).": "Ficar parado no trem ou no PRHVL Bop recupera Mind (o jazz bar também tem um Perfect Symmetry Circle e armas de fogo).",
@@ -3120,15 +3120,29 @@ function endRun(outcome) {
 }
 
 /* ---------- sleep and time (Termina) ---------- */
+/* Reaching Day 3 Night turns every contestant still alive in the list moonscorched, in the party or not.
+   Pav and August never turn: the wiki says they always die first, so they go to Dead. Summoned allies are
+   not contestants and the already dead stay as they are. */
+const NIGHT3_DIES = ["pav", "august"];
+function night3Fate(p) {
+  if (!p.ref || !["with", "left", "train", "bop", "met"].includes(p.state)) return null;
+  if (NIGHT3_DIES.includes(p.ref)) return "dead";
+  return PEOPLE.some(x => x[0] === p.ref && x[2]) ? "moonscorched" : null;
+}
+function moonscorchAtNight3(a) {
+  if (a.game !== "fh2" || (a.phase || 0) !== PHASES.length - 1) return a;
+  const b = { ...a, party: a.party.map(p => night3Fate(p) ? { ...p, state: night3Fate(p) } : p) };
+  return a.party.filter(p => night3Fate(p)).reduce((acc, p) => ({ ...acc, log: addLog(acc, logEntry(acc, "fate", { n: p.name, r: p.ref, s: night3Fate(p), x: p.id })) }), b);
+}
 function sleepOnce() {
   updActive(a => {
     const ph = a.phase || 0;
     if (ph >= PHASES.length - 1) return a;
     const b = { ...a, phase: ph + 1 };
-    return { ...b, log: addLog(b, logEntry(b, "sleep", {})) };
+    return moonscorchAtNight3({ ...b, log: addLog(b, logEntry(b, "sleep", {})) });
   });
 }
-function setPhase(i) { updActive(a => ({ ...a, phase: i })); }
+function setPhase(i) { updActive(a => ((a.phase || 0) < i ? moonscorchAtNight3({ ...a, phase: i }) : { ...a, phase: i })); }
 function addJournalNote(val) {
   const v = (typeof val === "string" ? val : (drafts.journal || "")).trim();
   if (!v || !S.active) return false;
@@ -3333,7 +3347,7 @@ function timePanel(a) {
       }))))),
     h("div", { class: "inline" },
       btn("I slept", sleepOnce, "primary small", { id: "sleepBtn", disabled: ph >= PHASES.length - 1 ? "disabled" : null }),
-      meta(ph >= PHASES.length - 1 ? "Day 3 Night: every other contestant moonscorches, your party included." : "Moves the clock to " + tr(PHASES[ph + 1]) + ".")));
+      meta(ph >= PHASES.length - 1 ? "Day 3 Night: every other contestant moonscorches, your party included. Pav and August die instead." : "Moves the clock to " + tr(PHASES[ph + 1]) + ".")));
 }
 function trackSummary(a) {
   const def = TRACK_DEF[a.game], t = sanitizeTrack(a.game, a.track);
