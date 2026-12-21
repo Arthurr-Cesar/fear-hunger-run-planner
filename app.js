@@ -3541,7 +3541,14 @@ function secSetup() {
         g.rollDiff ? h("div", { class: "row" }, check("Allow " + hardName + " in the roll", g.rollHard, v => upd(x => ({ ...x, rollHard: v })), { sw: true })) : null),
       h("div", null,
         h("div", { style: "margin-bottom:6px" }, meta("House rules to roll")),
-        segmented(["0", "1", "2", "3"].map(v => ({ value: v, label: v })), g.nChall, v => upd(x => ({ ...x, nChall: v }))))),
+        segmented(["0", "1", "2", "3"].map(v => ({ value: v, label: v })), g.nChall, v => upd(x => ({ ...x, nChall: v }))),
+        h("div", { id: "genCountRow", style: "margin-top:12px" },
+          h("div", { style: "margin-bottom:6px" }, meta("Challenges to roll")),
+          segmented(
+            [{ value: 0, label: "Random" }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ value: n, label: String(n) }))),
+            g.genCount || 0,
+            v => upd(x => ({ ...x, genCount: v }))
+          )))),
     h("div", { class: "inline" }, btn("⟳ Roll a run", doRoll, "primary")),
     rolled ? meta("Rolled: " + rolled + ". The rolled house rules are in Run rules (persistent) below, and the active challenges were randomized too.") : null,
     props([
@@ -3672,13 +3679,6 @@ function secChallenges() {
   return h("section", { class: "sec", id: "challenges" },
     h("h2", null, h("span", { class: "steplabel" }, "3"), "Active challenges"),
     h("p", { class: "t" }, "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill or, for optional bosses, Do not kill (no drops). Bosses you can outrun have Escape in place of Do not kill. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list."),
-    h("div", { class: "row", id: "genCountRow" },
-      label("Challenges to roll"),
-      segmented(
-        [{ value: 0, label: "Random" }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ value: n, label: String(n) }))),
-        g.genCount || 0,
-        v => upd(x => ({ ...x, genCount: v }))
-      )),
     soulBoard(items, false, () => updPlan(p => ({ ...p, items: drawSoulChallenges(p.items, activeRuleRefs(p.rules)) }))),
     items.length ? rows : meta("No active challenges yet. Add a goal, a boss goal, or your own challenge in step 2."),
     h("label", { class: "field" }, h("span", null, "Add a goal"), h("div", { class: "addline" }, ginput, btn("Add", addGoal))),
