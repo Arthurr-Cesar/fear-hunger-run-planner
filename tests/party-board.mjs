@@ -204,6 +204,87 @@ test("the journal records who turned moonscorched", async page => {
   eq(log.filter(e => e.k === "fate").map(e => [e.n, e.s]), [["Abella", "moonscorched"], ["Levi", "moonscorched"], ["Marina", "moonscorched"], ["Karin", "moonscorched"], ["Pav", "dead"], ["August", "dead"]]);
 });
 
+test("Samarie's moonscorched kill can roll either of its two challenges, and PT has both", async page => {
+  await page.goto(base);
+  const seen = await page.evaluate(() => { const o = findObjective("fh2", "kill_samarie"), s = new Set(); for (let i = 0; i < 60; i++) s.add(moonCond("fh2", o)); return [...s].sort(); });
+  eq(seen, ["Destroy only one of her arms", "Kill through the torso, without attacking the head"]);
+  await page.evaluate(() => localStorage.setItem("fh-run-planner-lang", "pt"));
+  await page.reload();
+  eq(await page.evaluate(() => ["Destroy only one of her arms", "Kill through the torso, without attacking the head"].map(c => tr(c))), ["Destrua só um dos braços dela", "Mate pelo torso, sem atacar a cabeça"]);
+  eq(await page.evaluate(() => moonCond("fh2", findObjective("fh2", "kill_marcoh"))), "No blinding");
+});
+
+/* ---- souls (Termina) ---- */
+const soulRun = (diff, party, start = "Levi (Ex-soldier)") => ({ ...run(party, "fh2", diff), start });
+const soulFixture = [person("s1", "Marina", "moonscorched"), person("s2", "Tanaka", "dead"), person("s3", "Abella", "train"), person("s4", "Pav", "dead")];
+const chips = page => page.locator("#party .soulchip");
+
+test("souls: nothing taken yet, your own start counts, and the list names all 14", async page => {
+  await seedRun(page, soulRun("Fear & Hunger", soulFixture));
+  eq(await page.locator("#party .soullist h3").textContent(), "Souls (1 of 14)");
+  eq(await chips(page).count(), 14);
+  eq(await page.locator("#party .soulchip.got").evaluateAll(n => n.map(x => x.dataset.soul)), ["levi"]);
+});
+test("souls: button only for moonscorched or dead people, taking it is saved and counts", async page => {
+  await seedRun(page, soulRun("Fear & Hunger", soulFixture));
+  await tile(page, "s3").click(); // alive on the train: no kill yet
+  eq(await panel(page).locator(".soulbtn").count(), 0);
+  await tile(page, "s1").click(); // moonscorched
+  await panel(page).locator(".soulbtn").click();
+  eq(await page.locator("#party .soullist h3").textContent(), "Souls (2 of 14)");
+  eq((await savedParty(page)).find(p => p.id === "s1").soul, true);
+  eq(await panel(page).locator(".soulbtn").getAttribute("aria-pressed"), "true"); // the panel stays open
+  await panel(page).locator(".soulbtn").click(); // undo
+  eq(await page.locator("#party .soullist h3").textContent(), "Souls (1 of 14)");
+});
+test("souls: moving them back to alive drops the soul, and Pav's soul only comes from his death", async page => {
+  await seedRun(page, soulRun("Fear & Hunger", [{ ...person("s1", "Marina", "moonscorched"), soul: true }, person("s4", "Pav", "dead")]));
+  eq(await page.locator("#party .soullist h3").textContent(), "Souls (2 of 14)");
+  await tile(page, "s4").click();
+  await panel(page).locator(".soulbtn").click();
+  eq(await page.locator("#party .soulchip.got").evaluateAll(n => n.map(x => x.dataset.soul)), ["levi", "marina", "pav"]);
+  await tile(page, "s1").click();
+  await panel(page).locator(".fate", { hasText: "Left on the train" }).click();
+  eq((await savedParty(page)).find(p => p.id === "s1").soul, undefined);
+});
+test("souls: Masochist crosses out Pav and August and offers no button for them", async page => {
+  await seedRun(page, soulRun("Masoχ-S/M", [person("m1", "Pav", "dead"), person("m2", "August", "dead"), person("m3", "Marina", "moonscorched")]));
+  eq(await page.locator("#party .soulchip.none").evaluateAll(n => n.map(x => x.dataset.soul)), ["pav", "august"]);
+  await tile(page, "m1").click();
+  eq(await panel(page).locator(".soulbtn").count(), 0);
+  await tile(page, "m3").click();
+  eq(await panel(page).locator(".soulbtn").count(), 1);
+});
+test("souls: a run saved before this field existed still loads, and the field survives a reload", async page => {
+  await seedRun(page, run([{ id: "o1", name: "Henryk", ref: "henryk", state: "moonscorched" }]));
+  eq((await savedParty(page))[0].soul, undefined);
+  await tile(page, "o1").click();
+  await panel(page).locator(".soulbtn").click();
+  await page.reload();
+  eq((await savedParty(page))[0].soul, true);
+  eq(await page.locator("#party .soulchip.got").evaluateAll(n => n.map(x => x.dataset.soul)), ["henryk"]);
+});
+test("souls: Portuguese labels, and Fear & Hunger 1 has no soul list", async page => {
+  await seedRun(page, soulRun("Fear & Hunger", soulFixture), "pt");
+  eq(await page.locator("#party .soullist h3").textContent(), "Almas (1 de 14)");
+  await tile(page, "s1").click();
+  eq(await panel(page).locator(".soulbtn").textContent(), "Peguei a alma");
+});
+test("souls: no soul list outside Termina", async page => {
+  await seedRun(page, run([person("f1", "Cahara", "with")], "fh1", "Fear & Hunger"));
+  eq(await page.locator("#party .soullist").count(), 0);
+});
+
+test("Caligura can be marked moonscorched from Not met yet, even though he never joins or waits at the train", async page => {
+  await seedRun(page, run([]));
+  eq(await page.evaluate(() => ["caligura", "august", "pav"].map(ref => defaultFateFor({ ref, joins: false }, "normal"))), ["moonscorched", "dead", "train"]);
+  const face = page.locator('#party .facebtn[aria-label="Mark Caligura"]');
+  eq(await face.isDisabled(), false);
+  await face.click();
+  eq((await savedParty(page)).map(p => [p.ref, p.state]), [["caligura", "moonscorched"]]);
+  eq(await tile(page, (await savedParty(page))[0].id).count(), 1);
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;

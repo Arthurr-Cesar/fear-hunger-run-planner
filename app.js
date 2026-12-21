@@ -827,7 +827,7 @@ function soulBoard(items, inRun, onReroll) {
 /* Condition on a rolled "Kill moonscorched" goal, so the kill is a challenge even where Ending B/C or Masochist already asks
    for it. Each condition takes away something that fight really offers (wiki); a form with none (Tanaka, Levi, Karin) is never rolled. */
 const MOON_CONDS = {
-  samarie: "Kill through the torso, without attacking the head",
+  samarie: ["Kill through the torso, without attacking the head", "Destroy only one of her arms"],
   marcoh: "No blinding",
   abella: "No traps",
   daan: "Do not blind the torso",
@@ -837,7 +837,7 @@ const MOON_CONDS = {
   caligura: "Destroy all six arms before the torso",
   henryk: "Lose no limbs in this fight"
 };
-const moonCond = (gm, o) => gm === "fh2" && o.verb === "kill" ? MOON_CONDS[o.person] || "" : "";
+const moonCond = (gm, o) => { const c = gm === "fh2" && o.verb === "kill" ? MOON_CONDS[o.person] : ""; return Array.isArray(c) ? pick(c) : c || ""; }; // a list means several challenges, one is drawn
 const objectivesFor = gm => gm === "fh2" ? OBJECTIVES.fh2.concat(PEOPLE_GOALS) : gm === "fh1" ? OBJECTIVES.fh1.concat(FH1_GOALS, S_GOALS) : [];
 const findObjective = (gm, id) => objectivesFor(gm).find(o => o.id === id) || null;
 function objectiveDetail(gm, o) {
@@ -1041,7 +1041,7 @@ function sanitizeRunRule(it) {
 }
 function sanitizeParty(arr) {
   if (!Array.isArray(arr)) return [];
-  return arr.filter(x => x && typeof x === "object" && typeof x.name === "string").map(x => ({ id: typeof x.id === "string" ? x.id : uid(), name: x.name.replace(/^Ghoul \/ (Skeleton|Black Kalev) \/ Blood golem$/, "Ghoul"), ref: safeRef(x.ref), state: ["with", "left", "train", "bop", "met", "moonscorched", "sacrificed", "married", "dead"].includes(x.state) ? x.state : "with", joined: x.joined !== false })).map(p => (["caligura", "august"].includes(p.ref) && ["train", "bop"].includes(p.state) ? { ...p, state: "met" } : p.ref === "august" && p.state === "moonscorched" ? { ...p, state: "dead" } : p.ref === "pav" && p.state === "bop" ? { ...p, state: "train" } : p));
+  return arr.filter(x => x && typeof x === "object" && typeof x.name === "string").map(x => ({ id: typeof x.id === "string" ? x.id : uid(), name: x.name.replace(/^Ghoul \/ (Skeleton|Black Kalev) \/ Blood golem$/, "Ghoul"), ref: safeRef(x.ref), state: ["with", "left", "train", "bop", "met", "moonscorched", "sacrificed", "married", "dead"].includes(x.state) ? x.state : "with", joined: x.joined !== false, ...(x.soul === true ? { soul: true } : {}) })).map(p => (["caligura", "august"].includes(p.ref) && ["train", "bop"].includes(p.state) ? { ...p, state: "met" } : p.ref === "august" && p.state === "moonscorched" ? { ...p, state: "dead" } : p.ref === "pav" && p.state === "bop" ? { ...p, state: "train" } : p));
 }
 /* ---------- run journal: what happened, in order ---------- */
 const PHASES = [1, 2, 3].flatMap(d => ["Morning", "Evening", "Night"].map(p => "Day " + d + " " + p));
@@ -1799,6 +1799,7 @@ const PT = {
  "Temple of Torment (Chambara soul)": "Temple of Torment (alma Chambara)",
  "No Pheromones": "Sem Pheromones",
  "Kill through the torso, without attacking the head": "Mate pelo torso, sem atacar a cabeça",
+ "Destroy only one of her arms": "Destrua só um dos braços dela",
  "No blinding": "Sem cegar",
  "No traps": "Sem armadilhas",
  "Do not blind the torso": "Sem cegar o torso",
@@ -2011,6 +2012,11 @@ const PT = {
  "Someone else's name": "Nome de outra pessoa",
  "Companion name": "Nome do companheiro",
  "Not met yet": "Ainda não encontrados",
+ "Souls": "Almas",
+ "Take the soul": "Peguei a alma",
+ "Took the soul": "Peguei a alma ✓",
+ "Not possible in this mode: they start dead and cannot be fought.": "Impossível neste modo: já começam mortos e não dá para lutar.",
+ "Kill them yourself, in their moonscorched form or before they turn, and mark it on their card. Your own start already counts. A doppelgänger gives nothing.": "Você mesmo precisa matar, na forma moonscorched ou antes de virarem, e marcar no card da pessoa. A sua própria alma inicial já conta. Doppelgänger não dá nada.",
  "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join.": "Clique em um rosto para recrutar. No Hard Mode só entram o Ghoul e o Skeleton.",
  "Click a face to recruit.": "Clique em um rosto para recrutar.",
  "Everyone is moonscorched or dead in this mode: click a face to mark it.": "Todos estão moonscorched ou mortos neste modo: clique em um rosto para marcar.",
@@ -3062,6 +3068,18 @@ function portrait(gm, ref, name, cls, state) {
   }
   return box;
 }
+/* Termina: killing a contestant (their moonscorched form, or the person before they turn) gives their soul, which opens their
+   skill tree at the Hexen table (wiki: Skills List F&H2). The player has to land the kill. Doppelgangers give nothing, and
+   Pav and August have no moonscorched form, so only their death counts (and they are already dead in Masochist). */
+const TERMINA_SOULS = { daan: "Blank", abella: "Caressing", osaa: "Enlightened", olivia: "Shadowed", karin: "Endless", marcoh: "Tainted", levi: "Solitary", marina: "Changeling", tanaka: "Latent", henryk: "Suffocated", samarie: "Radiating", caligura: "Decrepit", pav: "Chaotic", august: "Tormented" };
+const SOUL_STATES = ["moonscorched", "dead"];
+const soulName = ref => TERMINA_SOULS[ref] + " soul";
+const soulImpossible = (ref, diffId) => diffId === "maso" && ["pav", "august"].includes(ref);
+/* the starting character already has their own tree, so it counts without a kill */
+const soulsGot = a => Object.keys(TERMINA_SOULS).filter(ref => ref === ownRef(a) || a.party.some(p => p.ref === ref && p.soul === true));
+function toggleSoul(entry) {
+  updActive(x => ({ ...x, party: x.party.map(p => p.id === entry.id ? (p.soul ? { ...p, soul: undefined } : { ...p, soul: true }) : p) }));
+}
 function setFate(person, state) {
   const a = S.active;
   if (!a) return;
@@ -3081,6 +3099,7 @@ function setFate(person, state) {
   let name = person.name;
   if (SUMMON_ALLY.includes(person.ref)) for (let i = 2; a.party.some(p => p.name === name); i++) name = person.name + " " + i;
   const next = { ...(cur || { id: uid(), name, ref: person.ref || null }), state, joined: ["with", "sacrificed", "married"].includes(state) || !!(cur && cur.joined) };
+  if (!SOUL_STATES.includes(state)) delete next.soul; // the soul comes from the kill, so it only stays while they are moonscorched or dead
   const changed = !cur || cur.state !== state;
   if (cur && openMember === cur.id) openMember = null;
   updActive(x => ({ ...x, party: cur ? x.party.map(p => (p === cur ? next : p)) : x.party.concat([next]), log: changed ? addLog(x, logEntry(x, "fate", { n: next.name, r: next.ref, s: state, x: next.id })) : x.log }));
@@ -4040,7 +4059,7 @@ function validFatesFor(a, person, cur) {
     return true;
   });
 }
-const defaultFateFor = (r, diffId) => r.joins ? "with" : (diffId === "maso" ? (["august", "pav"].includes(r.ref) ? "dead" : "moonscorched") : ["caligura", "august"].includes(r.ref) ? null : "train");
+const defaultFateFor = (r, diffId) => r.joins ? "with" : (diffId === "maso" ? (["august", "pav"].includes(r.ref) ? "dead" : "moonscorched") : r.ref === "caligura" ? "moonscorched" : r.ref === "august" ? "dead" : "train"); // neither waits at the train: Caligura turns (Monster), August has no form so he only dies
 /* Everyone outside the party, grouped for the run screen. Empty groups are left out. */
 const PARTY_BANDS = {
   fh1: [["left", "Left behind", "", ["left"]], ["ritual", "Ritual circle", "", ["sacrificed", "married"]], ["dead", "Dead", "dead", ["dead"]]],
@@ -4050,6 +4069,26 @@ function partyBands(game, party) {
   return PARTY_BANDS[game]
     .map(([key, title, tone, states]) => ({ key, title, tone, people: party.filter(p => states.includes(p.state)) }))
     .filter(b => b.people.length);
+}
+/* Only where a kill can have happened: Termina, a tracked contestant who is moonscorched or dead */
+function soulBtn(a, person, entry) {
+  const diffId = (DATA[a.game].diffs.find(x => x.name === a.diff) || {}).id;
+  if (a.game !== "fh2" || !TERMINA_SOULS[person.ref] || person.ref === ownRef(a) || !SOUL_STATES.includes(entry.state) || soulImpossible(person.ref, diffId)) return null;
+  const got = entry.soul === true;
+  return btn(got ? "Took the soul" : "Take the soul", () => toggleSoul(entry), "small fate soulbtn" + (got ? " on" : ""), { "aria-pressed": String(got), title: soulName(person.ref) });
+}
+/* Who in Termina has given their soul so far. Pav and August are crossed out in Masochist, where they start dead. */
+function soulList(a, diffId) {
+  const got = soulsGot(a);
+  return h("div", { class: "soullist" },
+    h("h3", null, tr("Souls") + " (" + got.length + " " + tr("of") + " " + Object.keys(TERMINA_SOULS).length + ")"),
+    meta("Kill them yourself, in their moonscorched form or before they turn, and mark it on their card. Your own start already counts. A doppelgänger gives nothing."),
+    h("div", { class: "soulchips" }, Object.keys(TERMINA_SOULS).map(ref => {
+      const none = soulImpossible(ref, diffId), has = got.includes(ref);
+      const person = PEOPLE.find(p => p[0] === ref);
+      return h("span", { class: "soulchip" + (has ? " got" : "") + (none ? " none" : ""), "data-soul": ref, title: none ? "Not possible in this mode: they start dead and cannot be fought." : null },
+        raw(TERMINA_SOULS[ref]), h("small", null, raw(person ? person[1] : "August")));
+    })));
 }
 function personCard(a, person, entry, cfs, warn) {
   const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
@@ -4061,6 +4100,7 @@ function personCard(a, person, entry, cfs, warn) {
       goals.map(g => h("div", { class: "goalnote " + g.status }, "Goal: " + g.text)),
       h("div", { class: "fates", role: "group", "aria-label": "Where is " + person.name },
         fates.map(([v, label]) => btn(trFor(person.ref, label), () => setFate(entry, v), "small fate" + (entry.state === v ? " on" : ""), { "aria-pressed": String(entry.state === v) })),
+        soulBtn(a, person, entry),
         btn("Clear", () => setFate(entry, null), "quiet small", { "aria-label": "Clear " + person.name })),
       cfs.filter(c => c.memberId === entry.id).map(warn)));
 }
@@ -4099,6 +4139,7 @@ function rosterBoard(a, cfs, warn) {
     h("div", { class: "spread" }, h("h2", null, "Party"), h("span", { class: "count" }, withYou.length + " of " + MAX_COMPANIONS + " with you")),
     h("div", { class: "slots" }, slots),
     partyBands(a.game, party).map(band),
+    a.game === "fh2" ? soulList(a, diffId) : null,
     h("h3", { class: "resthead" }, "Not met yet"),
     h("p", { class: "meta" }, a.game === "fh1" ? (diffId === "hard" ? "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join." : "Click a face to recruit.") : (diffId === "maso" ? "Everyone is moonscorched or dead in this mode: click a face to mark it." : "Click a face to recruit. Those who never join get marked directly.")),
     h("div", { class: "rest" }, rest.map(r => h("div", { class: "tile" },
