@@ -4090,6 +4090,7 @@ function soulList(a, diffId) {
       const none = soulImpossible(ref, diffId), has = got.includes(ref);
       const person = PEOPLE.find(p => p[0] === ref);
       return h("span", { class: "soulchip" + (has ? " got" : "") + (none ? " none" : ""), "data-soul": ref, title: none ? "Not possible in this mode: they start dead and cannot be fought." : null },
+        h("img", { src: assetUrl("fear-hunger-portraits/Soul_" + (ref === "august" ? "Tortured" : TERMINA_SOULS[ref]) + ".png"), alt: "", loading: DOC === document ? "lazy" : null }), // the wiki files August's Tormented soul as Tortured
         raw(TERMINA_SOULS[ref]), h("small", null, raw(person ? person[1] : "August")));
     })));
 }

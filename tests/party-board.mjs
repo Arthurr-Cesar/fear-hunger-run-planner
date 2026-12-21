@@ -223,6 +223,8 @@ test("souls: nothing taken yet, your own start counts, and the list names all 14
   await seedRun(page, soulRun("Fear & Hunger", soulFixture));
   eq(await page.locator("#party .soullist h3").textContent(), "Souls (1 of 14)");
   eq(await chips(page).count(), 14);
+  await chips(page).last().scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll("#party .soulchip img")].every(i => i.naturalWidth > 0)); // every soul image exists
   eq(await page.locator("#party .soulchip.got").evaluateAll(n => n.map(x => x.dataset.soul)), ["levi"]);
 });
 test("souls: button only for moonscorched or dead people, taking it is saved and counts", async page => {
@@ -305,7 +307,7 @@ test("souls: taking a moonscorched soul moves them to Dead, keeping the transfor
   eq(await titles(page), ["Dead (1)"]);
   eq(await tile(page, "s1").getAttribute("class"), "ptile is-moonscorched is-slain");
   eq(await tile(page, "s1").locator(".face.monster").count(), 1);
-  eq(await tile(page, "s1").locator(".face").evaluate(n => getComputedStyle(n, "::after").height), "2px");
+  eq(await tile(page, "s1").locator(".face").evaluate(n => ["::before", "::after"].map(p => getComputedStyle(n, p).height)).then(x => x.join()), "3px,3px");
   eq((await savedParty(page))[0].state, "moonscorched");
   await panel(page).locator(".soulbtn").click(); // undo
   eq(await titles(page), ["Moonscorched (1)"]);

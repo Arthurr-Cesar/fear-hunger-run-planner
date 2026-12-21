@@ -246,7 +246,8 @@ details.glance td:first-child{font-weight:600}
 .pinfo{min-width:0;flex:1}
 :is(.person,.ptile).is-sacrificed .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.6)}
 :is(.person,.ptile).is-dead .face img{filter:grayscale(1) brightness(.55)}
-:is(.person,.ptile):is(.is-dead,.is-slain) .face::after{content:"";position:absolute;left:-12%;top:48%;width:124%;height:2px;background:var(--red);transform:rotate(-40deg)}
+:is(.person,.ptile):is(.is-dead,.is-slain) .face::before,:is(.person,.ptile):is(.is-dead,.is-slain) .face::after{content:"";position:absolute;z-index:1;left:-21%;top:calc(50% - 1.5px);width:142%;height:3px;background:var(--red);transform:rotate(-45deg)}
+:is(.person,.ptile):is(.is-dead,.is-slain) .face::before{transform:rotate(45deg)}
 .person:is(.is-dead,.is-slain) h4,.ptile:is(.is-dead,.is-slain) .tname{text-decoration:line-through;color:var(--ink3)}
 :is(.person,.ptile).is-moonscorched .face{border-color:var(--red)}
 :is(.person,.ptile).is-moonscorched .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.8)}
@@ -280,7 +281,8 @@ details.glance td:first-child{font-weight:600}
 .soullist{margin-top:22px;border-top:2px solid var(--rule2);padding-top:8px}
 .soullist h3{margin:0 0 4px;font:400 19px "IM Fell English",serif;color:var(--ink)}
 .soulchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.soulchip{display:inline-flex;align-items:baseline;gap:6px;padding:2px 10px;border:1px solid var(--rule2);color:var(--ink2);font-size:15.5px}
+.soulchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--rule2);color:var(--ink2);font-size:15.5px}
+.soulchip img{width:48px;height:48px;background:#1d1a17}
 .soulchip small{font-size:13.5px;color:var(--ink3)}
 .soulchip.got{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .soulchip.got small{color:var(--paper);opacity:.8}
@@ -451,7 +453,8 @@ button.btn.small.mini-act{min-width:30px;padding:2px 7px;font-size:14px;line-hei
 .mini-person:first-child{border-top:0}
 .mini-person .face{width:34px;height:34px}
 .mini-person.is-dead .face img{filter:grayscale(1) brightness(.55)}
-.mini-person:is(.is-dead,.is-slain) .face::after{content:"";position:absolute;left:-12%;top:48%;width:124%;height:2px;background:var(--red);transform:rotate(-40deg)}
+.mini-person:is(.is-dead,.is-slain) .face::before,.mini-person:is(.is-dead,.is-slain) .face::after{content:"";position:absolute;z-index:1;left:-21%;top:calc(50% - 1.5px);width:142%;height:3px;background:var(--red);transform:rotate(-45deg)}
+.mini-person:is(.is-dead,.is-slain) .face::before{transform:rotate(45deg)}
 .mini-person.is-sacrificed .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.6)}
 .mini-person.is-moonscorched .face{border-color:var(--red)}
 .mini-person.is-moonscorched .face img{filter:sepia(1) hue-rotate(-30deg) saturate(2.4) brightness(.8)}
