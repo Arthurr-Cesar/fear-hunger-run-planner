@@ -360,6 +360,16 @@ test("fh2: redvirtue and hardheart are retired from draws and the picker", async
   assert.ok(ptDetail.includes("Red virtue"), ptDetail);
 });
 
+test("challenge count switch persists and controls generated count", async page => {
+  await page.goto(base);
+  await page.locator('#genCountRow [data-value="3"]').click();
+  eq(await page.evaluate(() => S.g[S.game].genCount), 3);
+  const drawn = await page.evaluate(() => generateChallenges("fh2", "daan", [], [], { diff: "Fear & Hunger", ending: "A", count: 3 }));
+  eq(drawn.length, 3);
+  await page.reload();
+  eq(await page.locator('#genCountRow [data-value="3"]').getAttribute("aria-pressed"), "true");
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;

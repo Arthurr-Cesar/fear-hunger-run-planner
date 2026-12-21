@@ -338,6 +338,7 @@ function freshGS(game) {
     avoidRecent: true,
     randStart: false,
     ending: "random",
+    genCount: 0,
     custom: []
   };
 }
@@ -372,6 +373,7 @@ function sanitizeGS(game, raw) {
   const kept = (merged.bossOrder ?? []).filter((id) => valid.includes(id));
   merged.bossOrder = kept.concat(valid.filter((id) => !kept.includes(id)));
   merged.randStart = merged.randStart === true;
+  merged.genCount = Number.isInteger(merged.genCount) && merged.genCount >= 1 && merged.genCount <= 8 ? merged.genCount : 0;
   if (merged.ending !== "random" && !openEndings(game, merged.diff).includes(merged.ending)) merged.ending = "random";
   return merged;
 }
@@ -1880,6 +1882,7 @@ const PT = {
  "e.g. Beat a boss, reach an ending": "ex.: vencer um chefe, chegar a um final",
  "Add an active challenge or goal": "Adicionar um desafio ou meta",
  "Drag to reorder": "Arraste para reordenar",
+ "Challenges to roll": "Quantidade de desafios",
  "custom": "seu",
  "boss": "chefe",
  "goal": "meta",
@@ -2731,7 +2734,7 @@ const sameThing = (a, b) => a.kind === b.kind && a.ref === b.ref;
 function generateChallenges(gm, startId, rules, kept, mode, swap) { // swap: { n, ending } fills holes only
   const refs = activeRuleRefs(rules);
   const pool = shuffle(genCandidates(gm, refs));
-  const target = GEN_MIN + Math.floor(Math.random() * (GEN_MAX - GEN_MIN + 1));
+  const target = mode.count >= 1 && mode.count <= GEN_MAX ? mode.count : (GEN_MIN + Math.floor(Math.random() * (GEN_MAX - GEN_MIN + 1)));
   const count = list => collectConflicts(gm, startId, rules, list, [], [], true, mode).length;
   /* Pick the target ending first: it must be reachable with this difficulty, rules and the items you kept. */
   const wanted = mode.ending && mode.ending !== "random" ? [mode.ending] : shuffle(openEndings(gm, mode.diff));
@@ -2782,7 +2785,7 @@ function generateChallenges(gm, startId, rules, kept, mode, swap) { // swap: { n
 function randomizePlanItems(gm, p, startId) {
   const own = p.items.filter(isOwnItem);
   const g = S.g[gm], want = g.autoEnding ? "random" : g.ending;
-  const drawn = generateChallenges(gm, startId, p.rules, own, { diff: g.diff, ending: want });
+  const drawn = generateChallenges(gm, startId, p.rules, own, { diff: g.diff, ending: want, count: g.genCount || 0 });
   /* A drawn ending shows on the switcher; autoEnding makes the next draw pick again. */
   const goal = want === "random" && drawn.map(it => it.kind === "objective" && findObjective(gm, it.ref)).find(o => o && o.ending && !o.step);
   S.g[gm] = { ...g, ending: goal ? goal.ending : want, autoEnding: !!goal };
@@ -3669,6 +3672,13 @@ function secChallenges() {
   return h("section", { class: "sec", id: "challenges" },
     h("h2", null, h("span", { class: "steplabel" }, "3"), "Active challenges"),
     h("p", { class: "t" }, "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill or, for optional bosses, Do not kill (no drops). Bosses you can outrun have Escape in place of Do not kill. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list."),
+    h("div", { class: "row", id: "genCountRow" },
+      label("Challenges to roll"),
+      segmented(
+        [{ value: 0, label: "Random" }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ value: n, label: String(n) }))),
+        g.genCount || 0,
+        v => upd(x => ({ ...x, genCount: v }))
+      )),
     soulBoard(items, false, () => updPlan(p => ({ ...p, items: drawSoulChallenges(p.items, activeRuleRefs(p.rules)) }))),
     items.length ? rows : meta("No active challenges yet. Add a goal, a boss goal, or your own challenge in step 2."),
     h("label", { class: "field" }, h("span", null, "Add a goal"), h("div", { class: "addline" }, ginput, btn("Add", addGoal))),
