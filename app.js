@@ -230,7 +230,7 @@ const FH2 = {
       { id: "sigil", text: "Skin Bible - God of Fear and Hunger (draw a save sigil)", meta: "3 heads at Pocketcat. On Easy(er) you can get it from Marina on the train." },
       { id: "pocketcat", text: "Pocketcat trades contestant heads for books and Skin Bibles", meta: "Book of enlightenment 3, Skin Bibles (Gro-goroth, Sylvian, Alll-mer, Rher, Vinushka, God of F and H) 3 each, Recipes 2, Alchemillia 1 each." },
       { id: "pearls", text: "Rust-coloured pearls for The Radiating One", meta: "Leechmonger ring 8, Ring of wraiths 4, Yggaegetsu amulet 9, 12-gauge Trenchgun 4, Mauler 10." },
-      { id: "kefer", text: "Dr. Kefer (shillings)", meta: "Betel's stone 40, Soul devour necklace 35, Small thing's amulet 50, Ring of the still-blood 50, Purifying talisman 50, Hardened heart 99, Soul stone 50." },
+      { id: "kefer", text: "Dr. Kefer (shillings)", meta: "Betel's stone 40, Soul devour necklace 35, Small thing's amulet 50, Ring of the still-blood 50, Thorned ring 50, Purifying talisman 50, Hardened heart 99, Pipe 7, Tobacco 4, Wild dagga 25, Soul stone 50." },
       { id: "bandage", text: "Bandage Man (Old Town small hut, Day 2 or later)", meta: "Meatpie, Dried meat, Green herb, Blue vial, 9mm Bullet, Chalk, Matches, Cloth fragment." }
     ] },
     { title: "Ending A: The Machine God", items: [
@@ -1583,7 +1583,7 @@ const PT = {
  "Pocketcat trades contestant heads for books and Skin Bibles": "Pocketcat troca cabeças de participantes por livros e Skin Bibles",
  "Book of enlightenment 3, Skin Bibles (Gro-goroth, Sylvian, Alll-mer, Rher, Vinushka, God of F and H) 3 each, Recipes 2, Alchemillia 1 each.": "Book of enlightenment 3, Skin Bibles (Gro-goroth, Sylvian, Alll-mer, Rher, Vinushka, God of F and H) 3 cada, Receitas 2, Alchemillia 1 cada.",
  "Rust-coloured pearls for The Radiating One": "Rust-coloured pearls para The Radiating One",
- "Betel's stone 40, Soul devour necklace 35, Small thing's amulet 50, Ring of the still-blood 50, Purifying talisman 50, Hardened heart 99, Soul stone 50.": "Betel's stone 40, Soul devour necklace 35, Small thing's amulet 50, Ring of the still-blood 50, Purifying talisman 50, Hardened heart 99, Soul stone 50.",
+ "Betel's stone 40, Soul devour necklace 35, Small thing's amulet 50, Ring of the still-blood 50, Thorned ring 50, Purifying talisman 50, Hardened heart 99, Pipe 7, Tobacco 4, Wild dagga 25, Soul stone 50.": "Betel's stone 40, Soul devour necklace 35, Small thing's amulet 50, Ring of the still-blood 50, Thorned ring 50, Purifying talisman 50, Hardened heart 99, Pipe 7, Tobacco 4, Wild dagga 25, Soul stone 50.",
  "Bandage Man (Old Town small hut, Day 2 or later)": "Bandage Man (cabana pequena de Old Town, Dia 2 em diante)",
  "Ending A: The Machine God": "Final A: The Machine God",
  "Fortune Teller hint (1 shilling)": "Dica da Fortune Teller (1 shilling)",
