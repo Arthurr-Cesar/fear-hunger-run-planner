@@ -342,6 +342,24 @@ test("finished run: history and shared view say the player killed the moonscorch
   eq(metas[1].includes("killed"), false);
 });
 
+test("fh2: redvirtue and hardheart are retired from draws and the picker", async page => {
+  await page.addInitScript(() => { localStorage.setItem("fh-run-planner-lang", "pt"); });
+  await page.goto(base);
+  await page.evaluate(() => { S.game = "fh2"; render(); });
+  for (const id of ["redvirtue", "hardheart"]) {
+    eq(await page.evaluate(r => genCandidates("fh2", []).some(c => c.kind === "objective" && c.ref === r), id), false);
+    eq(await page.evaluate(r => suggestedObjectives("fh2").some(c => c.kind === "objective" && c.ref === r), id), false);
+    eq(await page.locator('#objChips [data-obj="' + id + '"]').count(), 0);
+    eq(await page.evaluate(r => !!findObjective("fh2", r), id), true);
+  }
+  const ptDetail = await page.evaluate(() => {
+    const b = DATA.fh2.bosses.find(x => x.id === "heartless");
+    return tr(bossItem(b, "defeat", false).detail);
+  });
+  assert.ok(ptDetail.includes("lustre da Church"), ptDetail);
+  assert.ok(ptDetail.includes("Red virtue"), ptDetail);
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;

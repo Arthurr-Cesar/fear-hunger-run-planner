@@ -253,7 +253,7 @@ const FH2 = {
     { id: "gull", name: "Gull bros (avoid)", where: "Orphanage, then the city", note: "Triggered by using the Tes'tich Table, or collecting any two of the three effigies. Warning message: A terrifying presence has entered your vicinity. They drop 2 Maulers." },
     { id: "needles", name: "Needles (avoid early)", where: "Tunnel 7 and the city under certain conditions", note: "Signalled by distant laughing. Drops Heroin, rust-coloured pearls on Steal." },
     { id: "tormented", name: "Tormented One (optional)", where: "Imperfect circle, with a Dead crow", note: "Summoned only by the Dead crow offering." },
-    { id: "heartless", name: "Heartless One (superboss)", where: "Imperfect circle, with the Heart-shaped lock", note: "Drops Red virtue (+50 Attack, hits twice) and the Yggaegetsu amulet on Steal." },
+    { id: "heartless", name: "Heartless One (superboss)", where: "Imperfect circle, with the Heart-shaped lock", note: "Do NOT drop the Church chandelier (locks you out). Sewage Treatment Plant puzzle, beat Moonless, Tunnel 4, get the Heart-shaped lock, offer it at an Imperfect circle. Drops Red virtue (+50 Attack, hits twice) and the Yggaegetsu amulet on Steal." },
     { id: "platoon", name: "Platoon and Sylvian Trooper", where: "White Bunker level 3", note: "Start of the Ending A gauntlet." },
     { id: "kaiser", name: "Kaiser", where: "White Bunker, after the Platoon", note: "Always a fight. Drops 3 Lucky coins and 3 Light blue vials on Steal." },
     { id: "logic", name: "Logic", where: "White Bunker level 5, after Kaiser", note: "Final Ending A fight. No second phase on Easy(er)." },
@@ -668,12 +668,12 @@ const OBJECTIVES = {
     { id: "endE", ending: "E", title: "Reach Ending E: Escape?", basis: "Ending E: Escape?", src: "endE", where: "Routes: Pick an ending target" }
   ],
   fh2: [
-    { id: "redvirtue", title: "Get the Red virtue (Heartless One)", feat: true, boss: "heartless", combat: "Guaranteed drop from the Heartless One", where: "wiki: Red virtue / Heartless One", detail: "Do NOT drop the Church chandelier. Sewage Treatment Plant puzzle, beat Moonless, Tunnel 4, Heart-shaped lock, offer it at an Imperfect circle." },
+    { id: "redvirtue", title: "Get the Red virtue (Heartless One)", legacy: true, feat: true, boss: "heartless", combat: "Guaranteed drop from the Heartless One", where: "wiki: Red virtue / Heartless One", detail: "Do NOT drop the Church chandelier. Sewage Treatment Plant puzzle, beat Moonless, Tunnel 4, Heart-shaped lock, offer it at an Imperfect circle." },
     { id: "blacksteel", title: "Get the Black steel (Moonless Beast)", feat: true, combat: "Guaranteed drop from Moonless Beast", where: "wiki: Black steel", detail: "Drops from the Moonless Beast only if the Black steel was destroyed or August is dead." },
     { id: "sergal", title: "Beat Rancid and take the Sergal spear", feat: true, combat: "Rancid the Sergal fight", where: "wiki: Rancid the Sergal", detail: "Altar of the One God: destroy at least one arm to get the spear. Killing him only through the head or torso drops none. The second fight (Day 3, Maiden Forest) gives another one and is not needed." },
     { id: "joymask", title: "Get the Joy mask", feat: true, onlyStart: "osaa", onlyWhy: "the White key only comes from O'saa's full text adventure.", where: "wiki: Joy mask / White key", detail: "O'saa only: in the full text adventure, search the desk by the dead archaeologist 11 times in a row without forcing it. White key opens the hidden door between the Mayor's Manor gate and the Orphanage gate." },
     { id: "eyesylvian", title: "Get the Eye of Sylvian", feat: true, combat: "The Ratkin gang ambush", where: "wiki: Eye of Sylvian", detail: "Guaranteed loot from a chest behind the Ratkin gang in Foundations of Decay." },
-    { id: "hardheart", ends: ["A", "B"], title: "Get the Hardened heart from the tied up man", feat: true, where: "wiki: Hardened heart", detail: "Sylvian's Square, Day 3 Night, only if you shooed the crows away from him on each day. Buying it does not count." },
+    { id: "hardheart", ends: ["A", "B"], title: "Get the Hardened heart from the tied up man", legacy: true, feat: true, where: "wiki: Hardened heart", detail: "Sylvian's Square, Day 3 Night, only if you shooed the crows away from him on each day. Buying it does not count." },
     { id: "pinecone", title: "Get the Pinecone Pig", feat: true, where: "wiki: Pinecone Pig", detail: "Draw the Vinushka sigil on the Asymmetric Circle in the Abandoned House basement, then check the left side of the tree on the first floor." },
     { id: "endA", ending: "A", title: "Reach Ending A: The Machine God", basis: "Ending A: The Machine God", src: "bunker", where: "Routes: section title" },
     { id: "endB", ending: "B", title: "Reach Ending B (Day 4)", basis: "B (Day 4)", src: "tower", where: "Planning tip p7", combat: "Eliminate every other contestant, then enter the Hollow Tower" },
@@ -1616,7 +1616,7 @@ const PT = {
  "Imperfect circle, with a Dead crow": "Círculo Imperfect, com um Dead crow",
  "Summoned only by the Dead crow offering.": "Invocado só pela oferta do Dead crow.",
  "Imperfect circle, with the Heart-shaped lock": "Círculo Imperfect, com o Heart-shaped lock",
- "Drops Red virtue (+50 Attack, hits twice) and the Yggaegetsu amulet on Steal.": "Dropa Red virtue (+50 Attack, bate duas vezes) e o Yggaegetsu amulet com Steal.",
+ "Do NOT drop the Church chandelier (locks you out). Sewage Treatment Plant puzzle, beat Moonless, Tunnel 4, get the Heart-shaped lock, offer it at an Imperfect circle. Drops Red virtue (+50 Attack, hits twice) and the Yggaegetsu amulet on Steal.": "NÃO derrube o lustre da Church (isso te bloqueia). Puzzle da estação de esgoto, vença o Moonless, Tunnel 4, pegue o Heart-shaped lock e ofereça em um círculo Imperfect. Dropa Red virtue (+50 Attack, bate duas vezes) e o Yggaegetsu amulet com Steal.",
  "White Bunker level 3": "White Bunker nível 3",
  "Start of the Ending A gauntlet.": "Início da sequência do Final A.",
  "White Bunker, after the Platoon": "White Bunker, depois do Platoon",
@@ -2686,7 +2686,7 @@ function addBossesInPriorityOrder() {
 }
 /* Non-combat suggestions: objectives whose route does not need kills, plus recruit goals. */
 function suggestedObjectives(gm) {
-  return objectivesFor(gm).filter(o => !o.combat).map(o => objectiveItem(gm, o)).concat(DATA[gm].companions.map(recruitItem));
+  return objectivesFor(gm).filter(o => !o.legacy && !o.combat).map(o => objectiveItem(gm, o)).concat(DATA[gm].companions.map(recruitItem));
 }
 
 /* ---- Random active-challenge generator ----
@@ -2706,6 +2706,7 @@ function genCandidates(gm, refs) {
     if (opt && !canEscape(gm, b.id) && !SUMMONED[gm].includes(b.id)) out.push({ kind: "boss", ref: b.id, action: "spare" });
   });
   objectivesFor(gm).forEach(o => {
+    if (o.legacy) return;
     if (pac && (o.combat || (o.boss && isOptionalBoss(gm, o.boss)))) return; // nothing that needs a kill or an optional boss under Pacifist-ish
     if (gm === "fh2" && o.verb === "kill" && !moonCond(gm, o)) return;
     out.push({ kind: "objective", ref: o.id });
@@ -3680,7 +3681,7 @@ function secChallenges() {
     label("Objectives (" + d.label + ")"),
     meta(pacOn ? "★ Suggested for Pacifist-ish: things to achieve without fighting. Built from the route and companion data." : "Non-combat goals built from the route and companion data (keys, endings, recruits)."),
     h("div", { class: "chips", id: "objChips" },
-      objectivesFor(game()).filter(o => !o.step && (!o.onlyStart || o.onlyStart === gs().start) && !(o.verb === "marry" && planToS())).map(o => {
+      objectivesFor(game()).filter(o => !o.legacy && !o.step && (!o.onlyStart || o.onlyStart === gs().start) && !(o.verb === "marry" && planToS())).map(o => {
         const on = planHas("objective", o.id);
         const sug = pacOn && !o.combat && !on;
         return btn((on ? "✓ " : sug ? "★ " : "+ ") + o.title, () => toggleObjective(o, !on), "small" + (on ? " primary" : sug ? " suggested" : ""), { "aria-pressed": String(on), "data-obj": o.id, title: "Source: " + o.where + (o.combat ? ". The data says this route needs kills: " + o.combat : "") });
