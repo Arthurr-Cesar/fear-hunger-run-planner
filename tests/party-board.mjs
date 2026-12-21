@@ -318,7 +318,7 @@ test("run card: a finished Ending B counts the moonscorched as killed and lists 
   const mk = (n, r, s) => ({ n, r, s });
   const entry = { game: "fh2", start: "Daan (Doctor)", diff: "Fear & Hunger", outcome: "win", ending: "B", date: "2026-12-21", rules: [],
     results: [{ text: "Reach Ending B (Day 4)", kind: "objective", status: "done" }],
-    snap: { own: "daan", party: [mk("Abella", "abella", "moonscorched"), mk("Marina", "marina", "moonscorched"), mk("Tanaka", "tanaka", "dead")] } };
+    snap: { own: "daan", party: ["abella", "levi", "henryk", "samarie", "marina", "olivia", "marcoh", "osaa", "karin", "caligura"].map(r => mk(r[0].toUpperCase() + r.slice(1), r, "moonscorched")).concat([mk("Tanaka", "tanaka", "dead"), mk("Ghoul", "ghoul", "with")]) } };
   for (const theme of ["dark", "light"]) {
     const png = await page.evaluate(async ([e, t]) => { const c = document.createElement("canvas"); await drawRunCard(c, e, t); return c.toDataURL(); }, [entry, theme]);
     if (process.env.SHOT_DIR) fs.writeFileSync(process.env.SHOT_DIR + "/card-" + theme + ".png", Buffer.from(png.split(",")[1], "base64"));

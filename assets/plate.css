@@ -283,6 +283,8 @@ details.glance td:first-child{font-weight:600}
 .soulchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .soulchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--rule2);color:var(--ink2);font-size:15.5px}
 .soulchip img{width:48px;height:48px;background:#1d1a17}
+.soulchip img.pale{background:#d8d0c0}
+.soulchip img.faint{filter:brightness(2.4)}
 .soulchip small{font-size:13.5px;color:var(--ink3)}
 .soulchip.got{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .soulchip.got small{color:var(--paper);opacity:.8}

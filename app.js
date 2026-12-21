@@ -4092,7 +4092,7 @@ function soulList(a, diffId) {
       const none = soulImpossible(ref, diffId), has = got.includes(ref);
       const person = PEOPLE.find(p => p[0] === ref);
       return h("span", { class: "soulchip" + (has ? " got" : "") + (none ? " none" : ""), "data-soul": ref, title: none ? "Not possible in this mode: they start dead and cannot be fought." : null },
-        h("img", { src: assetUrl("fear-hunger-portraits/Soul_" + (ref === "august" ? "Tortured" : TERMINA_SOULS[ref]) + ".png"), alt: "", loading: DOC === document ? "lazy" : null }), // the wiki files August's Tormented soul as Tortured
+        h("img", { class: soulTone(ref), src: assetUrl(soulFile(ref)), alt: "", loading: DOC === document ? "lazy" : null }),
         raw(TERMINA_SOULS[ref]), h("small", null, raw(person ? person[1] : "August")));
     })));
 }
@@ -4647,12 +4647,25 @@ const soulFile = ref => "fear-hunger-portraits/Soul_" + (ref === "august" ? "Tor
 /* Endings B and C need every other contestant dead, so a finished one means the moonscorched in the party were killed.
    That covers runs saved before souls were tracked. */
 const clearedAll = entry => entry.outcome === "win" && (entry.results || []).some(r => r.status === "done" && /^Reach Ending [BC]\b/.test(r.text));
+/* some soul art is nearly black or very faint: dark ones sit on a light square, the Blank ring is brightened */
+const soulTone = ref => ["marcoh", "henryk", "caligura"].includes(ref) ? "pale" : ref === "daan" ? "faint" : "";
 /* "Moonscorched · I killed them": what a finished run says about someone the player killed */
 const fateLabel = (ref, state, fate, killed) => !killed ? fate : state === "dead" ? tr("I killed them") : fate + " · " + tr("I killed them");
 /* history rows keep the party as text, so the kill comes from the snapshot, which lists the same people in the same order */
 function histKilled(x, i) {
   const m = x.snap && x.snap.party[i];
   return !!m && (m.q === true || (x.game === "fh2" && m.s === "moonscorched" && clearedAll(x)));
+}
+const PARTY_MAX = 16, FACE = 44, ROW = 54, SOUL_COLS = 3;
+const monsterForm = (gm, m) => gm === "fh2" && m.state === "moonscorched" ? MOON_FORMS[m.ref] : null;
+/* same framing as the page's monster portrait, drawn into a square */
+function drawMonster(ctx, img, x, y, size, form) {
+  const [fx, fy, z] = MOON_FACE[form] || [50, 10, 1.5];
+  const w = z * size, hBox = w * img.naturalHeight / img.naturalWidth;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+  ctx.drawImage(img, x + (0.5 - fx / 100 * z) * size, y + (z > 2 ? 0.45 : 0.28) * size - fy / 100 * hBox, w, hBox);
+  ctx.restore();
 }
 /* Returns true once the card is on the canvas, false if a newer draw replaced this one. */
 async function drawRunCard(canvas, entry, theme) {
@@ -4685,7 +4698,8 @@ async function drawRunCard(canvas, entry, theme) {
   const soulImgs = await Promise.all(souls.map(ref => loadCardImg(soulFile(ref))));
   const [heroImg, ...partyImgs] = await Promise.all([
     heroFile ? loadCardImg(portraitPath(heroFile)) : Promise.resolve(null),
-    ...partyList.slice(0, 8).map(m => {
+    ...partyList.slice(0, PARTY_MAX).map(m => {
+      if (monsterForm(gm, m)) return loadCardImg("fear-hunger-portraits/" + monsterForm(gm, m) + "_moonscorched.png");
       const f = m.ref && PORTRAIT_FILES[gm][m.ref];
       return f ? loadCardImg(portraitPath(f)) : Promise.resolve(null);
     })
@@ -4696,7 +4710,7 @@ async function drawRunCard(canvas, entry, theme) {
   const rules = allRules.slice(0, 8);
   const items = entry.results || (entry.challenges || []).map(t => ({ text: t, kind: "custom", status: "open" }));
   const shownItems = items.slice(0, 12);
-  const shownParty = partyList.slice(0, 8);
+  const shownParty = partyList.slice(0, PARTY_MAX);
   const textOf = it => it.kind === "custom" || it.kind === "goal" ? it.text : tr(it.text); // what the player typed stays as typed
   const MORE_H = 26;
   ctx.font = '18px "EB Garamond", Georgia, serif';
@@ -4708,10 +4722,10 @@ async function drawRunCard(canvas, entry, theme) {
   const leftH = 38 + (ruleLayouts.length ? ruleLayouts.reduce((s, x) => s + x.lines.length * 22 + 8, 18) : 34)
     + (allRules.length > rules.length ? MORE_H : 0)
     + 44 + (itemLayouts.length ? itemLayouts.reduce((s, x) => s + x.lines.length * 22 + 8, 10) : 34)
-    + (items.length > shownItems.length ? MORE_H : 0);
-  const rightH = 38 + (shownParty.length ? shownParty.length * 44 + 16 : 36)
+    + (items.length > shownItems.length ? MORE_H : 0)
+    + (souls.length ? 54 + Math.ceil(souls.length / SOUL_COLS) * ROW : 0);
+  const rightH = 38 + (shownParty.length ? shownParty.length * ROW + 16 : 36)
     + (partyList.length > shownParty.length ? MORE_H : 0)
-    + (souls.length ? 54 + Math.ceil(souls.length / 2) * 40 : 0)
     + (noteLines.length ? 54 + noteLines.length * 22 : 0);
   const H = Math.max(560, 290 + Math.max(leftH, rightH) + 54);
   canvas.width = W;
@@ -4866,6 +4880,30 @@ async function drawRunCard(canvas, entry, theme) {
     }
   }
 
+  if (souls.length) {
+    ly += (items.length > shownItems.length ? MORE_H : 0) + 30;
+    ctx.fillStyle = pal.red;
+    ctx.font = '400 22px "IM Fell English", Georgia, serif';
+    ctx.fillText(tr("Souls") + " (" + souls.length + ")", PAD, ly);
+    ly += 16;
+    souls.forEach((ref, idx) => {
+      const colW = LEFT_W / SOUL_COLS, x = PAD + (idx % SOUL_COLS) * colW, y = ly + Math.floor(idx / SOUL_COLS) * ROW;
+      const im = soulImgs[idx], tone = soulTone(ref);
+      ctx.fillStyle = tone === "pale" ? "#d8d0c0" : "#1d1a17";
+      ctx.fillRect(x, y, FACE, FACE);
+      if (im) {
+        const crop = im.naturalWidth * 0.14; // the art has a wide empty margin
+        ctx.save();
+        if (tone === "faint") ctx.filter = "brightness(2.4)";
+        ctx.drawImage(im, crop, crop, im.naturalWidth - crop * 2, im.naturalHeight - crop * 2, x, y, FACE, FACE);
+        ctx.restore();
+      }
+      ctx.fillStyle = pal.ink;
+      ctx.font = '17px "EB Garamond", Georgia, serif';
+      ctx.fillText(fitText(ctx, TERMINA_SOULS[ref], colW - FACE - 14), x + FACE + 9, y + 28);
+    });
+  }
+
   // Right column: Party + Notes
   const rx = PAD + LEFT_W + COL_GAP;
   let ry = 290;
@@ -4883,33 +4921,35 @@ async function drawRunCard(canvas, entry, theme) {
     shownParty.forEach((m, idx) => {
       const im = partyImgs[idx];
       ctx.fillStyle = pal.paper2;
-      ctx.fillRect(rx, ry, 34, 34);
-      if (im) drawCoverImage(ctx, im, rx, ry, 34, 34, FACE_POSITION[m.ref]);
+      ctx.fillRect(rx, ry, FACE, FACE);
+      const form = monsterForm(gm, m);
+      if (im && form) drawMonster(ctx, im, rx, ry, FACE, form);
+      else if (im) drawCoverImage(ctx, im, rx, ry, FACE, FACE, FACE_POSITION[m.ref]);
       else {
         ctx.fillStyle = pal.ink3;
-        ctx.font = '17px "IM Fell English", Georgia, serif';
-        ctx.fillText((m.name || "?").charAt(0), rx + 11, ry + 23);
+        ctx.font = '20px "IM Fell English", Georgia, serif';
+        ctx.fillText((m.name || "?").charAt(0), rx + 15, ry + 29);
       }
       const killed = m.state === "dead" || m.soul;
       ctx.strokeStyle = killed ? pal.red : pal.rule2;
-      ctx.strokeRect(rx, ry, 34, 34);
+      ctx.strokeRect(rx, ry, FACE, FACE);
       if (killed) {
         ctx.save();
         ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(rx + 2, ry + 2); ctx.lineTo(rx + 32, ry + 32); ctx.moveTo(rx + 32, ry + 2); ctx.lineTo(rx + 2, ry + 32); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(rx + 2, ry + 2); ctx.lineTo(rx + FACE - 2, ry + FACE - 2); ctx.moveTo(rx + FACE - 2, ry + 2); ctx.lineTo(rx + 2, ry + FACE - 2); ctx.stroke();
         ctx.restore();
       }
       ctx.fillStyle = killed ? pal.ink3 : pal.ink;
       ctx.font = '600 17px "EB Garamond", Georgia, serif';
       const fate = m.state ? trFor(m.ref, (FATES[gm].find(f => f[0] === m.state) || [, ""])[1] || "") : "";
       const fateTxt = fateLabel(m.ref, m.state, fate, m.soul);
-      ctx.fillText(fitText(ctx, m.name, RIGHT_W - 44), rx + 44, ry + 15);
+      ctx.fillText(fitText(ctx, m.name, RIGHT_W - FACE - 10), rx + FACE + 10, ry + 19);
       if (fateTxt) {
         ctx.fillStyle = killed || m.state === "sacrificed" ? pal.red : pal.ink3;
         ctx.font = 'italic 15px "EB Garamond", Georgia, serif';
-        ctx.fillText(fitText(ctx, fateTxt, RIGHT_W - 44), rx + 44, ry + 32);
+        ctx.fillText(fitText(ctx, fateTxt, RIGHT_W - FACE - 10), rx + FACE + 10, ry + 37);
       }
-      ry += 44;
+      ry += ROW;
     });
     if (partyList.length > shownParty.length) {
       ctx.fillStyle = pal.ink3;
@@ -4917,24 +4957,6 @@ async function drawRunCard(canvas, entry, theme) {
       ctx.fillText("+" + (partyList.length - shownParty.length) + "…", rx + 44, ry + 8);
       ry += MORE_H;
     }
-  }
-
-  if (souls.length) {
-    ry += 30;
-    ctx.fillStyle = pal.red;
-    ctx.font = '400 22px "IM Fell English", Georgia, serif';
-    ctx.fillText(tr("Souls") + " (" + souls.length + ")", rx, ry);
-    ry += 14;
-    souls.forEach((ref, idx) => {
-      const x = rx + (idx % 2) * (RIGHT_W / 2), y = ry + Math.floor(idx / 2) * 40;
-      ctx.fillStyle = "#1d1a17"; // the soul art is made for a dark background
-      ctx.fillRect(x, y, 34, 34);
-      if (soulImgs[idx]) ctx.drawImage(soulImgs[idx], x, y, 34, 34);
-      ctx.fillStyle = pal.ink;
-      ctx.font = '16px "EB Garamond", Georgia, serif';
-      ctx.fillText(fitText(ctx, TERMINA_SOULS[ref], RIGHT_W / 2 - 46), x + 42, y + 22);
-    });
-    ry += Math.ceil(souls.length / 2) * 40;
   }
 
   if (noteLines.length) {
