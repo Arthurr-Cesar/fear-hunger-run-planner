@@ -285,6 +285,19 @@ test("Caligura can be marked moonscorched from Not met yet, even though he never
   eq(await tile(page, (await savedParty(page))[0].id).count(), 1);
 });
 
+test("mini panel: those who never join can be added as Died, which does not mean they turned", async page => {
+  await page.addInitScript(([key, a]) => { localStorage.setItem(key, JSON.stringify({ version: 2, game: a.game, g: {}, plan: {}, active: a, history: [] })); localStorage.setItem("fh-run-planner-lang", "en"); }, [KEY, run([])]);
+  await page.goto(base + "?mini=1");
+  const sel = page.locator(".mini-addsel");
+  const labels = await sel.locator("option").allTextContents();
+  for (const n of ["Caligura (died)", "Pav (died)", "August"]) assert.ok(labels.includes(n), n + " in " + labels);
+  assert.ok(!labels.includes("August (died)")); // plain August already means dead
+  assert.ok(!labels.includes("Levi (died)")); // joiners are marked from their card
+  await sel.selectOption({ label: "Caligura (died)" }, { force: true });
+  await sel.selectOption({ label: "Pav (died)" }, { force: true });
+  eq((await savedParty(page)).map(p => [p.ref, p.state]), [["caligura", "dead"], ["pav", "dead"]]);
+});
+
 /* ---- runner ---- */
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
 let failed = 0;

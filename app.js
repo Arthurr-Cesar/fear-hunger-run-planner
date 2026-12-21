@@ -4504,12 +4504,15 @@ function miniView(standalone) {
   };
   const addSel = rest.length ? h("select", { class: "mini-addsel", "aria-label": "Add / mark person..." },
     h("option", { value: "" }, "Add / mark person..."),
-    rest.map(r => h("option", { value: r.ref, disabled: (a.game === "fh1" && r.barred) || defaultFateFor(r, diffId) === null ? "disabled" : null }, r.name))) : null;
+    rest.map(r => h("option", { value: r.ref, disabled: (a.game === "fh1" && r.barred) || defaultFateFor(r, diffId) === null ? "disabled" : null }, r.name)),
+    /* Those who never join can be killed like anyone else (Caligura, Pav, August...): that gives their soul and does not mean they turned */
+    rest.filter(r => !r.joins && defaultFateFor(r, diffId) !== "dead").map(r => h("option", { value: r.ref + ":dead" }, raw(r.name + " (" + tr("Died").toLowerCase() + ")")))) : null;
   if (addSel) {
     addSel.addEventListener("change", () => {
-      const r = rest.find(x => x.ref === addSel.value);
+      const [ref, fate] = addSel.value.split(":");
+      const r = rest.find(x => x.ref === ref);
       addSel.value = "";
-      if (r) setFate(r, defaultFateFor(r, diffId));
+      if (r) setFate(r, fate || defaultFateFor(r, diffId));
     });
   }
   const partySec = miniSec("party", "Party", withYou.length + "/" + MAX_COMPANIONS,
