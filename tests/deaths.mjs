@@ -43,29 +43,36 @@ const getSaved = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)),
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
-test("clicking + Death opens panel with quick chips, logs death and updates count & journal", async page => {
+test("clicking + Death / reset opens panel with quick chips including Reset, logs and updates count & journal", async page => {
   await seedRun(page, mkRun());
   eq(await page.locator("#deathsPill").count(), 0);
   eq(await page.locator("#undoDeathBtn").count(), 0);
   await page.locator("#deathBtn").click();
   eq(await page.locator(".deathbox").count(), 1);
-  assert.ok(await page.locator(".deathchip").count() >= 5);
+  assert.ok(await page.locator(".deathchip").count() >= 6);
+  eq(await page.locator(".deathchip", { hasText: "Reset" }).count(), 1);
   await page.locator(".deathchip", { hasText: "Coin flip" }).click();
   eq(await page.locator('[data-note="death-cause"]').inputValue(), "Coin flip");
   await page.locator("#confirmDeathBtn").click();
   eq(await page.locator(".deathbox").count(), 0);
-  eq(await page.locator("#deathsPill").textContent(), "Deaths1");
-  eq(await page.locator("#deathBtn").textContent(), "+ Death (1)");
+  eq(await page.locator("#deathsPill").textContent(), "Deaths / resets1");
+  eq(await page.locator("#deathBtn").textContent(), "+ Death / reset (1)");
   eq(await page.locator("#undoDeathBtn").count(), 1);
-  eq(await page.locator("#journal .jentry.k-death .jtext").textContent(), "Died: Coin flip");
+  eq(await page.locator("#journal .jentry.k-death .jtext").textContent(), "Death / reset: Coin flip");
 });
 
-test("logging a blank death and undoing it reverts count and journal", async page => {
+test("logging a Reset chip and a blank death / reset, and undoing reverts count and journal", async page => {
   await seedRun(page, mkRun());
   await page.locator("#deathBtn").click();
+  await page.locator(".deathchip", { hasText: "Reset" }).click();
   await page.locator("#confirmDeathBtn").click();
-  eq(await page.locator("#deathsPill").textContent(), "Deaths1");
-  eq(await page.locator("#journal .jentry.k-death .jtext").textContent(), "Died");
+  eq(await page.locator("#deathsPill").textContent(), "Deaths / resets1");
+  eq(await page.locator("#journal .jentry.k-death .jtext").textContent(), "Death / reset: Reset");
+  await page.locator("#deathBtn").click();
+  await page.locator("#confirmDeathBtn").click();
+  eq(await page.locator("#deathsPill").textContent(), "Deaths / resets2");
+  eq(await page.locator("#journal .jentry.k-death .jtext").first().textContent(), "Death / reset");
+  await page.locator("#undoDeathBtn").click();
   await page.locator("#undoDeathBtn").click();
   eq(await page.locator("#deathsPill").count(), 0);
   eq(await page.locator("#undoDeathBtn").count(), 0);
@@ -130,7 +137,7 @@ test("Ironman: No, keep playing keeps Ironman broken and allows later Undo from 
 
 test("Portuguese UI labels and chips", async page => {
   await seedRun(page, mkRun([ironmanRule()]), "pt");
-  eq(await page.locator("#deathBtn").textContent(), "+ Morte");
+  eq(await page.locator("#deathBtn").textContent(), "+ Morte / reset");
   await page.locator("#deathBtn").click();
   assert.ok((await page.locator(".deathwarn").textContent()).includes("Ironman ativo"));
   await page.locator(".deathchip", { hasText: "Armadilha" }).click();
@@ -138,18 +145,18 @@ test("Portuguese UI labels and chips", async page => {
   eq(await page.locator(".deathprompt-q").textContent(), "Ironman quebrado. Run perdida?");
   eq(await page.locator("#imEndBtn").textContent(), "Sim, encerrar run (Morte)");
   eq(await page.locator("#imKeepBtn").textContent(), "Não, continuar jogando");
-  eq(await page.locator("#imUndoBtn").textContent(), "Desfazer morte");
+  eq(await page.locator("#imUndoBtn").textContent(), "Desfazer morte / reset");
 });
 
-test("Mini standalone view (?mini=1) supports death logging and undo", async page => {
+test("Mini standalone view (?mini=1) supports death / reset logging and undo", async page => {
   await seedRun(page, mkRun(), "en", "?mini=1");
-  eq(await page.locator(".mini-deathcount").textContent(), "Deaths: 0");
+  eq(await page.locator(".mini-deathcount").textContent(), "Deaths / resets: 0");
   await page.locator("#miniDeathBtn").click();
   await page.locator(".deathchip", { hasText: "Ambush" }).click();
   await page.locator("#miniConfirmDeathBtn").click();
-  eq(await page.locator(".mini-deathcount").textContent(), "Deaths: 1");
+  eq(await page.locator(".mini-deathcount").textContent(), "Deaths / resets: 1");
   await page.locator("#miniUndoDeathBtn").click();
-  eq(await page.locator(".mini-deathcount").textContent(), "Deaths: 0");
+  eq(await page.locator(".mini-deathcount").textContent(), "Deaths / resets: 0");
 });
 
 test("fits 390px phone with death panel open", async page => {
