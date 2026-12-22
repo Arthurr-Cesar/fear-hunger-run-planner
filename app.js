@@ -4174,8 +4174,11 @@ function soulList(a, diffId) {
       const none = soulImpossible(ref, diffId), has = got.includes(ref);
       const person = PEOPLE.find(p => p[0] === ref);
       return h("span", { class: "soulchip" + (has ? " got" : "") + (none ? " none" : ""), "data-soul": ref, title: none ? "Not possible in this mode: they start dead and cannot be fought." : null },
+        has ? h("span", { class: "soulmark", "aria-hidden": "true" }, raw("✓")) : null,
         h("img", { class: soulTone(ref), src: assetUrl(soulFile(ref)), alt: "", loading: DOC === document ? "lazy" : null }),
-        raw(TERMINA_SOULS[ref]), h("small", null, raw(person ? person[1] : "August")));
+        h("span", { class: "soultxt" },
+          h("span", { class: "soulname" }, raw(TERMINA_SOULS[ref])),
+          h("small", null, raw(person ? person[1] : "August"))));
     })));
 }
 function personCard(a, person, entry, cfs, warn) {
