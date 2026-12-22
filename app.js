@@ -2256,6 +2256,8 @@ const PT = {
  "Martyr effigy": "Efígie Martyr",
  "Ma'habre Beacon": "Beacon de Ma'habre",
  "Track affinity, sigils, circles and key route items during the run.": "Marque afinidades, sigilos, círculos e itens-chave durante a run.",
+ "Tap a row to add one. Affinity is three marks: tap one to fill up to it, and tap that mark again to step back.": "Toque a linha para somar um. A afinidade são três traços: toque um para preencher até ele e toque de novo para voltar.",
+ "Tap again to step back": "Toque de novo para voltar",
  "Save card (PNG)": "Salvar cartão (PNG)",
  "Run summary card": "Cartão resumo da run",
  "Download PNG": "Baixar PNG",
@@ -3450,25 +3452,27 @@ function trackSummary(a) {
 }
 function trackerContent(a) {
   const def = TRACK_DEF[a.game], t = sanitizeTrack(a.game, a.track);
+  const countRow = ([k, label]) => {
+    const cur = t.counts[k] || 0;
+    const name = label.endsWith(" sigils") ? label.slice(0, -7) : label;
+    return h("div", { class: "cnt-row" + (cur ? " has" : "") },
+      h("button", { type: "button", class: "cnt-sub", "aria-label": tr("Remove") + " " + tr(label), disabled: cur <= 0 ? "disabled" : null, onclick: () => bumpTrackCount(k, -1) }, raw("−")),
+      h("button", { type: "button", class: "cnt-add", "aria-label": tr("Add") + " " + tr(label), onclick: () => bumpTrackCount(k, 1) },
+        h("span", { class: "cnt-name" }, name),
+        h("span", { class: "cnt-val" }, raw(String(cur))),
+        h("span", { class: "cnt-plus", "aria-hidden": "true" }, raw("+"))));
+  };
   return [
     h("div", { class: "track-sub" }, "God affinity"),
     h("div", { class: "aff-list" }, def.aff.map(([k, label]) => {
       const cur = t.affinity[k] || 0;
-      return h("div", { class: "aff-row" },
-        h("span", null, label),
-        h("div", { class: "aff-pips", role: "group", "aria-label": label }, [0, 1, 2, 3].map(n =>
-          h("button", { type: "button", class: "pip", "aria-pressed": String(cur === n), onclick: () => setTrackAff(k, n) }, raw(String(n))))));
+      return h("div", { class: "aff-row" + (cur ? " has" : "") },
+        h("span", { class: "aff-name" }, label),
+        h("div", { class: "aff-pips", role: "group", "aria-label": label }, [1, 2, 3].map(n =>
+          h("button", { type: "button", class: "mark" + (n <= cur ? " on" : "") + (n === cur ? " now" : ""), "aria-pressed": String(n === cur), "aria-label": label + " " + n, title: n === cur ? "Tap again to step back" : null, onclick: () => setTrackAff(k, cur === n ? n - 1 : n) }, raw(String(n))))));
     })),
     h("div", { class: "track-sub" }, a.game === "fh2" ? "Sigils & items" : "Circles & items"),
-    h("div", { class: "cnt-list" }, def.counts.map(([k, label]) => {
-      const cur = t.counts[k] || 0;
-      return h("div", { class: "cnt-row" },
-        h("span", null, label),
-        h("div", { class: "cnt-btns" },
-          h("button", { type: "button", class: "pip", "aria-label": tr("Remove") + " " + tr(label), disabled: cur <= 0 ? "disabled" : null, onclick: () => bumpTrackCount(k, -1) }, raw("−")),
-          h("span", { class: "cnt-val" }, raw(String(cur))),
-          h("button", { type: "button", class: "pip", "aria-label": tr("Add") + " " + tr(label), onclick: () => bumpTrackCount(k, 1) }, raw("+"))));
-    })),
+    h("div", { class: "cnt-list" }, def.counts.map(countRow)),
     h("div", { class: "track-sub" }, "Key progress"),
     h("div", { class: "track-checks" }, def.checks.map(([k, label]) => check(label, !!t.checks[k], v => toggleTrackCheck(k, v))))
   ];
@@ -3476,7 +3480,7 @@ function trackerContent(a) {
 function trackerSection(a) {
   return h("section", { class: "sec", id: "tracker" },
     h("div", { class: "spread" }, h("h2", null, "Tracker"), h("span", { class: "count" }, trackSummary(a))),
-    h("p", { class: "t meta" }, "Track affinity, sigils, circles and key route items during the run."),
+    h("p", { class: "t meta" }, "Tap a row to add one. Affinity is three marks: tap one to fill up to it, and tap that mark again to step back."),
     trackerContent(a));
 }
 function journalSection(a) {

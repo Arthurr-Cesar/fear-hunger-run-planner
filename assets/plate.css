@@ -349,7 +349,8 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable} /* the page stay
 /* fingers need taller targets than a mouse pointer */
 @media (pointer:coarse){
   button.btn.small,.chips button{min-height:36px}
-  button.pip{min-height:36px;min-width:36px}
+  button.pip,button.mark{min-height:36px;min-width:36px}
+  .cnt-sub{min-height:42px}
   .actionsel{min-height:36px;font-size:16px}
   .deadbtn{min-height:36px;min-width:52px}
   summary{padding-block:6px}
@@ -501,20 +502,34 @@ button.btn.small.mini-act{min-width:30px;padding:2px 7px;font-size:14px;line-hei
 .mini-jitem.k-failed .jtext,.mini-jitem.k-broken .jtext{color:var(--red)}
 .mini-jitem.k-done .jtext{color:var(--done)}
 
-/* run tracker: god affinity, sigils/circles and key items */
-.track-sub{font:400 15px "IM Fell English",serif;color:var(--ink2);margin:10px 0 4px}
+/* run tracker: tap the row to add; affinity is three marks, empty until you fill them */
+.track-sub{font:400 15px "IM Fell English",serif;color:var(--ink2);margin:12px 0 4px}
 .track-sub:first-child{margin-top:0}
 .aff-list,.cnt-list{display:flex;flex-direction:column;gap:4px}
-.aff-row,.cnt-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--rule);font-size:14.5px}
-.aff-row:first-child,.cnt-row:first-child{border-top:0}
-.aff-pips,.cnt-btns{display:flex;align-items:center;gap:3px;flex:none}
-button.pip{font:inherit;font-size:13px;min-width:24px;padding:1px 6px;cursor:pointer;background:var(--field);color:var(--ink2);border:1px solid var(--rule2);border-radius:2px}
-button.pip:hover{border-color:var(--ink);color:var(--ink)}
-button.pip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.cnt-val{min-width:22px;text-align:center;font-weight:600;font-variant-numeric:lining-nums tabular-nums}
-.track-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 10px;margin-top:4px}
-.mini-shell .track-checks{grid-template-columns:1fr}
-.track-checks label.chk{font-size:14.5px}
+.aff-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;padding:3px 0;border-top:1px solid var(--rule);font-size:15.5px}
+.aff-row:first-child{border-top:0}
+.aff-name{min-width:0;color:var(--ink)}
+.aff-row.has .aff-name{font-weight:600}
+.aff-pips{display:flex;align-items:center;gap:4px;flex:none}
+button.mark{font:inherit;font-size:14px;font-variant-numeric:lining-nums tabular-nums;width:36px;height:32px;padding:0;cursor:pointer;background:transparent;color:var(--ink3);border:1px solid var(--rule2);border-radius:2px}
+button.mark:hover{border-color:var(--ink);color:var(--ink)}
+button.mark.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+button.mark.now{box-shadow:inset 0 0 0 1px var(--paper)}
+.cnt-row{display:flex;align-items:stretch;gap:4px}
+.cnt-add{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 8px 4px 10px;background:transparent;color:var(--ink);border:1px solid var(--rule);border-radius:2px;cursor:pointer;font:inherit;font-size:15.5px;text-align:left}
+.cnt-add:hover{border-color:var(--ink)}
+.cnt-name{flex:1;min-width:0}
+.cnt-row.has .cnt-name{font-weight:600}
+.cnt-val{min-width:1.4em;text-align:right;font-weight:600;font-variant-numeric:lining-nums tabular-nums;color:var(--ink3)}
+.cnt-row.has .cnt-val{color:var(--ink)}
+.cnt-plus{flex:none;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--rule2);border-radius:2px;font-size:18px;line-height:1}
+.cnt-sub{flex:none;width:36px;background:transparent;color:var(--ink3);border:1px solid transparent;border-radius:2px;cursor:pointer;font:inherit;font-size:18px;line-height:1}
+.cnt-sub:hover:not(:disabled){border-color:var(--rule2);color:var(--ink)}
+.cnt-sub:disabled{opacity:.28;cursor:default}
+.track-checks{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.track-checks label.chk{align-items:center;min-height:40px;padding:4px 10px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
+.track-checks label.chk input{margin-top:0}
+.track-checks label.chk:has(input:checked){border-color:var(--done);background:var(--donewash)}
 .track-checks label.chk .txt.done{color:var(--ink);text-decoration:none}
 
 /* run history ledger & dossier cards */
