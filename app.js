@@ -457,6 +457,8 @@ const drafts = {};
 let rolled = "";
 let dragInfo = null;
 let confirmEnd = false;
+let deathPanelOpen = false;
+let ironmanPrompt = null; // { deathId, ruleId } shown right after a death breaks Ironman
 let openMember = null; // party member whose fate buttons are showing; never saved
 let viewPlan = false; // while a run is active, allow peeking at the planning page
 let S = null;
@@ -1041,6 +1043,8 @@ function sanitizeRunRule(it) {
   b.broken = typeof it.broken === "boolean" ? it.broken : it.status === "failed";
   b.brokenAt = typeof it.brokenAt === "string" ? it.brokenAt : "";
   b.brokenBy = typeof it.brokenBy === "string" ? it.brokenBy : "";
+  b.brokenReason = typeof it.brokenReason === "string" ? it.brokenReason : "";
+  b.brokenDeathId = typeof it.brokenDeathId === "string" ? it.brokenDeathId : "";
   return b;
 }
 function sanitizeParty(arr) {
@@ -1049,7 +1053,7 @@ function sanitizeParty(arr) {
 }
 /* ---------- run journal: what happened, in order ---------- */
 const PHASES = [1, 2, 3].flatMap(d => ["Morning", "Evening", "Night"].map(p => "Day " + d + " " + p));
-const LOG_KINDS = ["start", "fate", "done", "failed", "broken", "sleep", "note", "end"];
+const LOG_KINDS = ["start", "fate", "done", "failed", "broken", "sleep", "death", "note", "end"];
 const FATE_STATES = ["with", "left", "train", "bop", "met", "moonscorched", "sacrificed", "married", "dead"];
 const LOG_MAX = 400;
 const FATE_LINE = { with: "{name} joined the party.", left: "{name} was left behind.", train: "{name} was left on the train.", bop: "{name} was left at PRHVL Bop.", met: "Met {name}.", moonscorched: "{name} turned moonscorched.", sacrificed: "{name} was sacrificed.", married: "{name} was married.", dead: "{name} died." };
@@ -1150,7 +1154,7 @@ function sanitizeHistory(arr) {
       if (!action && kind === "boss") { const m = /^(Defeat|Avoid|Escape)\b/i.exec(String(r.text ?? "")); if (m) action = m[1].toLowerCase(); }
       return { text: String(r.text ?? ""), kind, action, status: ["done", "failed"].includes(r.status) ? r.status : "open" };
     }) : null;
-    let rules = Array.isArray(x.rules) ? x.rules.filter(r => r && typeof r === "object").map(r => ({ text: String(r.text ?? ""), kind: String(r.kind ?? "rule"), broken: !!r.broken, brokenAt: typeof r.brokenAt === "string" ? r.brokenAt : "", brokenBy: typeof r.brokenBy === "string" ? r.brokenBy : "" })) : null;
+    let rules = Array.isArray(x.rules) ? x.rules.filter(r => r && typeof r === "object").map(r => ({ text: String(r.text ?? ""), kind: String(r.kind ?? "rule"), broken: !!r.broken, brokenAt: typeof r.brokenAt === "string" ? r.brokenAt : "", brokenBy: typeof r.brokenBy === "string" ? r.brokenBy : "", brokenReason: typeof r.brokenReason === "string" ? r.brokenReason : "" })) : null;
     if (!rules && results) {
       // v2 history: split house-rule entries out of the ordered results.
       rules = results.filter(r => r.kind === "rule").map(r => ({ text: r.text, kind: r.kind, broken: r.status === "failed", brokenAt: "" }));
@@ -1168,6 +1172,7 @@ function sanitizeHistory(arr) {
       outcome: ["win", "death", "abandoned"].includes(x.outcome) ? x.outcome : null,
       ending: typeof x.ending === "string" ? x.ending : "",
       note: typeof x.note === "string" ? x.note : "",
+      deaths: Number.isInteger(x.deaths) && x.deaths >= 0 ? x.deaths : null,
       snap: x.snap ? sanitizeSnapshot(x.snap) : null,
       track: x.track ? sanitizeTrack(x.game === "fh1" ? "fh1" : "fh2", x.track) : null
     };
@@ -2264,7 +2269,26 @@ const PT = {
  "Light card": "Cartão claro",
  "Dark card": "Cartão escuro",
  "Victory": "Vitória",
- "Card downloaded.": "Cartão baixado."
+ "Card downloaded.": "Cartão baixado.",
+ "+ Death": "+ Morte",
+ "Deaths": "Mortes",
+ "Undo death": "Desfazer morte",
+ "Log death": "Registrar morte",
+ "How did you die? (optional)": "Como morreu? (opcional)",
+ "How did you die? / Reason for breaking Ironman": "Como morreu? / Motivo de quebrar o Ironman",
+ "Ironman is active — logging a death will mark it Broken.": "Ironman ativo — registrar uma morte marcará a regra como Quebrada.",
+ "Ironman broken. Run lost?": "Ironman quebrado. Run perdida?",
+ "Reason for breaking Ironman (optional)": "Motivo de quebrar o Ironman (opcional)",
+ "Yes, end run (Death)": "Sim, encerrar run (Morte)",
+ "No, keep playing": "Não, continuar jogando",
+ "Last death undone.": "Última morte desfeita.",
+ "Death undone and Ironman restored.": "Morte desfeita e Ironman restaurado.",
+ "Enemy / boss": "Inimigo / chefe",
+ "Trap": "Armadilha",
+ "Bleeding / infection": "Sangramento / infecção",
+ "Hunger / Mind": "Fome / Mente",
+ "Limb loss": "Perda de membro",
+ "Ambush": "Emboscada"
 };
 let ptNames = null;
 function ptInit() {
@@ -2292,6 +2316,10 @@ const ptRolled = s => s.replace(" on ", " em ").replace("no house rules", "sem r
 const known = (n, out) => ptNames.has(n) ? out : null;
 const PT_RE = [
   [/^Ending ([A-Z]+)$/, e => "Final " + e],
+  [/^Death #(\d+) logged\.$/, n => "Morte #" + n + " registrada."],
+  [/^\+ Death \((\d+)\)$/, n => "+ Morte (" + n + ")"],
+  [/^Undo last death: (.+)$/, t => "Desfazer última morte: " + t],
+  [/^Deaths: (\d+)$/, n => "Mortes: " + n],
   [/^(.+)'s run$/, n => "Run de " + n],
   [/^(\d+) (?:entry|entries)$/, n => n + (n === "1" ? " registro" : " registros")],
   [/^Entry (\d+) of (\d+)(.*)$/, (i, n, rest) => "Registro " + i + " de " + n + rest],
@@ -2469,7 +2497,9 @@ function toggleLang() {
 let DOC = document;
 const raw = s => DOC.createTextNode(s);
 const typed = it => it.kind === "custom" || it.kind === "goal" ? raw(it.text) : it.text;
-const logNode = e => e.k === "note" ? raw(e.t) : logLine(e);
+const logNode = e => e.k === "note" ? raw(e.t)
+  : e.k === "death" ? (e.t ? [tr("Died") + ": ", raw(e.t)] : tr("Died"))
+  : logLine(e);
 function h(tag, attrs, ...kids) {
   const el = DOC.createElement(tag);
   if (attrs) for (const k of Object.keys(attrs)) {
@@ -2967,7 +2997,7 @@ function startRun() {
     track: sanitizeTrack(game(), null)
   };
   S.active.log = [logEntry(S.active, "start", { n: start.name, r: start.id })];
-  confirmEnd = false; viewPlan = false; rolled = "";
+  confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; drafts.deathCause = ""; drafts.ironmanReason = ""; viewPlan = false; rolled = "";
   save(); render();
   window.scrollTo(0, 0);
 }
@@ -3077,7 +3107,7 @@ function toggleBroken(id) {
   updActive(a => {
     const r = a.rules.find(x => x.id === id);
     if (!r) return a;
-    return { ...a, rules: a.rules.map(x => x.id === id ? { ...x, broken: !x.broken, brokenAt: x.broken ? "" : nowStamp(), brokenBy: "" } : x), log: brokenLog(a, r, !r.broken) };
+    return { ...a, rules: a.rules.map(x => x.id === id ? { ...x, broken: !x.broken, brokenAt: x.broken ? "" : nowStamp(), brokenBy: "", brokenReason: "", brokenDeathId: "" } : x), log: brokenLog(a, r, !r.broken) };
   });
 }
 /* "Fought it" on a boss in a rule's list: the rule is Broken and remembers which boss. */
@@ -3197,10 +3227,11 @@ function endRun(outcome) {
     id: uid(), date: today(), started: a.started, game: a.game, start: a.start, diff: a.diff,
     challenges: a.items.map(it => it.text),
     results: a.items.map(it => ({ text: it.text + (it.cond ? " (" + it.cond + ")" : ""), kind: it.kind, action: it.kind === "boss" ? (it.action || null) : null, status: it.status })),
-    rules: a.rules.map(r => ({ text: r.text, kind: r.kind, broken: !!r.broken, brokenAt: r.brokenAt || "", brokenBy: r.brokenBy || "" })),
+    rules: a.rules.map(r => ({ text: r.text, kind: r.kind, broken: !!r.broken, brokenAt: r.brokenAt || "", brokenBy: r.brokenBy || "", brokenReason: r.brokenReason || "" })),
     party: a.party.map(p => p.name + (p.state && p.state !== "with" ? " (" + (FATES[a.game].find(f => f[0] === p.state) || [, p.state])[1].toLowerCase() + ")" : "")),
     outcome, ending: outcome === "win" ? (drafts.ending || "").trim() : "",
     note: a.notes,
+    deaths: runDeaths(a).length,
     track: sanitizeTrack(a.game, a.track)
   };
   const closing = { ...a, log: addLog(a, logEntry(a, "end", { t: outcome, n: entry.ending })) };
@@ -3208,7 +3239,7 @@ function endRun(outcome) {
   S.history = S.history.concat([entry]);
   S.game = a.game;
   S.active = null;
-  drafts.ending = ""; confirmEnd = false; viewPlan = false;
+  drafts.ending = ""; confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; drafts.deathCause = ""; drafts.ironmanReason = ""; viewPlan = false;
   save(); render();
   window.scrollTo(0, 0);
   toast("Run saved to history.");
@@ -3232,7 +3263,16 @@ function moonscorchAtNight3(a) {
 }
 function sleepOnce() {
   updActive(a => {
-    const ph = a.phase || 0;
+    const deaths = runDeaths(a);
+  const lastDeath = deaths.length ? deaths[deaths.length - 1] : null;
+  const deathBar = h("div", { class: "mini-deathbar" },
+    h("span", { class: "mini-deathcount" }, "Deaths: " + deaths.length),
+    h("div", { class: "mini-deathacts" },
+      btn("+ Death", () => deathPanelOpen ? closeDeathPanel() : openDeathPanel(), "small danger", { id: "miniDeathBtn", "aria-expanded": String(deathPanelOpen || !!ironmanPrompt) }),
+      lastDeath ? btn("Undo", undoLastDeath, "quiet small", { id: "miniUndoDeathBtn", title: lastDeath.t ? "Undo last death: " + lastDeath.t : "Undo death" }) : null));
+  const miniDeathBox = deathPanel(a, true);
+
+  const ph = a.phase || 0;
     if (ph >= PHASES.length - 1) return a;
     const b = { ...a, phase: ph + 1 };
     return moonscorchAtNight3({ ...b, log: addLog(b, logEntry(b, "sleep", {})) });
@@ -3267,10 +3307,101 @@ function toggleTrackCheck(id, val) {
     return { ...a, track: t };
   });
 }
-function removeLog(id) { updActive(a => ({ ...a, log: (a.log || []).filter(e => e.id !== id) })); }
+const DEATH_CAUSES = ["Coin flip", "Enemy / boss", "Trap", "Bleeding / infection", "Hunger / Mind", "Limb loss", "Ambush"];
+const runDeaths = a => ((a && a.log) || []).filter(e => e.k === "death");
+const histDeathCount = x => Number.isInteger(x && x.deaths) ? x.deaths : ((x && x.snap && Array.isArray(x.snap.log)) ? x.snap.log.filter(e => e.k === "death").length : 0);
+const activeIronman = a => ((a && a.rules) || []).find(r => r.kind === "rule" && r.ref === "ironman" && !r.broken) || null;
+function openDeathPanel() {
+  if (!S.active) return;
+  deathPanelOpen = true;
+  ironmanPrompt = null;
+  render();
+  const el = document.querySelector('[data-note="death-cause"]');
+  if (el) el.focus();
+}
+function closeDeathPanel() {
+  deathPanelOpen = false;
+  ironmanPrompt = null;
+  drafts.deathCause = "";
+  drafts.ironmanReason = "";
+  render();
+}
+function logDeath(rawCause) {
+  if (!S.active) return;
+  const cause = (typeof rawCause === "string" ? rawCause : (drafts.deathCause || "")).trim().slice(0, 300);
+  let brokeIm = null, deathId = null, total = 0;
+  updActive(a => {
+    const entry = logEntry(a, "death", { t: cause });
+    deathId = entry.id;
+    let log = addLog(a, entry);
+    let rules = a.rules;
+    const im = activeIronman(a);
+    if (im) {
+      brokeIm = im.id;
+      rules = a.rules.map(x => x.id === im.id ? { ...x, broken: true, brokenAt: nowStamp(), brokenBy: "", brokenReason: cause, brokenDeathId: entry.id } : x);
+      log = brokenLog({ ...a, log }, im, true);
+    }
+    total = log.filter(e => e.k === "death").length;
+    return { ...a, rules, log };
+  }, false);
+  drafts.deathCause = "";
+  deathPanelOpen = false;
+  if (brokeIm) {
+    ironmanPrompt = { deathId, ruleId: brokeIm };
+    drafts.ironmanReason = cause;
+    render();
+  } else {
+    ironmanPrompt = null;
+    render();
+    toast("Death #" + total + " logged.");
+  }
+}
+function saveIronmanReason(val) {
+  if (!S.active || !ironmanPrompt) return;
+  const reason = (typeof val === "string" ? val : (drafts.ironmanReason || "")).trim().slice(0, 300);
+  const { deathId, ruleId } = ironmanPrompt;
+  updActive(a => ({
+    ...a,
+    rules: a.rules.map(r => r.id === ruleId ? { ...r, brokenReason: reason } : r),
+    log: (a.log || []).map(e => e.id === deathId ? { ...e, t: reason } : e)
+  }), false);
+}
+function undoDeathById(id) {
+  if (!S.active || !id) return;
+  let restoredIm = false;
+  updActive(a => {
+    const linked = (a.rules || []).find(r => r.broken && r.brokenDeathId === id);
+    let log = (a.log || []).filter(e => e.id !== id);
+    let rules = a.rules;
+    if (linked) {
+      restoredIm = true;
+      rules = a.rules.map(r => r.id === linked.id ? { ...r, broken: false, brokenAt: "", brokenBy: "", brokenReason: "", brokenDeathId: "" } : r);
+      log = brokenLog({ ...a, log }, linked, false);
+    }
+    return { ...a, rules, log };
+  }, false);
+  if (ironmanPrompt && ironmanPrompt.deathId === id) {
+    ironmanPrompt = null;
+    drafts.ironmanReason = "";
+  }
+  render();
+  toast(restoredIm ? "Death undone and Ironman restored." : "Last death undone.");
+}
+function undoLastDeath() {
+  const ds = runDeaths(S.active);
+  if (!ds.length) return;
+  undoDeathById(ds[ds.length - 1].id);
+}
+function removeLog(id) {
+  if (!S.active) return;
+  const entry = (S.active.log || []).find(e => e.id === id);
+  if (entry && entry.k === "death") { undoDeathById(id); return; }
+  updActive(a => ({ ...a, log: (a.log || []).filter(e => e.id !== id) }));
+}
 function logLine(e) {
   const fill = (tpl, name) => tr(tpl).replace("{name}", name);
   if (e.k === "note") return e.t;
+  if (e.k === "death") return e.t ? tr("Died") + ": " + e.t : tr("Died");
   if (e.k === "fate") return trFor(e.r, FATE_LINE[e.s] || "{name}").replace("{name}", e.n);
   if (e.k === "sleep") { const p = tr(PHASES[e.ph] || "?"); return fill(LOG_LINE.sleep, LANG === "pt" ? p.charAt(0).toLowerCase() + p.slice(1) : p); }
   if (e.k === "end") return (Object.hasOwn(END_LINE, e.t) ? tr(END_LINE[e.t]) : "") + (e.n ? " " + e.n : "");
@@ -3384,6 +3515,7 @@ function viewerView() {
   const outcomeLabel = { win: "Win / ending", death: "Death", abandoned: "Abandoned" };
   const n = v.log.length, cur = Math.min(slide, Math.max(0, n - 1));
   const fates = FATE_TEXT(v.game);
+  const vDeaths = v.log.filter(e => e.k === "death").length;
   return [
     h("section", { class: "sec hero", id: "viewer" },
       portrait(v.game, v.own, name, "you"),
@@ -3396,7 +3528,8 @@ function viewerView() {
           v.started ? h("span", { class: "pill" }, h("b", null, "Started"), v.started) : null,
           v.ended ? h("span", { class: "pill" }, h("b", null, "Ended"), v.ended) : null,
           v.outcome ? h("span", { class: "pill" }, h("b", null, "Outcome"), outcomeLabel[v.outcome], v.ending ? [": ", raw(v.ending)] : null) : h("span", { class: "pill" }, h("b", null, "Status"), "In progress"),
-          v.phase >= 0 ? h("span", { class: "pill" }, h("b", null, "Time"), tr(PHASES[v.phase])) : null),
+          v.phase >= 0 ? h("span", { class: "pill" }, h("b", null, "Time"), tr(PHASES[v.phase])) : null,
+          vDeaths ? h("span", { class: "pill deathpill" }, h("b", null, "Deaths"), String(vDeaths)) : null),
         meta("Active challenges: " + done + " done, " + failed + " failed, " + (v.items.length - done - failed) + " open" + (v.rules.length ? ". Rules kept: " + v.rules.filter(x => !x.b).length + "/" + v.rules.length + "." : ".")),
         h("p", { class: "meta" }, "Someone shared this run with you. Nothing here changes your own planner."),
         h("div", { class: "inline" }, btn("Close and open my planner", closeViewer, "primary small", { id: "closeViewer" })))),
@@ -3431,6 +3564,15 @@ function viewerView() {
 /* ---------- run view panels ---------- */
 function timePanel(a) {
   if (!tracksTime(a)) return null;
+  const deaths = runDeaths(a);
+  const lastDeath = deaths.length ? deaths[deaths.length - 1] : null;
+  const deathBar = h("div", { class: "mini-deathbar" },
+    h("span", { class: "mini-deathcount" }, "Deaths: " + deaths.length),
+    h("div", { class: "mini-deathacts" },
+      btn("+ Death", () => deathPanelOpen ? closeDeathPanel() : openDeathPanel(), "small danger", { id: "miniDeathBtn", "aria-expanded": String(deathPanelOpen || !!ironmanPrompt) }),
+      lastDeath ? btn("Undo", undoLastDeath, "quiet small", { id: "miniUndoDeathBtn", title: lastDeath.t ? "Undo last death: " + lastDeath.t : "Undo death" }) : null));
+  const miniDeathBox = deathPanel(a, true);
+
   const ph = a.phase || 0;
   return h("section", { class: "sec", id: "time" },
     h("div", { class: "spread" }, h("h2", null, "Time"), h("span", { class: "count", id: "phaseNow" }, tr(PHASES[ph]))),
@@ -3517,7 +3659,7 @@ function importJSONText(text) {
   if (!p || typeof p !== "object" || !p.g || typeof p.g !== "object") { toast("Restore failed: this is not a planner backup."); return false; }
   if (!confirm(tr("Restore this backup? It replaces the plan, any run in progress, notes, your sections and the run history for both games."))) return false;
   const before = S;
-  rolled = ""; confirmEnd = false; viewPlan = false;
+  rolled = ""; confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; drafts.deathCause = ""; drafts.ironmanReason = ""; viewPlan = false;
   try { S = migrate(p); render(); }
   catch (e) { S = before; render(); toast("Restore failed: this is not a planner backup."); return false; }
   save();
@@ -3585,7 +3727,7 @@ function loadShared() {
 function resetAll() {
   S = migrate(null);
   for (const k of Object.keys(drafts)) delete drafts[k];
-  rolled = ""; confirmEnd = false; viewPlan = false;
+  rolled = ""; confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; drafts.deathCause = ""; drafts.ironmanReason = ""; viewPlan = false;
   save(); render();
   toast("Planner reset.");
 }
@@ -3975,7 +4117,7 @@ function historyList(rows) {
           h("span", { class: "hist-rule-text" }, typed(r)),
           h("span", { class: "hist-rule-state " + (r.broken ? "is-broken" : "is-kept") },
             r.broken
-              ? ["Broken", r.brokenAt ? " · " + r.brokenAt : "", r.brokenBy ? [" · ", tr("fought"), " ", r.brokenBy] : ""]
+              ? ["Broken", r.brokenAt ? " · " + r.brokenAt : "", r.brokenBy ? [" · ", tr("fought"), " ", r.brokenBy] : r.brokenReason ? [" · ", raw(r.brokenReason)] : ""]
               : "Kept"))))
       : h("span", { class: "meta" }, "None")) : h("span", { class: "meta" }, "—");
     const partyNode = x.party ? (x.party.length
@@ -3986,6 +4128,8 @@ function historyList(rows) {
     const metaParts = [h("span", { class: "hist-game" }, gameLabel)];
     if (x.diff) metaParts.push(h("span", { class: "hist-sep", "aria-hidden": "true" }, "·"), h("span", { class: "hist-diff" }, x.diff));
     if (x.date) metaParts.push(h("span", { class: "hist-sep", "aria-hidden": "true" }, "·"), h("span", { class: "hist-date" }, x.date));
+    const xDeaths = histDeathCount(x);
+    if (xDeaths > 0) metaParts.push(h("span", { class: "hist-sep", "aria-hidden": "true" }, "·"), h("span", { class: "hist-deaths" }, raw(xDeaths + " " + tr(xDeaths === 1 ? "death" : "deaths"))));
     return h("article", { class: "hist-entry" + (x.outcome ? " is-" + x.outcome : ""), "data-hist": x.id },
       h("header", { class: "hist-entry-head" },
         h("div", { class: "hist-id" },
@@ -4243,6 +4387,80 @@ function rosterBoard(a, cfs, warn) {
       h("button", { type: "button", class: "deadbtn", "aria-label": r.name + " died", onclick: () => setFate(r, "dead") }, "Died")))),
     h("div", { class: "addline" }, pinput, btn("Add", addP, null, { id: "addPartyBtn" })));
 }
+function deathPanel(a, mini) {
+  if (ironmanPrompt && (a.log || []).some(e => e.id === ironmanPrompt.deathId)) {
+    const inp = h("input", {
+      type: "text",
+      placeholder: "Reason for breaking Ironman (optional)",
+      "aria-label": "Reason for breaking Ironman (optional)",
+      "data-note": mini ? "mini-im-reason" : "im-reason"
+    });
+    inp.value = drafts.ironmanReason || "";
+    const syncChips = () => {
+      const cur = inp.value.trim();
+      chipBtns.forEach(([label, b]) => b.classList.toggle("on", cur === label));
+    };
+    inp.addEventListener("input", () => {
+      drafts.ironmanReason = inp.value;
+      saveIronmanReason(inp.value);
+      syncChips();
+    });
+    const chipBtns = DEATH_CAUSES.map(c => {
+      const label = tr(c);
+      const b = btn(c, () => {
+        inp.value = inp.value.trim() === label ? "" : label;
+        drafts.ironmanReason = inp.value;
+        saveIronmanReason(inp.value);
+        syncChips();
+        inp.focus();
+      }, "small deathchip" + (inp.value.trim() === label ? " on" : ""));
+      return [label, b];
+    });
+    return h("div", { class: "deathbox ironman-prompt", role: "region", "aria-label": "Ironman broken. Run lost?" },
+      h("p", { class: "deathprompt-q" }, "Ironman broken. Run lost?"),
+      h("div", { class: "chips deathchips" }, chipBtns.map(x => x[1])),
+      h("div", { class: "addline" }, inp),
+      h("div", { class: "inline" },
+        btn("Yes, end run (Death)", () => { saveIronmanReason(inp.value); endRun("death"); }, "danger" + (mini ? " small" : ""), { id: mini ? "miniImEndBtn" : "imEndBtn" }),
+        btn("No, keep playing", () => { saveIronmanReason(inp.value); closeDeathPanel(); }, mini ? "small" : null, { id: mini ? "miniImKeepBtn" : "imKeepBtn" }),
+        btn("Undo death", () => undoDeathById(ironmanPrompt.deathId), "quiet" + (mini ? " small" : ""), { id: mini ? "miniImUndoBtn" : "imUndoBtn" })));
+  }
+  if (!deathPanelOpen) return null;
+  const im = activeIronman(a);
+  const inp = h("input", {
+    type: "text",
+    placeholder: im ? "How did you die? / Reason for breaking Ironman" : "How did you die? (optional)",
+    "aria-label": im ? "How did you die? / Reason for breaking Ironman" : "How did you die? (optional)",
+    "data-note": mini ? "mini-death" : "death-cause"
+  });
+  inp.value = drafts.deathCause || "";
+  const syncChips = () => {
+    const cur = inp.value.trim();
+    chipBtns.forEach(([label, b]) => b.classList.toggle("on", cur === label));
+  };
+  inp.addEventListener("input", () => { drafts.deathCause = inp.value; syncChips(); });
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); logDeath(inp.value); }
+    else if (e.key === "Escape") { e.preventDefault(); closeDeathPanel(); }
+  });
+  const chipBtns = DEATH_CAUSES.map(c => {
+    const label = tr(c);
+    const b = btn(c, () => {
+      inp.value = inp.value.trim() === label ? "" : label;
+      drafts.deathCause = inp.value;
+      syncChips();
+      inp.focus();
+    }, "small deathchip" + (inp.value.trim() === label ? " on" : ""));
+    return [label, b];
+  });
+  return h("div", { class: "deathbox", role: "region", "aria-label": "Log death" },
+    im ? h("p", { class: "deathwarn" }, "Ironman is active — logging a death will mark it Broken.") : null,
+    h("div", { class: "chips deathchips" }, chipBtns.map(x => x[1])),
+    h("div", { class: "addline" },
+      inp,
+      btn("Log death", () => logDeath(inp.value), "danger" + (mini ? " small" : ""), { id: mini ? "miniConfirmDeathBtn" : "confirmDeathBtn" }),
+      btn("Cancel", closeDeathPanel, "quiet" + (mini ? " small" : ""), { id: mini ? "miniCancelDeathBtn" : "cancelDeathBtn" })));
+}
 function activeView() {
   const a = S.active;
   const d = DATA[a.game];
@@ -4287,6 +4505,8 @@ function activeView() {
   const own = ownRef(a);
   const ownName = a.start.replace(/\s*\(.*\)$/, "");
   const ownFile = own && PORTRAIT_FILES[a.game][own];
+  const deaths = runDeaths(a);
+  const lastDeath = deaths.length ? deaths[deaths.length - 1] : null;
   const sections = [
     h("section", { class: "sec hero", id: "active" },
       portrait(a.game, own, ownName || "?", "you"),
@@ -4298,15 +4518,19 @@ function activeView() {
         h("span", { class: "pill" }, h("b", null, "Difficulty"), a.diff),
         a.started ? h("span", { class: "pill" }, h("b", null, "Started"), a.started) : null,
         rules.length ? h("span", { class: "pill rulespill", id: "rulesKeptPill" }, h("b", null, "Rules kept"), (rules.length - broken) + "/" + rules.length) : null,
+        deaths.length ? h("span", { class: "pill deathpill", id: "deathsPill" }, h("b", null, "Deaths"), String(deaths.length)) : null,
         openCf ? h("span", { class: "pill confpill", id: "conflictsPill" }, h("b", null, "Conflicts"), String(openCf)) : null),
       h("div", { class: "progress", title: done + " done, " + failed + " failed, " + (total - done - failed) + " open" },
         h("div", { class: "d", style: "width:" + (total ? (done / total * 100) : 0) + "%" }),
         h("div", { class: "f", style: "width:" + (total ? (failed / total * 100) : 0) + "%" })),
       meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (curIdx >= 0 ? ". Current: " + (curIdx + 1) + "." : ". All challenges resolved.") : "No active challenges were planned for this run.", curIdx >= 0 ? [" ", typed(a.items[curIdx])] : null),
       h("div", { class: "inline" },
+        btn(deaths.length ? "+ Death (" + deaths.length + ")" : "+ Death", () => deathPanelOpen ? closeDeathPanel() : openDeathPanel(), "small danger", { id: "deathBtn", "aria-expanded": String(deathPanelOpen || !!ironmanPrompt) }),
+        lastDeath ? btn("Undo death", undoLastDeath, "quiet small", { id: "undoDeathBtn", title: lastDeath.t ? "Undo last death: " + lastDeath.t : "Undo death" }) : null,
         btn(isMiniOpen() ? "Close mini window" : "Mini window", toggleMiniWindow, "small", { id: "miniWinBtn", title: "Opens a compact floating window for this run (stays on top in Chrome/Edge/Brave)" }),
         btn("Copy run link", () => shareRun(runSnapshot(a), a.notes), "small", { id: "runLinkBtn" }),
-        btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")))),
+        btn("View plan and reference", () => { S.game = a.game; viewPlan = true; save(); render(); window.scrollTo(0, 0); }, "quiet small")),
+      deathPanel(a, false))),
     h("section", { class: "sec rulespanel", id: "runrules" },
       h("div", { class: "spread" }, h("h2", null, "Run rules (persistent)"),
         rules.length ? h("span", { class: "rulestally", id: "rulesTally" }, h("span", { class: "kept" }, "Kept " + (rules.length - broken)), h("span", { class: "broken" }, "Broken " + broken)) : null),
@@ -4316,7 +4540,10 @@ function activeView() {
         h("div", null,
           h("span", { class: "tag " + (r.kind === "rule" ? "rule" : "custom") }, r.kind === "rule" ? "house rule" : "custom rule"),
           h("span", { class: "rtext" }, typed(r)),
-          h("span", { class: "rulestate " + (r.broken ? "broken" : "kept") }, r.broken ? "Broken" + (r.brokenAt ? " at " + r.brokenAt : "") + (r.brokenBy ? " (fought " + r.brokenBy + ")" : "") : "On"),
+          h("span", { class: "rulestate " + (r.broken ? "broken" : "kept") },
+            r.broken
+              ? ["Broken" + (r.brokenAt ? " at " + r.brokenAt : "") + (r.brokenBy ? " (fought " + r.brokenBy + ")" : ""), r.brokenReason ? [" (", raw(r.brokenReason), ")"] : null]
+              : "On"),
           r.detail ? meta(r.detail) : null,
           wontFightBlock(a.game, r, true)),
         btn(r.broken ? "Undo broken" : "Broken", () => toggleBroken(r.id), "small" + (r.broken ? " on-failed" : ""), { "aria-pressed": String(!!r.broken), "aria-label": (r.broken ? "Undo broken: " : "Broken: ") + r.text })))) : meta("No persistent rules for this run.")),
@@ -4500,6 +4727,15 @@ function miniView(standalone) {
         (total ? done + "/" + total + " " + tr("done") + (failed ? " · " + failed + " " + tr("failed") : "") : tr("No active challenges."))
         + (rules.length ? " · " + tr("Rules kept") + " " + (rules.length - broken) + "/" + rules.length : ""))));
 
+  const deaths = runDeaths(a);
+  const lastDeath = deaths.length ? deaths[deaths.length - 1] : null;
+  const deathBar = h("div", { class: "mini-deathbar" },
+    h("span", { class: "mini-deathcount" }, "Deaths: " + deaths.length),
+    h("div", { class: "mini-deathacts" },
+      btn("+ Death", () => deathPanelOpen ? closeDeathPanel() : openDeathPanel(), "small danger", { id: "miniDeathBtn", "aria-expanded": String(deathPanelOpen || !!ironmanPrompt) }),
+      lastDeath ? btn("Undo", undoLastDeath, "quiet small", { id: "miniUndoDeathBtn", title: lastDeath.t ? "Undo last death: " + lastDeath.t : "Undo death" }) : null));
+  const miniDeathBox = deathPanel(a, true);
+
   const ph = a.phase || 0;
   const clock = tracksTime(a) ? h("div", { class: "mini-clock" },
     h("div", { class: "spread" },
@@ -4647,7 +4883,7 @@ function miniView(standalone) {
       h("b", null, raw(miniUndo.label))),
     btn("Undo", undoMiniStatus, "small")) : null;
 
-  return h("div", { class: "mini-shell" }, head, clock, curBox, chList, soulList, ruleList, partySec, journalSec, trackerSec, notesSec, undoBar);
+  return h("div", { class: "mini-shell" }, head, deathBar, miniDeathBox, clock, curBox, chList, soulList, ruleList, partySec, journalSec, trackerSec, notesSec, undoBar);
 }
 function renderMini() {
   if (!isMiniOpen()) return;
@@ -4893,9 +5129,11 @@ async function drawRunCard(canvas, entry, theme) {
   ctx.strokeRect(hx, 178, barW, 10);
 
   const keptN = (entry.rules || []).filter(r => !r.broken).length;
+  const deathN = histDeathCount(entry);
   const stats = [
     totN ? doneN + "/" + totN + " " + tr("done") + (failN ? ", " + failN + " " + tr("failed") : "") : tr("No active challenges."),
-    entry.rules && entry.rules.length ? tr("Rules kept") + ": " + keptN + "/" + entry.rules.length : ""
+    entry.rules && entry.rules.length ? tr("Rules kept") + ": " + keptN + "/" + entry.rules.length : "",
+    deathN ? deathN + " " + tr(deathN === 1 ? "death" : "deaths") : ""
   ].filter(Boolean).join("   ·   ");
   ctx.fillStyle = pal.ink2;
   ctx.font = '17px "EB Garamond", Georgia, serif';
@@ -5216,7 +5454,7 @@ function syncFromExternal(kind) {
     if (raw !== lastSavedRaw) {
       clearMiniUndo();
       S = loadV2();
-      if (!S.active) confirmEnd = false;
+      if (!S.active) { confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; }
       if (!viewing) render();
     }
   }
