@@ -2237,6 +2237,8 @@ const PT = {
  "Souls": "Almas",
  "Rules": "Regras",
  "Add / mark person...": "Adicionar / marcar pessoa...",
+ "Add / mark": "Adicionar / marcar",
+ "Mark as dead": "Marcar como morto",
  "Elsewhere / lost": "Fora do grupo / perdidos",
  "No companions yet.": "Nenhum companheiro ainda.",
  "Open full planner": "Abrir planejador completo",
@@ -4812,18 +4814,23 @@ function miniView(standalone) {
       h("option", { value: "__clear" }, "Clear"));
     sel.value = entry.state;
     sel.addEventListener("change", () => setFate(entry, sel.value === "__clear" ? null : sel.value));
+    const soul = soulBtn(a, person, entry);
     return h("div", { class: "mini-person " + fateClass(entry) },
       portrait(a.game, person.ref, person.name, null, entry.state),
       h("div", { class: "mini-person-info" },
         h("span", { class: "mini-person-name" }, person.ref ? person.name : raw(person.name)),
         goals.map(g => h("span", { class: "mini-person-goal " + g.status }, g.text))),
-      sel);
+      soul ? h("div", { class: "mini-person-acts" }, sel, soul) : sel);
   };
+  const deadShortcuts = rest.filter(r => !r.joins && defaultFateFor(r, diffId) !== "dead");
+  const restOpts = rest.map(r => h("option", { value: r.ref, disabled: (a.game === "fh1" && r.barred) || defaultFateFor(r, diffId) === null ? "disabled" : null }, r.name));
   const addSel = rest.length ? h("select", { class: "mini-addsel", "aria-label": "Add / mark person..." },
     h("option", { value: "" }, "Add / mark person..."),
-    rest.map(r => h("option", { value: r.ref, disabled: (a.game === "fh1" && r.barred) || defaultFateFor(r, diffId) === null ? "disabled" : null }, r.name)),
-    /* Those who never join can be killed like anyone else (Caligura, Pav, August...): that gives their soul and does not mean they turned */
-    rest.filter(r => !r.joins && defaultFateFor(r, diffId) !== "dead").map(r => h("option", { value: r.ref + ":dead" }, raw(r.name + " (" + tr("Died").toLowerCase() + ")")))) : null;
+    deadShortcuts.length ? [
+      h("optgroup", { label: tr("Add / mark") }, restOpts),
+      /* Those who never join can be killed like anyone else (Caligura, Pav, August...): that gives their soul and does not mean they turned */
+      h("optgroup", { label: tr("Mark as dead") }, deadShortcuts.map(r => h("option", { value: r.ref + ":dead" }, r.name)))
+    ] : restOpts) : null;
   if (addSel) {
     addSel.addEventListener("change", () => {
       const [ref, fate] = addSel.value.split(":");
@@ -4836,6 +4843,7 @@ function miniView(standalone) {
     h("div", { class: "mini-party-list" },
       withYou.length ? withYou.map(miniMember) : meta("No companions yet."),
       others.length ? [h("div", { class: "meta", style: "margin-top:4px" }, "Elsewhere / lost"), others.map(miniMember)] : null,
+      a.game === "fh2" ? h("div", { class: "meta mini-souls-count" }, tr("Souls") + ": " + soulsGot(a).length + " " + tr("of") + " " + Object.keys(TERMINA_SOULS).length) : null,
       addSel));
 
   const jInput = h("input", { type: "text", placeholder: "Write what happened", "aria-label": "Journal entry", "data-note": "mini-journal" });

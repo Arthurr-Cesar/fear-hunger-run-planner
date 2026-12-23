@@ -287,17 +287,46 @@ test("Caligura can be marked moonscorched from Not met yet, even though he never
   eq(await tile(page, (await savedParty(page))[0].id).count(), 1);
 });
 
-test("mini panel: those who never join can be added as Died, which does not mean they turned", async page => {
-  await page.addInitScript(([key, a]) => { localStorage.setItem(key, JSON.stringify({ version: 2, game: a.game, g: {}, plan: {}, active: a, history: [] })); localStorage.setItem("fh-run-planner-lang", "en"); }, [KEY, run([])]);
+test("mini panel: non-joiner dead shortcuts sit in a Mark as dead optgroup, and souls can be toggled in the mini window", async page => {
+  await page.setViewportSize({ width: 380, height: 640 });
+  await page.addInitScript(([key, a]) => {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, JSON.stringify({ version: 2, game: a.game, g: {}, plan: {}, active: a, history: [] }));
+    localStorage.setItem("fh-run-planner-lang", "en");
+    localStorage.setItem("fh-run-planner-mini-sec", JSON.stringify({ party: true }));
+  }, [KEY, soulRun("Fear & Hunger", [person("h1", "Henryk", "train")])]);
   await page.goto(base + "?mini=1");
   const sel = page.locator(".mini-addsel");
-  const labels = await sel.locator("option").allTextContents();
-  for (const n of ["Caligura (died)", "Pav (died)", "August"]) assert.ok(labels.includes(n), n + " in " + labels);
-  assert.ok(!labels.includes("August (died)")); // plain August already means dead
-  assert.ok(!labels.includes("Levi (died)")); // joiners are marked from their card
-  await sel.selectOption({ label: "Caligura (died)" }, { force: true });
-  await sel.selectOption({ label: "Pav (died)" }, { force: true });
-  eq((await savedParty(page)).map(p => [p.ref, p.state]), [["caligura", "dead"], ["pav", "dead"]]);
+  const groups = await sel.locator("optgroup").evaluateAll(gs => gs.map(g => [g.label, [...g.querySelectorAll("option")].map(o => [o.value, o.textContent])]));
+  eq(groups.map(g => g[0]), ["Add / mark", "Mark as dead"]);
+  const deadLabels = groups[1][1].map(x => x[1]);
+  for (const n of ["Caligura", "Pav", "Samarie", "Tanaka"]) assert.ok(deadLabels.includes(n), n + " in " + deadLabels);
+  assert.ok(!deadLabels.includes("August")); // plain August already means dead
+  assert.ok(!deadLabels.includes("Levi")); // joiners are marked from their card
+  assert.ok(!deadLabels.some(l => l.includes("(died)")));
+  await sel.selectOption("caligura:dead");
+  await sel.selectOption("pav:dead");
+  eq((await savedParty(page)).map(p => [p.ref, p.state]), [["henryk", "train"], ["caligura", "dead"], ["pav", "dead"]]);
+
+  /* Henryk is alive on the train -> no soul button; Caligura & Pav are dead -> soul button appears and toggles */
+  eq(await page.locator(".mini-person").first().locator(".soulbtn").count(), 0);
+  eq(await page.locator(".mini-souls-count").textContent(), "Souls: 1 of 14");
+  const calBtn = page.locator(".mini-person", { hasText: "Caligura" }).locator(".soulbtn");
+  eq(await calBtn.textContent(), "I killed them");
+  await calBtn.click();
+  eq((await savedParty(page)).find(p => p.ref === "caligura").soul, true);
+  eq(await calBtn.textContent(), "I killed them ✓");
+  eq(await page.locator(".mini-souls-count").textContent(), "Souls: 2 of 14");
+  eq(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+
+  /* Portuguese labels + narrow width (320px) */
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => { localStorage.setItem("fh-run-planner-lang", "pt"); });
+  await page.reload();
+  eq(await page.locator(".mini-addsel optgroup").evaluateAll(gs => gs.map(g => g.label)), ["Adicionar / marcar", "Marcar como morto"]);
+  eq(await page.locator(".mini-person", { hasText: "Caligura" }).locator(".soulbtn").textContent(), "Matei ✓");
+  eq(await page.locator(".mini-souls-count").textContent(), "Almas: 2 de 14");
+  eq(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 
 test("souls: taking a moonscorched soul moves them to Dead, keeping the transformed art with the red mark", async page => {
