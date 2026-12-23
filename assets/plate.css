@@ -284,6 +284,7 @@ details.glance td:first-child{font-weight:600}
 .pwhere{font-size:14px;color:var(--ink2)}
 .pflag{font-size:14px;color:var(--red)}
 .fatepanel{margin-top:14px;padding:2px 14px 12px;background:var(--field);border:1px solid var(--rule2)}
+.fatepanel.restpanel{margin:0 0 14px}
 .fatepanel .person{border-top:0;padding-bottom:0}
 .pband h3,.resthead,.soulboard h3{margin:0 0 8px;font:400 19px "IM Fell English",serif;color:var(--ink)}
 .resthead{margin-top:24px}

@@ -460,6 +460,7 @@ let confirmEnd = false;
 let deathPanelOpen = false;
 let ironmanPrompt = null; // { deathId, ruleId } shown right after a death breaks Ironman
 let openMember = null; // party member whose fate buttons are showing; never saved
+let openRest = null; // "Not met yet" portrait whose action menu is showing; never saved
 let viewPlan = false; // while a run is active, allow peeking at the planning page
 let S = null;
 
@@ -2010,6 +2011,7 @@ const PT = {
  "Masochist section": "Seção Masochist",
  "Back to active run": "Voltar para a run",
  "With you": "Com você",
+ "Recruited": "Recrutei",
  "Left behind": "Deixado para trás",
  "Sacrificed": "Sacrificado",
  "Married": "Casado",
@@ -2033,10 +2035,10 @@ const PT = {
  "I killed them ✓": "Matei ✓",
  "Not possible in this mode: they start dead and cannot be fought.": "Impossível neste modo: já começam mortos e não dá para lutar.",
  "Kill them yourself, in their moonscorched form or before they turn, and mark it on their card. Your own start already counts. A doppelgänger gives nothing.": "Você mesmo precisa matar, na forma moonscorched ou antes de virarem, e marcar no card da pessoa. A sua própria alma inicial já conta. Doppelgänger não dá nada.",
- "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join.": "Clique em um rosto para recrutar. No Hard Mode só entram o Ghoul e o Skeleton.",
- "Click a face to recruit.": "Clique em um rosto para recrutar.",
+ "Click a face to mark what happened. Hard Mode only lets the Ghoul and Skeleton join.": "Clique em um rosto para marcar. No Hard Mode só entram o Ghoul e o Skeleton.",
+ "Click a face to choose what happened.": "Clique em um rosto para marcar o que aconteceu.",
  "Everyone is moonscorched or dead in this mode: click a face to mark it.": "Todos estão moonscorched ou mortos neste modo: clique em um rosto para marcar.",
- "Click a face to recruit. Those who never join get marked directly.": "Clique em um rosto para recrutar. Quem nunca entra no grupo é só marcado.",
+ "Click a face to recruit or mark what happened.": "Clique em um rosto para recrutar ou marcar o que aconteceu.",
  "No active challenges were planned for this run.": "Nenhum desafio foi planejado para esta run.",
  "View plan and reference": "Ver plano e referência",
  "Copy plan link": "Copiar link do plano",
@@ -2238,6 +2240,7 @@ const PT = {
  "Rules": "Regras",
  "Add / mark person...": "Adicionar / marcar pessoa...",
  "Add / mark": "Adicionar / marcar",
+ "Mark as moonscorched": "Marcar como moonscorched",
  "Mark as dead": "Marcar como morto",
  "Elsewhere / lost": "Fora do grupo / perdidos",
  "No companions yet.": "Nenhum companheiro ainda.",
@@ -3203,7 +3206,7 @@ function toggleSoul(entry) {
   }
   updActive(x => ({ ...x, party: x.party.map(p => p.id === entry.id ? (p.soul ? { ...p, soul: undefined } : { ...p, soul: true }) : p) }));
 }
-function setFate(person, state) {
+function setFate(person, state, opts) {
   const a = S.active;
   if (!a) return;
   const cur = person.id ? a.party.find(p => p.id === person.id) : SUMMON_ALLY.includes(person.ref) ? undefined : a.party.find(p => person.ref && p.ref === person.ref);
@@ -3222,9 +3225,11 @@ function setFate(person, state) {
   let name = person.name;
   if (SUMMON_ALLY.includes(person.ref)) for (let i = 2; a.party.some(p => p.name === name); i++) name = person.name + " " + i;
   const next = { ...(cur || { id: uid(), name, ref: person.ref || null }), state, joined: ["with", "sacrificed", "married"].includes(state) || !!(cur && cur.joined) };
+  if (opts && opts.soul) next.soul = true;
   if (!SOUL_STATES.includes(state)) delete next.soul; // the soul comes from the kill, so it only stays while they are moonscorched or dead
   const changed = !cur || cur.state !== state;
   if (cur && openMember === cur.id) openMember = null;
+  if (openRest === person.ref) openRest = null;
   updActive(x => ({ ...x, party: cur ? x.party.map(p => (p === cur ? next : p)) : x.party.concat([next]), log: changed ? addLog(x, logEntry(x, "fate", { n: next.name, r: next.ref, s: state, x: next.id })) : x.log }));
   if (state === "with") {
     const cs = collectConflicts(a.game, "", a.rules, [], [], [next], false);
@@ -3255,7 +3260,7 @@ function endRun(outcome) {
   S.history = S.history.concat([entry]);
   S.game = a.game;
   S.active = null;
-  drafts.ending = ""; confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; drafts.deathCause = ""; drafts.ironmanReason = ""; viewPlan = false;
+  drafts.ending = ""; confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; openMember = null; openRest = null; drafts.deathCause = ""; drafts.ironmanReason = ""; viewPlan = false;
   save(); render();
   window.scrollTo(0, 0);
   toast("Run saved to history.");
@@ -4275,12 +4280,17 @@ function nameField(entry, type) {
   });
   return h("div", null, input, meta(type));
 }
-function validFatesFor(a, person, cur) {
+function validFatesFor(a, person, cur, joined) {
+  const diffId = (DATA[a.game].diffs.find(x => x.name === a.diff) || {}).id;
   const partners = PARTNERS[ownRef(a)] || [];
+  const recruited = joined !== false;
   return FATES[a.game].filter(([f]) => {
     if (!person.joins && ["with", "left", "sacrificed", "married"].includes(f)) return false;
-    /* Caligura and August never wait at the train or PRHVL Bop; Pav can wait at the train only */
-    if (f === "moonscorched" && ["august", "pav"].includes(person.ref)) return false; // neither has a moonscorched form
+    /* Post-recruitment fates only appear once a recruitable companion has actually joined the party */
+    if (person.joins && !recruited && ["left", "train", "bop", "sacrificed", "married"].includes(f) && cur !== f) return false;
+    if (diffId === "maso" && ["train", "bop"].includes(f) && cur !== f) return false;
+    /* August, Pav and summoned allies have no moonscorched form */
+    if (f === "moonscorched" && person.ref && !MOON_FORMS[person.ref]) return false;
     if (f === "met") return cur === "met"; // no longer offered; only kept for runs saved with it
     if (f === "train" && ["caligura", "august"].includes(person.ref)) return false;
     if (f === "bop" && ["caligura", "august", "pav"].includes(person.ref)) return false;
@@ -4329,17 +4339,31 @@ function soulList(a, diffId) {
 }
 function personCard(a, person, entry, cfs, warn) {
   const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
-  const fates = validFatesFor(a, person, entry.state);
+  const fates = validFatesFor(a, person, entry.state, entry.joined);
   return h("article", { class: "person " + fateClass(entry), "data-party": entry.id },
     portrait(a.game, person.ref, person.name, null, entry.state),
     h("div", { class: "pinfo" },
       SUMMON_ALLY.includes(person.ref) ? nameField(entry, person.name) : h("h4", null, person.ref ? person.name : raw(person.name)),
       goals.map(g => h("div", { class: "goalnote " + g.status }, "Goal: " + g.text)),
       h("div", { class: "fates", role: "group", "aria-label": "Where is " + person.name },
-        fates.map(([v, label]) => btn(trFor(person.ref, label), () => setFate(entry, v), "small fate" + (entry.state === v ? " on" : ""), { "aria-pressed": String(entry.state === v) })),
+        fates.map(([v, label]) => btn(v === "with" && entry.joined === false ? "Recruited" : trFor(person.ref, label), () => setFate(entry, v), "small fate" + (entry.state === v ? " on" : ""), { "aria-pressed": String(entry.state === v) })),
         soulBtn(a, person, entry),
         btn("Clear", () => setFate(entry, null), "quiet small", { "aria-label": "Clear " + person.name })),
       cfs.filter(c => c.memberId === entry.id).map(warn)));
+}
+function restCard(a, r, diffId) {
+  const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === r.ref) || (it.kind === "recruit" && it.ref === r.ref));
+  const fates = validFatesFor(a, r, null, false);
+  const canKill = a.game === "fh2" && !!TERMINA_SOULS[r.ref] && r.ref !== ownRef(a) && !soulImpossible(r.ref, diffId);
+  return h("article", { class: "person", "data-rest": r.ref },
+    portrait(a.game, r.ref, r.name),
+    h("div", { class: "pinfo" },
+      h("h4", null, r.name),
+      r.barred ? meta(r.barred) : null,
+      goals.map(g => h("div", { class: "goalnote " + g.status }, "Goal: " + g.text)),
+      h("div", { class: "fates", role: "group", "aria-label": "Mark " + r.name },
+        fates.map(([v, label]) => btn(v === "with" ? "Recruited" : trFor(r.ref, label), () => setFate(r, v), "small fate")),
+        canKill ? btn("I killed them", () => setFate(r, "dead", { soul: true }), "small fate soulbtn", { title: soulName(r.ref) }) : null)));
 }
 function rosterBoard(a, cfs, warn) {
   const own = ownRef(a);
@@ -4355,7 +4379,7 @@ function rosterBoard(a, cfs, warn) {
     const person = personOf(e), open = openMember === e.id;
     const flagged = cfs.some(c => c.memberId === e.id && !c.dismissed);
     const where = (FATES[a.game].find(([f]) => f === e.state) || [])[1];
-    return h("button", { type: "button", class: "ptile " + fateClass(e), id: "tile-" + e.id, "data-tile": e.id, "aria-expanded": String(open), onclick: () => { openMember = open ? null : e.id; render(); } },
+    return h("button", { type: "button", class: "ptile " + fateClass(e), id: "tile-" + e.id, "data-tile": e.id, "aria-expanded": String(open), onclick: () => { openMember = open ? null : e.id; openRest = null; render(); } },
       portrait(a.game, person.ref, person.name, null, e.state),
       h("span", { class: "tname" }, person.ref && !SUMMON_ALLY.includes(person.ref) ? person.name : raw(e.name)),
       where !== title ? h("span", { class: "pwhere" }, trFor(person.ref, where)) : null, // the heading already says it
@@ -4369,6 +4393,7 @@ function rosterBoard(a, cfs, warn) {
       open ? h("div", { class: "fatepanel" }, card(open)) : null);
   };
   const rest = roster.filter(r => SUMMON_ALLY.includes(r.ref) || !party.some(p => p.ref === r.ref));
+  const openR = rest.find(r => r.ref === openRest) || null;
   let pinput;
   const addP = () => { const v = pinput.value.trim(); if (!v) return; drafts.party = ""; addParty(v, null); };
   pinput = textInput("party", "Someone else's name", addP, "Companion name");
@@ -4378,11 +4403,14 @@ function rosterBoard(a, cfs, warn) {
     partyBands(a.game, party).map(band),
     a.game === "fh2" ? soulList(a, diffId) : null,
     h("h3", { class: "resthead" }, "Not met yet"),
-    h("p", { class: "meta" }, a.game === "fh1" ? (diffId === "hard" ? "Click a face to recruit. Hard Mode only lets the Ghoul and Skeleton join." : "Click a face to recruit.") : (diffId === "maso" ? "Everyone is moonscorched or dead in this mode: click a face to mark it." : "Click a face to recruit. Those who never join get marked directly.")),
-    h("div", { class: "rest" }, rest.map(r => h("div", { class: "tile" },
-      h("button", { type: "button", class: "facebtn", title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, disabled: (a.game === "fh1" && r.barred) || defaultFateFor(r, diffId) === null ? "disabled" : null, onclick: () => setFate(r, defaultFateFor(r, diffId)) },
-        portrait(a.game, r.ref, r.name), h("span", { class: "tname" }, r.name)),
-      h("button", { type: "button", class: "deadbtn", "aria-label": r.name + " died", onclick: () => setFate(r, "dead") }, "Died")))),
+    h("p", { class: "meta" }, a.game === "fh1" ? (diffId === "hard" ? "Click a face to mark what happened. Hard Mode only lets the Ghoul and Skeleton join." : "Click a face to choose what happened.") : (diffId === "maso" ? "Everyone is moonscorched or dead in this mode: click a face to mark it." : "Click a face to recruit or mark what happened.")),
+    h("div", { class: "rest" }, rest.map(r => {
+      const open = openRest === r.ref;
+      return h("div", { class: "tile" },
+        h("button", { type: "button", class: "facebtn" + (open ? " on" : ""), title: r.barred || r.title, "aria-label": (r.joins ? "Recruit " : "Mark ") + r.name, "aria-expanded": String(open), "data-rest-tile": r.ref, onclick: () => { openRest = open ? null : r.ref; openMember = null; render(); } },
+          portrait(a.game, r.ref, r.name), h("span", { class: "tname" }, r.name)));
+    })),
+    openR ? h("div", { class: "fatepanel restpanel" }, restCard(a, openR, diffId)) : null,
     h("div", { class: "addline" }, pinput, btn("Add", addP, null, { id: "addPartyBtn" })));
 }
 function deathPanel(a, mini) {
@@ -4820,7 +4848,7 @@ function miniView(standalone) {
     const person = personOf(entry);
     const goals = a.items.filter(it => (it.kind === "objective" && (findObjective(a.game, it.ref) || {}).person === person.ref) || (it.kind === "recruit" && it.ref === person.ref));
     const sel = h("select", { class: "mini-fatesel", "aria-label": "Where is " + person.name },
-      validFatesFor(a, person, entry.state).map(([v, label]) => h("option", { value: v, selected: entry.state === v ? true : null }, raw(trFor(person.ref, label)))),
+      validFatesFor(a, person, entry.state, entry.joined).map(([v, label]) => h("option", { value: v, selected: entry.state === v ? true : null }, raw(v === "with" && entry.joined === false ? tr("Recruited") : trFor(person.ref, label)))),
       h("option", { value: "__clear" }, "Clear"));
     sel.value = entry.state;
     sel.addEventListener("change", () => setFate(entry, sel.value === "__clear" ? null : sel.value));
@@ -4832,14 +4860,15 @@ function miniView(standalone) {
         goals.map(g => h("span", { class: "mini-person-goal " + g.status }, g.text))),
       soul ? h("div", { class: "mini-person-acts" }, sel, soul) : sel);
   };
-  const deadShortcuts = rest.filter(r => !r.joins && defaultFateFor(r, diffId) !== "dead");
+  const moonShortcuts = a.game === "fh2" ? rest.filter(r => MOON_FORMS[r.ref] && defaultFateFor(r, diffId) !== "moonscorched") : [];
+  const deadShortcuts = rest.filter(r => defaultFateFor(r, diffId) !== "dead");
   const restOpts = rest.map(r => h("option", { value: r.ref, disabled: (a.game === "fh1" && r.barred) || defaultFateFor(r, diffId) === null ? "disabled" : null }, r.name));
   const addSel = rest.length ? h("select", { class: "mini-addsel", "aria-label": "Add / mark person..." },
     h("option", { value: "" }, "Add / mark person..."),
-    deadShortcuts.length ? [
+    (moonShortcuts.length || deadShortcuts.length) ? [
       h("optgroup", { label: tr("Add / mark") }, restOpts),
-      /* Those who never join can be killed like anyone else (Caligura, Pav, August...): that gives their soul and does not mean they turned */
-      h("optgroup", { label: tr("Mark as dead") }, deadShortcuts.map(r => h("option", { value: r.ref + ":dead" }, r.name)))
+      moonShortcuts.length ? h("optgroup", { label: tr("Mark as moonscorched") }, moonShortcuts.map(r => h("option", { value: r.ref + ":moonscorched" }, r.name))) : null,
+      deadShortcuts.length ? h("optgroup", { label: tr("Mark as dead") }, deadShortcuts.map(r => h("option", { value: r.ref + ":dead" }, r.name))) : null
     ] : restOpts) : null;
   if (addSel) {
     addSel.addEventListener("change", () => {

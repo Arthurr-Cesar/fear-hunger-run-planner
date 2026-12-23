@@ -282,17 +282,48 @@ test("souls: no soul list outside Termina", async page => {
   eq(await page.locator("#party .soullist").count(), 0);
 });
 
-test("Caligura can be marked moonscorched from Not met yet, even though he never joins or waits at the train", async page => {
-  await seedRun(page, run([]));
-  eq(await page.evaluate(() => ["caligura", "august", "pav"].map(ref => defaultFateFor({ ref, joins: false }, "normal"))), ["moonscorched", "dead", "train"]);
-  const face = page.locator('#party .facebtn[aria-label="Mark Caligura"]');
-  eq(await face.isDisabled(), false);
-  await face.click();
-  eq((await savedParty(page)).map(p => [p.ref, p.state]), [["caligura", "moonscorched"]]);
-  eq(await tile(page, (await savedParty(page))[0].id).count(), 1);
+test("Not met yet: clicking a face opens its action menu, marking Moonscorched/Killed never recruits or triggers No companions, and train/Bop only appear once recruited", async page => {
+  const active = run([]);
+  active.rules = [{ id: "r1", kind: "rule", ref: "solo", text: "No companions" }];
+  await seedRun(page, active, "pt");
+  /* Abella: opens action menu with Recrutei, Moonscorched, Morreu, Matei — no train/Bop/Sacrificed before recruiting */
+  await page.locator('#party [data-rest-tile="abella"]').click();
+  const rp = page.locator("#party .restpanel");
+  eq(await rp.locator(".fates button").allTextContents(), ["Recrutei", "Moonscorched", "Morreu", "Matei"]);
+  await rp.getByRole("button", { name: "Moonscorched", exact: true }).click();
+  eq(await rp.count(), 0);
+  const ab = (await savedParty(page)).find(p => p.ref === "abella");
+  eq([ab.state, ab.joined], ["moonscorched", false]);
+  /* No "No companions" conflict on Abella because she was never recruited */
+  eq(await tile(page, ab.id).locator(".pflag").count(), 0);
+  await tile(page, ab.id).click();
+  eq(await panel(page).locator(".warn").count(), 0);
+  eq(await panel(page).locator(".fates button").allTextContents(), ["Recrutei", "Moonscorched", "Morreu", "Matei", "Limpar"]);
+
+  /* Direct 1-click Matei from Not met yet (Marina) -> dead + soul, joined: false, no conflict */
+  await page.locator('#party [data-rest-tile="marina"]').click();
+  await rp.getByRole("button", { name: "Matei", exact: true }).click();
+  const ma = (await savedParty(page)).find(p => p.ref === "marina");
+  eq([ma.state, ma.joined, ma.soul], ["dead", false, true]);
+  eq(await tile(page, ma.id).locator(".pflag").count(), 0);
+
+  /* Caligura: non-joiner opens menu and can be marked Moonscorched */
+  await page.locator('#party [data-rest-tile="caligura"]').click();
+  eq(await rp.locator(".fates button").allTextContents(), ["Moonscorched", "Morreu", "Matei"]);
+  await rp.getByRole("button", { name: "Moonscorched", exact: true }).click();
+  const cal = (await savedParty(page)).find(p => p.ref === "caligura");
+  eq([cal.state, cal.joined], ["moonscorched", false]);
+
+  /* Recruiting Levi unlocks train / PRHVL Bop / Sacrificado */
+  await page.locator('#party [data-rest-tile="levi"]').click();
+  await rp.getByRole("button", { name: "Recrutei", exact: true }).click();
+  const lv = (await savedParty(page)).find(p => p.ref === "levi");
+  eq([lv.state, lv.joined], ["with", true]);
+  const slotBtns = await page.locator("#party .slots .person .fates button").allTextContents();
+  assert.ok(slotBtns.includes("Deixado no trem") && slotBtns.includes("Deixado no PRHVL Bop"), String(slotBtns));
 });
 
-test("mini panel: non-joiner dead shortcuts sit in a Mark as dead optgroup, and souls can be toggled in the mini window", async page => {
+test("mini panel: optgroups allow marking moonscorched or dead without recruiting, and souls can be toggled in the mini window", async page => {
   await page.setViewportSize({ width: 380, height: 640 });
   await page.addInitScript(([key, a]) => {
     if (localStorage.getItem(key)) return;
@@ -303,15 +334,22 @@ test("mini panel: non-joiner dead shortcuts sit in a Mark as dead optgroup, and 
   await page.goto(base + "?mini=1");
   const sel = page.locator(".mini-addsel");
   const groups = await sel.locator("optgroup").evaluateAll(gs => gs.map(g => [g.label, [...g.querySelectorAll("option")].map(o => [o.value, o.textContent])]));
-  eq(groups.map(g => g[0]), ["Add / mark", "Mark as dead"]);
-  const deadLabels = groups[1][1].map(x => x[1]);
-  for (const n of ["Caligura", "Pav", "Samarie", "Tanaka"]) assert.ok(deadLabels.includes(n), n + " in " + deadLabels);
+  eq(groups.map(g => g[0]), ["Add / mark", "Mark as moonscorched", "Mark as dead"]);
+  const moonLabels = groups[1][1].map(x => x[1]);
+  assert.ok(moonLabels.includes("Abella"), "Abella in " + moonLabels);
+  assert.ok(!moonLabels.includes("August"));
+  const deadLabels = groups[2][1].map(x => x[1]);
+  for (const n of ["Abella", "Caligura", "Pav", "Samarie", "Tanaka"]) assert.ok(deadLabels.includes(n), n + " in " + deadLabels);
   assert.ok(!deadLabels.includes("August")); // plain August already means dead
-  assert.ok(!deadLabels.includes("Levi")); // joiners are marked from their card
   assert.ok(!deadLabels.some(l => l.includes("(died)")));
+  await sel.selectOption("abella:moonscorched");
   await sel.selectOption("caligura:dead");
   await sel.selectOption("pav:dead");
-  eq((await savedParty(page)).map(p => [p.ref, p.state]), [["henryk", "train"], ["caligura", "dead"], ["pav", "dead"]]);
+  const saved = await savedParty(page);
+  eq(saved.map(p => [p.ref, p.state, p.joined]), [["henryk", "train", true], ["abella", "moonscorched", false], ["caligura", "dead", false], ["pav", "dead", false]]);
+  /* Abella was never recruited -> her mini-fatesel does not offer Left on the train or PRHVL Bop */
+  const abOpts = await page.locator(".mini-person", { hasText: "Abella" }).locator(".mini-fatesel option").allTextContents();
+  assert.ok(!abOpts.includes("Left on the train") && !abOpts.includes("Left at PRHVL Bop"), String(abOpts));
 
   /* Henryk is alive on the train -> 1-click soul button marks him dead + soul; Caligura is dead -> toggles soul */
   eq(await page.locator(".mini-souls-count").textContent(), "Souls: 1 of 14");
@@ -333,7 +371,7 @@ test("mini panel: non-joiner dead shortcuts sit in a Mark as dead optgroup, and 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.evaluate(() => { localStorage.setItem("fh-run-planner-lang", "pt"); });
   await page.reload();
-  eq(await page.locator(".mini-addsel optgroup").evaluateAll(gs => gs.map(g => g.label)), ["Adicionar / marcar", "Marcar como morto"]);
+  eq(await page.locator(".mini-addsel optgroup").evaluateAll(gs => gs.map(g => g.label)), ["Adicionar / marcar", "Marcar como moonscorched", "Marcar como morto"]);
   eq(await page.locator(".mini-person", { hasText: "Caligura" }).locator(".soulbtn").textContent(), "Matei ✓");
   eq(await page.locator(".mini-souls-count").textContent(), "Almas: 3 de 14");
   eq(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
