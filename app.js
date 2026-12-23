@@ -3186,11 +3186,21 @@ function portrait(gm, ref, name, cls, state) {
    Pav and August have no moonscorched form, so only their death counts (and they are already dead in Masochist). */
 const TERMINA_SOULS = { daan: "Blank", abella: "Caressing", osaa: "Enlightened", olivia: "Shadowed", karin: "Endless", marcoh: "Tainted", levi: "Solitary", marina: "Changeling", tanaka: "Latent", henryk: "Suffocated", samarie: "Radiating", caligura: "Decrepit", pav: "Chaotic", august: "Tormented" };
 const SOUL_STATES = ["moonscorched", "dead"];
+const SOUL_BTN_STATES = ["train", "bop", "met", "moonscorched", "dead"];
 const soulName = ref => TERMINA_SOULS[ref] + " soul";
 const soulImpossible = (ref, diffId) => diffId === "maso" && ["pav", "august"].includes(ref);
 /* the starting character already has their own tree, so it counts without a kill */
 const soulsGot = a => Object.keys(TERMINA_SOULS).filter(ref => ref === ownRef(a) || a.party.some(p => p.ref === ref && p.soul === true));
 function toggleSoul(entry) {
+  if (!SOUL_STATES.includes(entry.state)) {
+    if (openMember === entry.id) openMember = null;
+    updActive(x => ({
+      ...x,
+      party: x.party.map(p => p.id === entry.id ? { ...p, state: "dead", soul: true } : p),
+      log: addLog(x, logEntry(x, "fate", { n: entry.name, r: entry.ref, s: "dead", x: entry.id }))
+    }));
+    return;
+  }
   updActive(x => ({ ...x, party: x.party.map(p => p.id === entry.id ? (p.soul ? { ...p, soul: undefined } : { ...p, soul: true }) : p) }));
 }
 function setFate(person, state) {
@@ -4293,10 +4303,10 @@ function partyBands(game, party) {
     .map(([key, title, tone, states]) => ({ key, title, tone, people: party.filter(p => states.includes(slain(p) ? "dead" : p.state)) }))
     .filter(b => b.people.length);
 }
-/* Only where a kill can have happened: Termina, a tracked contestant who is moonscorched or dead */
+/* Termina: available for tracked contestants who are away (1-click kill -> dead + soul), moonscorched, or dead */
 function soulBtn(a, person, entry) {
   const diffId = (DATA[a.game].diffs.find(x => x.name === a.diff) || {}).id;
-  if (a.game !== "fh2" || !TERMINA_SOULS[person.ref] || person.ref === ownRef(a) || !SOUL_STATES.includes(entry.state) || soulImpossible(person.ref, diffId)) return null;
+  if (a.game !== "fh2" || !TERMINA_SOULS[person.ref] || person.ref === ownRef(a) || !SOUL_BTN_STATES.includes(entry.state) || soulImpossible(person.ref, diffId)) return null;
   const got = entry.soul === true;
   return btn(got ? "I killed them ✓" : "I killed them", () => toggleSoul(entry), "small fate soulbtn" + (got ? " on" : ""), { "aria-pressed": String(got), title: soulName(person.ref) });
 }

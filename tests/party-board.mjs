@@ -227,17 +227,22 @@ test("souls: nothing taken yet, your own start counts, and the list names all 14
   await page.waitForFunction(() => [...document.querySelectorAll("#party .soulchip img")].every(i => i.naturalWidth > 0)); // every soul image exists
   eq(await page.locator("#party .soulchip.got").evaluateAll(n => n.map(x => x.dataset.soul)), ["levi"]);
 });
-test("souls: button only for moonscorched or dead people, taking it is saved and counts", async page => {
-  await seedRun(page, soulRun("Fear & Hunger", soulFixture));
-  await tile(page, "s3").click(); // alive on the train: no kill yet
-  eq(await panel(page).locator(".soulbtn").count(), 0);
+test("souls: button works from Alive not with you (1-click dead + soul) and for moonscorched/dead, not in party slots", async page => {
+  await seedRun(page, soulRun("Fear & Hunger", [person("s0", "Daan", "with"), ...soulFixture]));
+  eq(await page.locator("#party .slots .person .soulbtn").count(), 0); // active party member: no soul button
+  await tile(page, "s3").click(); // alive on the train: 1-click kill marks dead + takes soul
+  await panel(page).locator(".soulbtn").click();
+  eq(await panel(page).count(), 0);
+  const ab = (await savedParty(page)).find(p => p.id === "s3");
+  eq([ab.state, ab.soul], ["dead", true]);
+  eq(await page.locator("#party .soullist h3").textContent(), "Souls (2 of 14)");
   await tile(page, "s1").click(); // moonscorched
   await panel(page).locator(".soulbtn").click();
-  eq(await page.locator("#party .soullist h3").textContent(), "Souls (2 of 14)");
+  eq(await page.locator("#party .soullist h3").textContent(), "Souls (3 of 14)");
   eq((await savedParty(page)).find(p => p.id === "s1").soul, true);
   eq(await panel(page).locator(".soulbtn").getAttribute("aria-pressed"), "true"); // the panel stays open
   await panel(page).locator(".soulbtn").click(); // undo
-  eq(await page.locator("#party .soullist h3").textContent(), "Souls (1 of 14)");
+  eq(await page.locator("#party .soullist h3").textContent(), "Souls (2 of 14)");
 });
 test("souls: moving them back to alive drops the soul, and Pav's soul only comes from his death", async page => {
   await seedRun(page, soulRun("Fear & Hunger", [{ ...person("s1", "Marina", "moonscorched"), soul: true }, person("s4", "Pav", "dead")]));
@@ -308,15 +313,20 @@ test("mini panel: non-joiner dead shortcuts sit in a Mark as dead optgroup, and 
   await sel.selectOption("pav:dead");
   eq((await savedParty(page)).map(p => [p.ref, p.state]), [["henryk", "train"], ["caligura", "dead"], ["pav", "dead"]]);
 
-  /* Henryk is alive on the train -> no soul button; Caligura & Pav are dead -> soul button appears and toggles */
-  eq(await page.locator(".mini-person").first().locator(".soulbtn").count(), 0);
+  /* Henryk is alive on the train -> 1-click soul button marks him dead + soul; Caligura is dead -> toggles soul */
   eq(await page.locator(".mini-souls-count").textContent(), "Souls: 1 of 14");
+  const henBtn = page.locator(".mini-person", { hasText: "Henryk" }).locator(".soulbtn");
+  eq(await henBtn.textContent(), "I killed them");
+  await henBtn.click();
+  const hk = (await savedParty(page)).find(p => p.ref === "henryk");
+  eq([hk.state, hk.soul], ["dead", true]);
+  eq(await page.locator(".mini-souls-count").textContent(), "Souls: 2 of 14");
   const calBtn = page.locator(".mini-person", { hasText: "Caligura" }).locator(".soulbtn");
   eq(await calBtn.textContent(), "I killed them");
   await calBtn.click();
   eq((await savedParty(page)).find(p => p.ref === "caligura").soul, true);
   eq(await calBtn.textContent(), "I killed them ✓");
-  eq(await page.locator(".mini-souls-count").textContent(), "Souls: 2 of 14");
+  eq(await page.locator(".mini-souls-count").textContent(), "Souls: 3 of 14");
   eq(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 
   /* Portuguese labels + narrow width (320px) */
@@ -325,7 +335,7 @@ test("mini panel: non-joiner dead shortcuts sit in a Mark as dead optgroup, and 
   await page.reload();
   eq(await page.locator(".mini-addsel optgroup").evaluateAll(gs => gs.map(g => g.label)), ["Adicionar / marcar", "Marcar como morto"]);
   eq(await page.locator(".mini-person", { hasText: "Caligura" }).locator(".soulbtn").textContent(), "Matei ✓");
-  eq(await page.locator(".mini-souls-count").textContent(), "Almas: 2 de 14");
+  eq(await page.locator(".mini-souls-count").textContent(), "Almas: 3 de 14");
   eq(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 
