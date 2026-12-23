@@ -2033,6 +2033,8 @@ const PT = {
  "Souls": "Almas",
  "I killed them": "Matei",
  "I killed them ✓": "Matei ✓",
+ "Your starting soul": "Sua alma inicial",
+ "Open {name}": "Abrir {name}",
  "Not possible in this mode: they start dead and cannot be fought.": "Impossível neste modo: já começam mortos e não dá para lutar.",
  "Kill them yourself, in their moonscorched form or before they turn, and mark it on their card. Your own start already counts. A doppelgänger gives nothing.": "Você mesmo precisa matar, na forma moonscorched ou antes de virarem, e marcar no card da pessoa. A sua própria alma inicial já conta. Doppelgänger não dá nada.",
  "Click a face to mark what happened. Hard Mode only lets the Ghoul and Skeleton join.": "Clique em um rosto para marcar. No Hard Mode só entram o Ghoul e o Skeleton.",
@@ -4320,21 +4322,60 @@ function soulBtn(a, person, entry) {
   const got = entry.soul === true;
   return btn(got ? "I killed them ✓" : "I killed them", () => toggleSoul(entry), "small fate soulbtn" + (got ? " on" : ""), { "aria-pressed": String(got), title: soulName(person.ref) });
 }
+/* Jump from a Termina soul chip directly to that contestant's card or action menu. */
+function focusSoulPerson(ref) {
+  const a = S.active;
+  if (!a) return;
+  const entry = a.party.find(p => p.ref === ref);
+  if (entry) {
+    openRest = null;
+    openMember = entry.state === "with" ? null : entry.id;
+    render();
+    const el = document.querySelector(entry.state === "with" ? '[data-party="' + CSS.escape(entry.id) + '"]' : "#tile-" + CSS.escape(entry.id));
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    openMember = null;
+    openRest = ref;
+    render();
+    const el = document.querySelector('#party .restpanel, #party [data-rest-tile="' + CSS.escape(ref) + '"]');
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
 /* Who in Termina has given their soul so far. Pav and August are crossed out in Masochist, where they start dead. */
 function soulList(a, diffId) {
-  const got = soulsGot(a);
+  const got = soulsGot(a), own = ownRef(a);
   return h("div", { class: "soullist" },
     h("h3", null, tr("Souls") + " (" + got.length + " " + tr("of") + " " + Object.keys(TERMINA_SOULS).length + ")"),
     meta("Kill them yourself, in their moonscorched form or before they turn, and mark it on their card. Your own start already counts. A doppelgänger gives nothing."),
     h("div", { class: "soulchips" }, Object.keys(TERMINA_SOULS).map(ref => {
-      const none = soulImpossible(ref, diffId), has = got.includes(ref);
+      const isOwn = ref === own, none = soulImpossible(ref, diffId), has = got.includes(ref);
       const person = PEOPLE.find(p => p[0] === ref);
-      return h("span", { class: "soulchip" + (has ? " got" : "") + (none ? " none" : ""), "data-soul": ref, title: none ? "Not possible in this mode: they start dead and cannot be fought." : null },
+      const pname = person ? person[1] : "August";
+      const tone = soulTone(ref);
+      const art = h("span", { class: "soulart" + (tone === "pale" ? " pale" : "") },
+        h("img", { class: tone, src: assetUrl(soulFile(ref)), alt: "", loading: DOC === document ? "lazy" : null }));
+      const inner = [
         has ? h("span", { class: "soulmark", "aria-hidden": "true" }, raw("✓")) : null,
-        h("img", { class: soulTone(ref), src: assetUrl(soulFile(ref)), alt: "", loading: DOC === document ? "lazy" : null }),
+        art,
         h("span", { class: "soultxt" },
           h("span", { class: "soulname" }, raw(TERMINA_SOULS[ref])),
-          h("small", null, raw(person ? person[1] : "August"))));
+          h("small", null, raw(pname)))
+      ];
+      if (!isOwn && !none) {
+        return h("button", {
+          type: "button",
+          class: "soulchip" + (has ? " got" : ""),
+          "data-soul": ref,
+          title: tr("Open {name}").replace("{name}", pname),
+          "aria-label": TERMINA_SOULS[ref] + " (" + pname + ")" + (has ? " ✓" : ""),
+          onclick: () => focusSoulPerson(ref)
+        }, inner);
+      }
+      return h("span", {
+        class: "soulchip" + (has ? " got" : "") + (isOwn ? " own" : "") + (none ? " none" : ""),
+        "data-soul": ref,
+        title: none ? "Not possible in this mode: they start dead and cannot be fought." : isOwn ? "Your starting soul" : null
+      }, inner);
     })));
 }
 function personCard(a, person, entry, cfs, warn) {

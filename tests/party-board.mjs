@@ -271,11 +271,15 @@ test("souls: a run saved before this field existed still loads, and the field su
   eq((await savedParty(page))[0].soul, true);
   eq(await page.locator("#party .soulchip.got").evaluateAll(n => n.map(x => x.dataset.soul)), ["henryk"]);
 });
-test("souls: Portuguese labels, and Fear & Hunger 1 has no soul list", async page => {
+test("souls: Portuguese labels, clicking a soul chip opens that person's card, and Fear & Hunger 1 has no soul list", async page => {
   await seedRun(page, soulRun("Fear & Hunger", soulFixture), "pt");
   eq(await page.locator("#party .soullist h3").textContent(), "Almas (1 de 14)");
-  await tile(page, "s1").click();
+  await page.locator('#party button.soulchip[data-soul="marina"]').click();
+  eq(await panel(page).locator("h4").allTextContents(), ["Marina"]);
   eq(await panel(page).locator(".soulbtn").textContent(), "Matei");
+  await page.locator('#party button.soulchip[data-soul="daan"]').click();
+  eq(await page.locator("#party .restpanel h4").allTextContents(), ["Daan"]);
+  eq(await page.locator('#party span.soulchip.own[data-soul="levi"]').count(), 1);
 });
 test("souls: no soul list outside Termina", async page => {
   await seedRun(page, run([person("f1", "Cahara", "with")], "fh1", "Fear & Hunger"));
