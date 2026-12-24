@@ -227,7 +227,7 @@ const FH2 = {
     { id: "norun", name: "No running from battle", rule: "Once a battle starts, never use the option to run. Avoiding enemies on the map, talking and setting up the fight beforehand are fine." },
     { id: "sober", name: "Sober", rule: "No Beer, Vodka, Wine vial, Tobacco, Wild dagga, Heroin or Pep pills. Drinks and tobacco are the main way to restore Mind, and Lavender gives little, so plan every outing." },
     { id: "onegod", name: "One god", rule: "Choose a god at the start. At the Hexen, learn god skills only from that one. Any sigil can still be drawn, and skills from souls are free." },
-    { id: "loyal", name: "Loyal party", rule: "Never dismiss, trade away, sacrifice or attack someone who joined your party. Think before recruiting: whoever comes in stays while alive." },
+    { id: "loyal", name: "Loyal party", rule: "Never dismiss, trade away, sacrifice or attack someone who joined your party. Think before recruiting: whoever comes in stays while alive. If they turn moonscorched, they no longer count as a companion and you can fight them." },
     { id: "nopocketcat", name: "No Pocketcat deals", rule: "Trade no heads with Pocketcat. Find Skin Bibles, recipe books and the Book of enlightenment somewhere else." }
   ],
   companions: [
@@ -2006,6 +2006,7 @@ const PT = {
  "Choose a god at the start. At the Hexen, learn god skills only from that one. Prayers, rituals and spells you get in other ways are free.": "Escolha um deus no começo. No Hexen, aprenda skills de deus só dele. Orações, rituais e magias que você consegue de outros jeitos são livres.",
  "Choose a god at the start. At the Hexen, learn god skills only from that one. Any sigil can still be drawn, and skills from souls are free.": "Escolha um deus no começo. No Hexen, aprenda skills de deus só dele. Qualquer sigilo ainda pode ser desenhado, e as skills das almas são livres.",
  "Never dismiss, trade away, sacrifice or attack someone who joined your party. Think before recruiting: whoever comes in stays while alive.": "Nunca dispense, troque, sacrifique nem ataque quem entrou no seu grupo. Pense antes de recrutar: quem entra fica enquanto estiver vivo.",
+ "Never dismiss, trade away, sacrifice or attack someone who joined your party. Think before recruiting: whoever comes in stays while alive. If they turn moonscorched, they no longer count as a companion and you can fight them.": "Nunca dispense, troque, sacrifique nem ataque quem entrou no seu grupo. Pense antes de recrutar: quem entra fica enquanto estiver vivo. Se a pessoa virar moonscorched, ela deixa de contar como companheira e você pode lutar.",
  "In battle, use no Throwing knives, darts, stones, Priest's lantern, Murky vial or Explosive vial. Clearing rubble with an Explosive vial is fine.": "Na batalha, não use Throwing knives, dardos, pedras, Priest's lantern, Murky vial nem Explosive vial. Limpar escombros com Explosive vial pode.",
  "Trade no heads with Pocketcat. Find Skin Bibles, recipe books and the Book of enlightenment somewhere else.": "Não troque cabeças com o Pocketcat. Consiga Skin Bibles, livros de receita e o Book of enlightenment em outro lugar.",
  "a loyal party is never sacrificed.": "um grupo leal nunca é sacrificado.",
