@@ -177,6 +177,11 @@ details.glance td:first-child{font-weight:600}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{font-size:15px;padding:2px 10px}
+.chiphead{margin-top:14px;font-size:15px;font-style:italic;color:var(--ink2)}
+.chiphead + .chips{margin-top:4px}
+.chips .btn.unfit{border-style:dashed;color:var(--ink3);background:transparent}
+.tier{margin-left:8px;font-size:13px;font-variant:all-small-caps;letter-spacing:.06em;color:var(--ink3)}
+.tier.heavy{color:var(--red)}
 .btn.suggested{border-color:var(--red);color:var(--red)}
 .startbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:3px double var(--rule2)}
 .runbanner{border:1px solid var(--red);padding:12px 16px;margin-bottom:26px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--redwash)}

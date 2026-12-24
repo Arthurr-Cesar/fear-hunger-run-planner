@@ -46,7 +46,13 @@ const FH1 = {
     { id: "noscroll", name: "No Empty scrolls", rule: "Do not use any Empty scroll, so no wishes (items, skills or souls)." },
     { id: "nobooks", name: "No books", rule: "Never read any book: no saves from the Book of enlightenment, no recipes, no Passages of Ma'habre. Maps and scrolls are still allowed. Blue sin and D'arce's Ending S become impossible." },
     { id: "noeastern", name: "No Eastern sword", rule: "Do not use the Eastern sword or the Purified eastern sword, found or wished for." },
-    { id: "latemind", name: "Mind only after Panophobia", rule: "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia." }
+    { id: "latemind", name: "Mind only after Panophobia", rule: "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia." },
+    { id: "nofasttravel", name: "No fast travel", rule: "Never open a Blood portal. Every trip between ritual circles is on foot." },
+    { id: "nodash", name: "No Dash", rule: "Never learn Dash: not in the intro, at the Hexen, from a Scroll of the highwaymen or with an Empty scroll." },
+    { id: "nocoins", name: "No Lucky coins", rule: "Never spend a Lucky coin on a coin flip. Every flip is decided by a single coin." },
+    { id: "nolight", name: "No torches", rule: "Never light a torch or a candle. Darkness drains Mind, so plan how to restore it." },
+    { id: "noarmor", name: "No armor", rule: "Take off what you start with and keep the head, body and shield slots empty, on you and on your party. Accessories are allowed." },
+    { id: "noaccess", name: "No accessories", rule: "Keep the accessory slot empty, on you and on your party. Picking accessories up is fine, wearing them is not." }
   ],
   companions: [
     { id: "legarde", text: "Le'garde", meta: "Level 7 Catacombs. Arrive within 30 minutes of starting the run or he is dead. Needed alive for Ending C." },
@@ -198,14 +204,21 @@ const FH2 = {
     { id: "pacifist", name: "Pacifist-ish", rule: "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never." },
     { id: "nohealing", name: "No healing items", rule: "No vials, herbs or healing food in battle." },
     { id: "skiphist", name: "Skip the history", rule: "Take the skipped-history kit and skills." },
-    { id: "ironman", name: "Ironman", rule: "No reloading after a death." },
+    { id: "ironman", name: "Ironman", rule: "No reloading after a death. The run ends where it ends." },
     { id: "nofire", name: "No firearms", rule: "Melee, traps, spells and bombs only." },
     { id: "nosleep", name: "No sleeping", rule: "Never sleep to save or recover. Sleeping affects the world around you." },
-    { id: "nobook", name: "No Book of enlightenment", rule: "Only sigil saves and beds, whatever the mode allows." },
+    { id: "nobook", name: "No Book of enlightenment", rule: "Save only by sleeping or with the God of Fear and Hunger sigil, as far as the mode allows each one." },
     { id: "nogrinder", name: "No Meat grinder", rule: "Do not craft or use the Meat grinder (Bench grinder + Duct tape + Saw blade + Scrap metal, needs Weaponcraft)." },
     { id: "noshards", name: "No heads for shards", rule: "Do not trade severed heads for Soul stone shards at an Imperfect circle. Pocketcat trades are still allowed." },
     { id: "noregrow", name: "Cannot regrow limbs", rule: "Never draw the Sylvian sigil on an Asymmetric circle to restore lost limbs." },
-    { id: "latemind", name: "Mind only after Panophobia", rule: "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia, such as dying to Needles." }
+    { id: "latemind", name: "Mind only after Panophobia", rule: "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia, such as dying to Needles." },
+    { id: "nofasttravel", name: "No fast travel", rule: "Never draw the Alll-mer sigil on a Perfection circle, so no portals between circles." },
+    { id: "nomagic", name: "No magic", rule: "Cast no spells and learn no skills at the Hexen. Weapons, items, traps and sigils are fine." },
+    { id: "ownsoul", name: "Own soul only", rule: "Learn nothing from another contestant's skill tree, even if you killed them and have their soul. Your own tree and the gods' skills are allowed." },
+    { id: "notrade", name: "No trading", rule: "Do not buy or trade with Pocketcat, Dr. Kefer, the Bandage Man or The Radiating One. Everything you use has to be found or crafted." },
+    { id: "nocoins", name: "No Lucky coins", rule: "Never spend a Lucky coin on a coin flip. Every flip is decided by a single coin." },
+    { id: "noarmor", name: "No armor", rule: "Take off what you start with and keep the head and body slots empty, on you and on your party. Accessories are allowed." },
+    { id: "noaccess", name: "No accessories", rule: "Keep all three accessory slots empty, on you and on your party. The only exception is Olivia's Foldable wheelchair." }
   ],
   companions: [
     { id: "levi", text: "Levi", meta: "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then find him at the Orphanage." },
@@ -462,6 +475,7 @@ let ironmanPrompt = null; // { deathId, ruleId } shown right after a death break
 let openMember = null; // party member whose fate buttons are showing; never saved
 let openRest = null; // "Not met yet" portrait whose action menu is showing; never saved
 let viewPlan = false; // while a run is active, allow peeking at the planning page
+let rollBack = null; // { gm, g, p }: the plan before the last roll or shuffle, until something else changes; never saved
 let S = null;
 
 function today() { return nowStamp().slice(0, 10); } // local date, same clock as the journal
@@ -663,6 +677,10 @@ const OBJECTIVES = {
     { id: "miasma", title: "Get the Miasma", feat: true, where: "wiki: Items List", detail: "Behind the far left door in the basement: break it down or use the Crow emblem key dropped by the Crow Mauler." },
     { id: "stonecrown", boss: "salmon", title: "Get the Stone crown (beat the Salmonsnake)", feat: true, combat: "Defeating the Salmonsnake", where: "wiki: Salmonsnake", detail: "Level 5 Mines, behind a door in a room with water. Defeat the Salmonsnake." },
     { id: "bluesin", title: "Get the Blue sin", feat: true, where: "wiki: Items List", detail: "Take it in the Level 6 Mines, then use Passages of Ma'habre right away to prevent a game over." },
+    { id: "eclipse", title: "Get the Eclipse talisman", feat: true, where: "wiki: Eclipse talisman", detail: "Talk to a Yellow mage in battle or Steal it from one. Enki's recruitment and Nas'hrah both need it." },
+    { id: "penance", title: "Wear the Penance armor", feat: true, where: "wiki: Items List", detail: "Level 1 Inner Hall: steal the vault key from Trortur, then light every torch in his Secret Chamber to reveal the locked gate. Once on, it never comes off: permanent Bleeding, and no rituals or Marriages for the rest of the run." },
+    { id: "wolffeast", title: "Join the Wolfmasks' feast", feat: true, where: "wiki: God Affinity", detail: "Cavedweller village, Level 6 Mines: go down the bloody hole and take part. It restores all Hunger and gives one level of Gro-goroth affinity. The first time is free; doing it again is a coin flip that can end the run." },
+    { id: "maxaff", title: "Max out a god's affinity", feat: true, where: "wiki: God Affinity", detail: "Reach 3 levels with Gro-goroth, or 2 with Sylvian or the God of the Depths. Alll-mer has a single level, so he does not count, and neither does a god your intro already gave you. Mark the levels in the Tracker." },
     { id: "crow2", ends: ["A", "B"], title: "Kill the Double-headed Crow Mauler", feat: true, combat: "Double-headed Crow Mauler fight", where: "wiki: Crow Mauler (Double-headed)", detail: "Bottom floor of the Gauntlet (Endings A and B): fall through the floor trap on the final pathway and defeat it." },
     { id: "endsoul", boss: "granny", title: "Get the Endless soul", basis: "Endless soul", src: "endsoul", where: "Routes: Ma'habre and souls" },
     { id: "legtimer", title: "Save Le'garde (reach his cell inside 30 minutes)", verb: "save", person: "legarde", basis: "Reach Le'garde's cell inside 30 minutes", src: "legtimer", where: "Routes: First path split" },
@@ -680,6 +698,9 @@ const OBJECTIVES = {
     { id: "eyesylvian", title: "Get the Eye of Sylvian", feat: true, combat: "The Ratkin gang ambush", where: "wiki: Eye of Sylvian", detail: "Guaranteed loot from a chest behind the Ratkin gang in Foundations of Decay." },
     { id: "hardheart", ends: ["A", "B"], title: "Get the Hardened heart from the tied up man", legacy: true, feat: true, where: "wiki: Hardened heart", detail: "Sylvian's Square, Day 3 Night, only if you shooed the crows away from him on each day. Buying it does not count." },
     { id: "pinecone", title: "Get the Pinecone Pig", feat: true, where: "wiki: Pinecone Pig", detail: "Draw the Vinushka sigil on the Asymmetric Circle in the Abandoned House basement, then check the left side of the tree on the first floor." },
+    { id: "effigies", title: "Collect the three effigies", feat: true, where: "wiki: Items List", detail: "Fellatio effigy: White Mold Apartments (Rher Dimension). Hunger effigy: Orphanage (Rher Dimension). Martyr effigy: Church of Alll-mer basement. Together they open the hidden passage in the church. On Masoχ-S/M, taking any two lets the Gull bros appear in the city." },
+    { id: "souls5", title: "Take the souls of five contestants", feat: true, combat: "Kill five contestants yourself", where: "wiki: Skills List", detail: "You have to land the kill, on their moonscorched form or before they turn. Your starting soul does not count. Press I killed them on each card and the Souls list keeps count." },
+    { id: "maxaff", title: "Max out a god's affinity", feat: true, where: "wiki: God Affinity", detail: "Reach 3 levels with Gro-goroth, Rher, Vinushka or the God of Fear and Hunger, or 2 with Alll-mer or Sylvian. A god your history already gave you affinity with does not count. Mark the levels in the Tracker." },
     { id: "endA", ending: "A", title: "Reach Ending A: The Machine God", basis: "Ending A: The Machine God", src: "bunker", where: "Routes: section title" },
     { id: "endB", ending: "B", title: "Reach Ending B (Day 4)", basis: "B (Day 4)", src: "tower", where: "Planning tip p7", combat: "Eliminate every other contestant, then enter the Hollow Tower" },
     { id: "endC", ending: "C", title: "Reach Ending C: The Sulfur God", basis: "Ending C: The Sulfur God", src: "sulfur", where: "Routes: Endings B and C", combat: "Eliminate every other contestant, then enter the Hollow Tower" }
@@ -754,7 +775,7 @@ const S_BANS = {
   all: { "rule:nomarriage": "becoming a Marriage already locks Ending S, so this rule adds nothing." },
   cahara: both(["boss:sylvian"], OFF_ROUTE),
   darce: { ...both(["boss:sylvian"], OFF_ROUTE), "rule:nomagic": "Rebirth of the beloved is love magic.", "rule:nobooks": "the Torn Instructions scroll has to be read." },
-  enki: { ...both(["boss:valteil", "boss:francois", "boss:tormented", "boss:granny"], IN_ROUTE), "rule:pacifist": "the route needs you to defeat Valteil and Francois.", "rule:nomagic": "the route needs the Walk on water spell.", "objective:endsoul": IN_ROUTE, "objective:bluesin": "using the Passages of Ma'habre early can close Nosramus' second laboratory." },
+  enki: { ...both(["boss:valteil", "boss:francois", "boss:tormented", "boss:granny"], IN_ROUTE), "rule:pacifist": "the route needs you to defeat Valteil and Francois.", "rule:noaccess": "the route ends with the Soul Anchor equipped.", "rule:nomagic": "the route needs the Walk on water spell.", "objective:endsoul": IN_ROUTE, "objective:bluesin": "using the Passages of Ma'habre early can close Nosramus' second laboratory." },
   ragnvaldr: { ...both(["boss:crow", "boss:salmon", "boss:angel", "boss:tormented", "boss:valteil", "boss:francois", "boss:granny"], IN_ROUTE), "boss:sylvian": OFF_ROUTE, "rule:pacifist": "collecting every soul needs many kills.", "objective:endsoul": IN_ROUTE }
 };
 /* With Ending S as the target, the starter's whole route is in the plan and cannot be taken out. */
@@ -860,7 +881,10 @@ function itemRuleConflict(game, ruleRef, it) {
   if (game === "fh2" && ruleRef === "nosleep" && needsSleep(it)) return { reason: "this needs a later day, and time only moves when you sleep.", fix: drop };
   if (game === "fh2" && ruleRef === "skiphist" && it.ref === "joymask") return { reason: "skipping the history also skips the text adventure that gives the White key.", fix: drop };
   if (ruleRef === "nobooks" && it.ref === "bluesin") return { reason: "without reading the Passages of Ma'habre the mines collapse.", fix: drop };
-  if (ruleRef === "nomagic" && ["undead", "skeleton", "demonkid"].includes(it.kind === "recruit" ? it.ref : goal && goal.person)) return { reason: "this companion is raised with a spell (Necromancy or Demon seed).", fix: drop };
+  if (ruleRef === "nomagic" && ["undead", "skeleton", "demonkid", "ghoul"].includes(it.kind === "recruit" ? it.ref : goal && goal.person)) return { reason: "this companion is raised with a spell (Necromancy or Demon seed).", fix: drop };
+  if (ruleRef === "noaccess" && it.kind === "recruit" && it.ref === "nashrah") return { reason: "he only joins if you have the Eclipse Talisman equipped.", fix: drop };
+  if (ruleRef === "noarmor" && it.kind === "objective" && it.ref === "penance") return { reason: "this goal is about wearing an armor.", fix: drop };
+  if (ruleRef === "nolight" && it.kind === "objective" && it.ref === "penance") return { reason: "the gate only shows after you light every torch in the room.", fix: drop };
   if (ruleRef === "nomarriage" && goal && goal.verb === "marry") return { reason: "this goal is a Marriage.", fix: drop };
   if (ruleRef === "pacifist" && it.kind === "objective") {
     const o = findObjective(game, it.ref);
@@ -912,6 +936,10 @@ function timeClashes(items, startId) {
 /* rule vs rule, rule vs chosen start */
 function ruleLevelConflicts(game, refs, startId, diff) {
   const out = [], has = r => refs.includes(r);
+  if (has("nomagic") && has(game === "fh1" ? "nofasttravel" : "ownsoul")) {
+    const extra = game === "fh1" ? "nofasttravel" : "ownsoul", nm = ruleName(game, extra);
+    out.push({ key: "r:nomagic+" + extra, type: "rules", short: "No magic + " + nm, text: "No magic + " + nm + (game === "fh1" ? ": Blood portal is a spell, so No magic already forbids it." : ": No magic already forbids learning anything at the Hexen."), fix: { label: "Remove " + nm, type: "rule", ref: extra } });
+  }
   if (game === "fh1") {
     if (has("nobooks") && has("nobook")) out.push({ key: "r:nobooks+nobook", type: "rules", short: "No books + No Book of enlightenment", text: "No books already covers the Book of enlightenment.", fix: { label: "Remove No Book of enlightenment", type: "rule", ref: "nobook" } });
     if (has("solo") && has("nomarriage")) out.push({ key: "r:solo+nomarriage", type: "rules", short: "No companions + No Marriage", text: "No companions + No Marriage: a Marriage needs a partner in your party, so the first rule already forbids it.", fix: { label: "Remove No Marriage", type: "rule", ref: "nomarriage" } });
@@ -925,9 +953,11 @@ function ruleLevelConflicts(game, refs, startId, diff) {
     const idle = (rule, why) => out.push({ key: "s:" + startId + "+" + rule, type: "start", short: ruleName(game, rule) + " + " + who, text: ruleName(game, rule) + " + " + who + ": " + why + ", so this rule changes nothing.", fix: { label: "Remove " + ruleName(game, rule), type: "rule", ref: rule } });
     if (has("nofire") && startId === "osaa") idle("nofire", "O'saa already cannot use firearms");
     if (has("nogrinder") && ["marina", "olivia", "karin"].includes(startId)) idle("nogrinder", "the Meat grinder is two-handed and " + who + " cannot use two-handed weapons");
+    if (has("nomagic") && has("skiphist") && (startId === "marina" || startId === "osaa"))
+      out.push({ key: "s:" + startId + "+skiphist+nomagic", type: "start", short: "No magic + Skip the history + " + who, text: "No magic + Skip the history + " + who + ": the skipped-history kit gives " + who + " spells, but No magic forbids them.", fix: { label: "Remove No magic", type: "rule", ref: "nomagic" } });
     if (has("nofire") && has("skiphist") && (startId === "levi" || startId === "karin")) {
-    const nm = startId === "levi" ? "Levi" : "Karin";
-    out.push({ key: "s:" + startId + "+skiphist+nofire", type: "start", short: "No firearms + Skip the history + " + nm, text: "No firearms + Skip the history + " + nm + ": the skipped-history kit gives " + nm + " a Lugr Pistol, but No firearms forbids guns.", fix: { label: "Remove Skip the history", type: "rule", ref: "skiphist" } });
+      const nm = startId === "levi" ? "Levi" : "Karin";
+      out.push({ key: "s:" + startId + "+skiphist+nofire", type: "start", short: "No firearms + Skip the history + " + nm, text: "No firearms + Skip the history + " + nm + ": the skipped-history kit gives " + nm + " a Lugr Pistol, but No firearms forbids guns.", fix: { label: "Remove Skip the history", type: "rule", ref: "skiphist" } });
     }
   }
   return out;
@@ -949,6 +979,7 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
     const people = new Map();
     const isLegPair = (a, b) => (a.kind === "objective" && a.ref === "legtimer" && b.kind === "recruit" && b.ref === "legarde") || (b.kind === "objective" && b.ref === "legtimer" && a.kind === "recruit" && a.ref === "legarde");
     const spared = items.filter(i => i.kind === "boss" && (i.action === "spare" || i.action === "escape")).map(i => i.ref);
+    const penance = game === "fh1" && items.some(i => i.kind === "objective" && i.ref === "penance" && i.status !== "failed");
     items.forEach(it => {
       if (it.status === "done" || it.status === "failed") return;
       const ob = it.kind === "objective" ? findObjective(game, it.ref) : null;
@@ -960,6 +991,7 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
       }
       if (ob && ob.boss && spared.includes(ob.boss)) add({ key: "s:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": you promised not to kill the boss that drops it.", fix: { label: "Remove this goal", type: "removeItem" } });
       const remove = { label: "Remove this goal", type: "removeItem" };
+      if (ob && (ob.verb === "marry" || ob.verb === "sac") && penance) add({ key: "n:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": the Penance armor never comes off and blocks every ritual and Marriage.", fix: remove });
       const why = banReason(game, it.kind, it.ref, ctx);
       if (why) { add({ key: "b:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": " + why, fix: remove }); return; }
       const ends = itemEndings(game, it);
@@ -1089,14 +1121,15 @@ function sanitizeSnapshot(p) {
     notes: clip(p.notes, 5000)
   };
 }
+/* aff: [key, name, how many levels that god has] (wiki: God Affinity, God Affinity F&H2) */
 const TRACK_DEF = {
   fh1: {
-    aff: [["gro", "Gro-goroth"], ["syl", "Sylvian"], ["alll", "Alll-mer"], ["depths", "God of the Depths"]],
+    aff: [["gro", "Gro-goroth", 3], ["syl", "Sylvian", 2], ["alll", "Alll-mer", 1], ["depths", "God of the Depths", 2]],
     counts: [["circles", "Circles used"], ["portals", "Blood portals"], ["stones", "Soul stones"], ["scrolls", "Empty scrolls"]],
     checks: [["cube", "Cube of the Depths"], ["eclipse", "Eclipse talisman"], ["enlsoul", "Enlightened soul"], ["tormsoul", "Tormented soul"], ["endsoul", "Endless soul"], ["beacon", "Ma'habre Beacon"]]
   },
   fh2: {
-    aff: [["gro", "Gro-goroth"], ["syl", "Sylvian"], ["alll", "Alll-mer"], ["rher", "Rher"], ["vin", "Vinushka"], ["fh", "God of F&H"]],
+    aff: [["gro", "Gro-goroth", 3], ["syl", "Sylvian", 2], ["alll", "Alll-mer", 2], ["rher", "Rher", 3], ["vin", "Vinushka", 3], ["fh", "God of F&H", 3]],
     counts: [["fh", "F&H sigils"], ["syl", "Sylvian sigils"], ["gro", "Gro-goroth sigils"], ["rher", "Rher sigils"], ["vin", "Vinushka sigils"], ["heads", "Heads"], ["stones", "Soul stones"]],
     checks: [["eff_f", "Fellatio effigy"], ["eff_h", "Hunger effigy"], ["eff_m", "Martyr effigy"], ["t1", "Tunnel 1 scope"], ["t7", "Tunnel 7 scope"], ["t4", "Tunnel 4 scope"]]
   }
@@ -1208,6 +1241,7 @@ function nowStamp() {
 }
 let lastSavedRaw = "";
 function loadV2() {
+  rollBack = null;
   const st = getStore();
   if (!st) { lastSavedRaw = ""; return migrate(null); }
   try {
@@ -1248,9 +1282,9 @@ function updateStoreMsg() {
   const el = document.getElementById("storeState");
   if (el) el.textContent = tr(storeOk ? "Saving is on." : "This browser blocks saving, so nothing is kept after you close the page.");
 }
-function upd(fn) { syncLatest(); S.g[S.game] = fn(S.g[S.game]); relock(); save(); render(); }
+function upd(fn) { syncLatest(); rollBack = null; S.g[S.game] = fn(S.g[S.game]); relock(); save(); render(); }
 const plan = () => S.plan[S.game];
-function updPlan(fn) { syncLatest(); S.plan[S.game] = fn(S.plan[S.game]); relock(); save(); render(); }
+function updPlan(fn) { syncLatest(); rollBack = null; S.plan[S.game] = fn(S.plan[S.game]); relock(); save(); render(); }
 function updActive(fn, rerender) {
   syncLatest();
   if (!S.active) return;
@@ -1558,12 +1592,11 @@ const PT = {
  "No vials, herbs or healing food in battle.": "Nada de frascos, ervas ou comida de cura em batalha.",
  "Skip the history": "Pular a história",
  "Take the skipped-history kit and skills.": "Pegue o kit e as skills de história pulada.",
- "No reloading after a death.": "Sem recarregar depois de morrer.",
  "No firearms": "Sem armas de fogo",
  "Melee, traps, spells and bombs only.": "Só corpo a corpo, armadilhas, magias e bombas.",
  "No sleeping": "Sem dormir",
  "Never sleep to save or recover. Sleeping affects the world around you.": "Nunca durma para salvar ou recuperar. Dormir muda o mundo ao seu redor.",
- "Only sigil saves and beds, whatever the mode allows.": "Só saves de sigilo e camas, o que o modo permitir.",
+ "Save only by sleeping or with the God of Fear and Hunger sigil, as far as the mode allows each one.": "Salve só dormindo ou com o sigilo do God of Fear and Hunger, conforme o modo permitir cada um.",
  "No Meat grinder": "Sem Meat grinder",
  "Do not craft or use the Meat grinder (Bench grinder + Duct tape + Saw blade + Scrap metal, needs Weaponcraft).": "Não fabrique nem use o Meat grinder (Bench grinder + Duct tape + Saw blade + Scrap metal, precisa de Weaponcraft).",
  "No heads for shards": "Sem trocar cabeças",
@@ -1788,7 +1821,7 @@ const PT = {
  "Salmonsnake soul": "Alma da Salmonsnake",
  "Butterfly soul (spare it, destroy the purple heart in the Temple of the True King, go back)": "Alma da Butterfly (poupe, destrua o coração roxo no Temple of the True King e volte)",
  "Black Witch soul (kill her in the Grand Library)": "Alma da Black Witch (mate-a na Grand Library)",
- "Nilvan's Endless soul": "Alma Endless do Nilvan",
+ "Nilvan's Endless soul": "Alma Endless da Nilvan",
  "Old Guardian soul (do not equip it)": "Alma do Old Guardian (não equipe)",
  "Chambara soul (Tormented One)": "Alma Chambara (Tormented One)",
  "White Angel soul": "Alma do White Angel",
@@ -1867,7 +1900,7 @@ const PT = {
  "unavoidable fight, allowed by rule": "luta inevitável, permitida pela regra",
  "Undo": "Desfazer",
  "Show this conflict again": "Mostrar este conflito de novo",
- "⚠ Conflict. ": "⚠ Conflito.",
+ "⚠ Conflict. ": "⚠ Conflito. ",
  "Keep anyway": "Manter assim",
  "Switch to Escape": "Trocar para Escapar",
  "Switch to Do not kill": "Trocar para Não matar",
@@ -1882,7 +1915,7 @@ const PT = {
  "Optional bosses are not challenges while this rule is on. Required bosses stay as Defeat challenges.": "Chefes opcionais não viram desafio com essa regra. Os obrigatórios continuam como Derrotar.",
  "Type your own rule or challenge and press Add": "Digite sua regra ou desafio e aperte Adicionar",
  "Add your own rule or challenge": "Adicione sua regra ou desafio",
- "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically.": "Condições que valem a run inteira, como Sem companheiros ou Quase pacifista. Não têm ordem. Marque as regras da casa para adicionar; as sorteadas entram sozinhas.",
+ "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically. The label beside each rule is its weight in the roll intensity.": "Condições que valem a run inteira, como Sem companheiros ou Quase pacifista. Não têm ordem. Marque as regras da casa para adicionar; as sorteadas entram sozinhas. A etiqueta ao lado de cada regra é o peso dela na intensidade do sorteio.",
  "house rule": "regra da casa",
  "custom rule": "regra sua",
  "Make active": "Tornar ativo",
@@ -1908,16 +1941,79 @@ const PT = {
  "▼ Down": "▼ Descer",
  "Make persistent": "Tornar permanente",
  "Move to run rules": "Mover para regras da run",
- "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill or, for optional bosses, Do not kill (no drops). Bosses you can outrun have Escape in place of Do not kill. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list.": "Objetivos que você cumpre durante a run, como matar um chefe ou chegar a um final. Coloque na ordem que quiser: arraste pela alça ou use Subir/Descer. Metas de chefe adicionadas juntas seguem a ordem de prioridade da seção de referência. Cada uma é Matar ou, nos chefes opcionais, Não matar (sem drops). Nos chefes dos quais dá para fugir, Escapar fica no lugar de Não matar. Com Quase pacifista, chefes opcionais ficam na lista \"Chefes que você não vai enfrentar\" da regra.",
- "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill, Do not kill (no drops) or, only for bosses you can outrun, Escape. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list.": "Objetivos que você cumpre durante a run, como matar um chefe ou chegar a um final. Coloque na ordem que quiser: arraste pela alça ou use Subir/Descer. Metas de chefe adicionadas juntas seguem a ordem de prioridade da seção de referência. Cada uma é Matar, Não matar (sem drops) ou, só para quem dá para fugir, Escapar. Com Quase pacifista, chefes opcionais ficam na lista \"Chefes que você não vai enfrentar\" da regra.",
+ "Things you complete during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down.": "O que você cumpre durante a run, como matar um chefe ou chegar a um final. Coloque na ordem que quiser: arraste pela alça ou use Subir/Descer.",
+ "Each boss goal has an action. Kill works for any boss. Do not kill (no drops) is for optional bosses, and Escape replaces it for the ones you can outrun.": "Cada chefe tem uma ação. Matar vale para qualquer chefe. Não matar (sem drops) é para os opcionais, e Escapar fica no lugar dele nos chefes dos quais dá para fugir.",
+ "With Pacifist-ish on, optional bosses are not challenges: they are in the rule's \"Bosses you won't fight\" list.": "Com Quase pacifista, chefes opcionais não viram desafio: ficam na lista \"Chefes que você não vai enfrentar\" da regra.",
  "No active challenges yet. Add a goal, a boss goal, or your own challenge in step 2.": "Nenhum desafio ainda. Adicione uma meta, um chefe ou um desafio seu no passo 2.",
  "Add a goal": "Adicionar meta",
  "Optional boss: already in the Pacifist-ish list. This adds an Escape challenge.": "Chefe opcional: já está na lista do Quase pacifista. Isto adiciona um desafio de Escapar.",
- "★ Suggested for Pacifist-ish: things to achieve without fighting. Built from the route and companion data.": "★ Sugeridos para Quase pacifista: coisas para fazer sem lutar.",
- "Non-combat goals built from the route and companion data (keys, endings, recruits).": "Objetivos sem combate (chaves, finais, recrutas).",
+ "★ marks goals that fit Pacifist-ish: no fight needed.": "★ marca os objetivos que combinam com Quase pacifista: não exigem luta.",
+ "Dashed goals do not fit the current difficulty, character or ending. Hover one, or add it, to see why.": "Os tracejados não combinam com a dificuldade, o personagem ou o final atual. Passe o mouse, ou adicione, para ver o motivo.",
+ "Endings": "Finais",
+ "Items and feats": "Itens e feitos",
+ "Save someone": "Salvar alguém",
+ "Kill a moonscorched contestant": "Matar um participante moonscorched",
+ "Sacrifice to Gro-goroth": "Sacrificar para Gro-goroth",
+ "Marriage": "Marriage",
+ "Recruit": "Recrutar",
+ "Undo the roll": "Desfazer o sorteio",
+ "Back to the plan from before the roll.": "De volta ao plano de antes do sorteio.",
+ "Random: the roll picks an ending that fits the difficulty and the rules.": "Aleatório: o sorteio escolhe um final que combine com a dificuldade e as regras.",
+ "Light: easier rules and goals come first. 2 to 4 active challenges.": "Leve: regras e objetivos mais fáceis vêm primeiro. De 2 a 4 desafios ativos.",
+ "Standard: any rule or goal can come up. 4 to 8 active challenges.": "Padrão: qualquer regra ou objetivo pode sair. De 4 a 8 desafios ativos.",
+ "Heavy: the hardest rules and goals come first. 6 to 8 active challenges.": "Pesada: regras e objetivos mais difíceis vêm primeiro. De 6 a 8 desafios ativos.",
+ "Delete": "Apagar",
+ "Delete this run from the history? This cannot be undone.": "Apagar esta run do histórico? Não dá para desfazer.",
+ "Run deleted.": "Run apagada.",
+ "Coin flip": "Cara ou coroa",
+ "No fast travel": "Sem viagem rápida",
+ "Never open a Blood portal. Every trip between ritual circles is on foot.": "Nunca abra um Blood portal. Todo caminho entre círculos de ritual é a pé.",
+ "Never draw the Alll-mer sigil on a Perfection circle, so no portals between circles.": "Nunca desenhe o sigilo de Alll-mer em um círculo Perfection, ou seja, nada de portais entre círculos.",
+ "No Dash": "Sem Dash",
+ "Never learn Dash: not in the intro, at the Hexen, from a Scroll of the highwaymen or with an Empty scroll.": "Nunca aprenda Dash: nem na intro, nem no Hexen, nem com um Scroll of the highwaymen ou um Empty scroll.",
+ "No Lucky coins": "Sem Lucky coins",
+ "Never spend a Lucky coin on a coin flip. Every flip is decided by a single coin.": "Nunca gaste uma Lucky coin em um cara ou coroa. Todo lance é decidido por uma moeda só.",
+ "No torches": "Sem tochas",
+ "Never light a torch or a candle. Darkness drains Mind, so plan how to restore it.": "Nunca acenda tochas nem velas. A escuridão drena Mind, então planeje como recuperar.",
+ "No armor": "Sem armadura",
+ "Take off what you start with and keep the head, body and shield slots empty, on you and on your party. Accessories are allowed.": "Tire o que vier no começo e deixe vazios os espaços de cabeça, corpo e escudo, seus e do grupo. Acessórios podem.",
+ "Take off what you start with and keep the head and body slots empty, on you and on your party. Accessories are allowed.": "Tire o que vier no começo e deixe vazios os espaços de cabeça e corpo, seus e do grupo. Acessórios podem.",
+ "No accessories": "Sem acessórios",
+ "Keep the accessory slot empty, on you and on your party. Picking accessories up is fine, wearing them is not.": "Deixe vazio o espaço de acessório, seu e do grupo. Pegar acessórios pode, usar não.",
+ "Keep all three accessory slots empty, on you and on your party. The only exception is Olivia's Foldable wheelchair.": "Deixe vazios os três espaços de acessório, seus e do grupo. A única exceção é a Foldable wheelchair da Olivia.",
+ "Cast no spells and learn no skills at the Hexen. Weapons, items, traps and sigils are fine.": "Não use magias nem aprenda skills no Hexen. Armas, itens, armadilhas e sigilos podem.",
+ "Own soul only": "Só a própria alma",
+ "Learn nothing from another contestant's skill tree, even if you killed them and have their soul. Your own tree and the gods' skills are allowed.": "Não aprenda nada da árvore de skills de outro participante, mesmo que você o tenha matado e tenha a alma. A sua árvore e as skills dos deuses podem.",
+ "No trading": "Sem comércio",
+ "Do not buy or trade with Pocketcat, Dr. Kefer, the Bandage Man or The Radiating One. Everything you use has to be found or crafted.": "Não compre nem troque nada com Pocketcat, Dr. Kefer, Bandage Man ou The Radiating One. Tudo que você usar tem que ser achado ou fabricado.",
+ "Get the Eclipse talisman": "Pegar o Eclipse talisman",
+ "Talk to a Yellow mage in battle or Steal it from one. Enki's recruitment and Nas'hrah both need it.": "Use Talk com um Yellow mage na batalha ou roube dele com Steal. O recrutamento do Enki e o do Nas'hrah precisam dele.",
+ "Wear the Penance armor": "Vestir a Penance armor",
+ "Level 1 Inner Hall: steal the vault key from Trortur, then light every torch in his Secret Chamber to reveal the locked gate. Once on, it never comes off: permanent Bleeding, and no rituals or Marriages for the rest of the run.": "Inner Hall (nível 1): roube a chave do cofre do Trortur e acenda todas as tochas da Secret Chamber dele para revelar o portão trancado. Depois de vestida, não sai mais: Bleeding permanente e nada de rituais ou Marriage até o fim da run.",
+ "Join the Wolfmasks' feast": "Participar do banquete dos Wolfmasks",
+ "Cavedweller village, Level 6 Mines: go down the bloody hole and take part. It restores all Hunger and gives one level of Gro-goroth affinity. The first time is free; doing it again is a coin flip that can end the run.": "Vila dos Cavedwellers, Mines (nível 6): desça pelo buraco ensanguentado e participe. Recupera toda a Hunger e dá um nível de afinidade com Gro-goroth. A primeira vez é de graça; repetir é um cara ou coroa que pode acabar com a run.",
+ "Max out a god's affinity": "Chegar à afinidade máxima com um deus",
+ "Reach 3 levels with Gro-goroth, or 2 with Sylvian or the God of the Depths. Alll-mer has a single level, so he does not count, and neither does a god your intro already gave you. Mark the levels in the Tracker.": "Chegue a 3 níveis com Gro-goroth, ou a 2 com Sylvian ou God of the Depths. Alll-mer tem um nível só, então não vale, nem um deus que a sua intro já deu. Marque os níveis no Rastreador.",
+ "Reach 3 levels with Gro-goroth, Rher, Vinushka or the God of Fear and Hunger, or 2 with Alll-mer or Sylvian. A god your history already gave you affinity with does not count. Mark the levels in the Tracker.": "Chegue a 3 níveis com Gro-goroth, Rher, Vinushka ou God of Fear and Hunger, ou a 2 com Alll-mer ou Sylvian. Não vale um deus com quem a sua história já deu afinidade. Marque os níveis no Rastreador.",
+ "Collect the three effigies": "Juntar as três efígies",
+ "Fellatio effigy: White Mold Apartments (Rher Dimension). Hunger effigy: Orphanage (Rher Dimension). Martyr effigy: Church of Alll-mer basement. Together they open the hidden passage in the church. On Masoχ-S/M, taking any two lets the Gull bros appear in the city.": "Efígie Fellatio: White Mold Apartments (Rher Dimension). Efígie Hunger: Orphanage (Rher Dimension). Efígie Martyr: porão da Church of Alll-mer. Juntas elas abrem a passagem escondida da igreja. No Masoχ-S/M, pegar duas delas já faz os Gull bros aparecerem na cidade.",
+ "Take the souls of five contestants": "Pegar a alma de cinco participantes",
+ "Kill five contestants yourself": "Mate cinco participantes você mesmo",
+ "You have to land the kill, on their moonscorched form or before they turn. Your starting soul does not count. Press I killed them on each card and the Souls list keeps count.": "Quem mata tem que ser você, na forma moonscorched ou antes de virarem. A sua alma inicial não conta. Aperte Matei no card de cada um e a lista de Almas faz a conta.",
+ "the route ends with the Soul Anchor equipped.": "a rota termina com o Soul Anchor equipado.",
+ "he only joins if you have the Eclipse Talisman equipped.": "ele só entra se você estiver com o Eclipse Talisman equipado.",
+ "this goal is about wearing an armor.": "este objetivo é vestir uma armadura.",
+ "the gate only shows after you light every torch in the room.": "o portão só aparece depois de acender todas as tochas da sala.",
+ "the Penance armor never comes off and blocks every ritual and Marriage.": "a Penance armor não sai mais e bloqueia todo ritual e Marriage.",
+ "No magic + No fast travel": "Sem magia + Sem viagem rápida",
+ "No magic + No fast travel: Blood portal is a spell, so No magic already forbids it.": "Sem magia + Sem viagem rápida: Blood portal é uma magia, então Sem magia já proíbe.",
+ "No magic + Own soul only": "Sem magia + Só a própria alma",
+ "No magic + Own soul only: No magic already forbids learning anything at the Hexen.": "Sem magia + Só a própria alma: Sem magia já proíbe aprender qualquer coisa no Hexen.",
  "⇄ Shuffle challenges": "⇄ Embaralhar desafios",
  "Randomize the active challenges; your own challenges and boss goals you set by hand stay": "Sorteia os desafios; os seus e os chefes que você ajustou à mão ficam",
- "Add all bosses in priority order": "Adicionar todos os chefes em ordem",
+ "Add all bosses that fit": "Adicionar todos os chefes que cabem",
+ "Adds, in the order above, every boss that fits this difficulty, target ending and rules": "Adiciona, na ordem acima, todo chefe que combina com a dificuldade, o final e as regras",
+ "No other boss fits this plan.": "Nenhum outro chefe cabe neste plano.",
  "Clear active challenges": "Limpar desafios",
  "Challenges shuffled.": "Desafios embaralhados.",
  "Required while the target is Ending S. Change the target ending to remove it.": "Obrigatório enquanto o alvo for o Final S. Troque o final para remover.",
@@ -1926,17 +2022,17 @@ const PT = {
  "Run saved to history.": "Run salva no histórico.",
  "Backup saved to a file.": "Backup salvo em um arquivo.",
  "Restore this backup? It replaces the plan, any run in progress, notes, your sections and the run history for both games.": "Restaurar este backup? Ele substitui o plano, a run em andamento, notas, suas seções e o histórico dos dois jogos.",
- "Restore failed: this is not a planner backup.": "Falha ao restaurar: não é um backup deste planner.",
+ "Restore failed: this is not a planner backup.": "Falha ao restaurar: não é um backup deste planejador.",
  "Backup restored.": "Backup restaurado.",
- "Planner reset.": "Planner zerado.",
+ "Planner reset.": "Planejador zerado.",
  "Restore failed: could not read the file.": "Falha ao restaurar: não deu para ler o arquivo.",
- "Reset the planner? This erases the plan, any run in progress, all ticks, notes, your sections and the run history for both games. Save a backup first if you want to keep it.": "Zerar o planner? Isso apaga o plano, a run em andamento, marcações, notas, suas seções e o histórico dos dois jogos. Salve um backup antes se quiser guardar.",
+ "Reset the planner? This erases the plan, any run in progress, all ticks, notes, your sections and the run history for both games. Save a backup first if you want to keep it.": "Zerar o planejador? Isso apaga o plano, a run em andamento, marcações, notas, suas seções e o histórico dos dois jogos. Salve um backup antes se quiser guardar.",
  "Clear the run history?": "Limpar o histórico de runs?",
  "Start the run": "Começar a run",
  "Plan notes for this run (saved to history when the run ends)": "Notas do plano (vão para o histórico quando a run acabar)",
  "Plan, route, ideas": "Plano, rota, ideias",
  "Randomize active challenges on start": "Sortear desafios ao começar",
- "Off: the run starts with exactly what is on screen. On: Start Run draws a new set first (4 to 8, or the Ending S route plus 1 to 3 extras, compatible with difficulty, target ending and rules). Your own challenges stay.": "Desligado: a run começa com o que está na tela. Ligado: Começar sorteia um novo conjunto antes (4 a 8, ou a rota do Final S mais 1 a 3 extras, compatíveis com dificuldade, final e regras). Os seus desafios ficam.",
+ "Off: the run starts with exactly what is on screen. On: Start Run first draws a new set that fits the difficulty, target ending and rules. The roll intensity in step 1 sets how many; with Ending S it is the whole route plus 1 to 3 extras. Your own challenges stay.": "Desligado: a run começa com o que está na tela. Ligado: Começar run sorteia antes um novo conjunto que combina com a dificuldade, o final e as regras. A intensidade do passo 1 define quantos; no Final S é a rota inteira mais 1 a 3 extras. Os seus desafios ficam.",
  "▶ Start Run": "▶ Começar run",
  "A run is already in progress.": "Já existe uma run em andamento.",
  "Ragnvaldr's souls": "Almas do Ragnvaldr",
@@ -2268,7 +2364,7 @@ const PT = {
  "Martyr effigy": "Efígie Martyr",
  "Ma'habre Beacon": "Beacon de Ma'habre",
  "Track affinity, sigils, circles and key route items during the run.": "Marque afinidades, sigilos, círculos e itens-chave durante a run.",
- "Tap a row to add one. Affinity is three marks: tap one to fill up to it, and tap that mark again to step back.": "Toque a linha para somar um. A afinidade são três traços: toque um para preencher até ele e toque de novo para voltar.",
+ "Tap a row to add one. Affinity shows as many marks as that god has levels: tap one to fill up to it, and tap it again to step back.": "Toque a linha para somar um. A afinidade mostra tantas marcas quantos níveis o deus tem: toque uma para preencher até ela e toque de novo para voltar.",
  "Tap again to step back": "Toque de novo para voltar",
  "Save card (PNG)": "Salvar cartão (PNG)",
  "Run summary card": "Cartão resumo da run",
@@ -2399,6 +2495,9 @@ const PT_RE = [
   [/^\(broken(.*)\)$/, x => "(quebrada" + x.replace(", fought ", ", lutou com ") + ")"],
   [/^\((defeat|escape|spare|avoid|done|failed|open|kept)(?:, (done|failed|open))?\)$/, (a, b) => "(" + tr(a) + (b ? ", " + tr(b) : "") + ")"],
   [/^No firearms \+ Skip the history \+ (\w+): the skipped-history kit gives \w+ a Lugr Pistol, but No firearms forbids guns\.$/, n => "Sem armas de fogo + Pular a história + " + n + ": o kit de história pulada dá uma Lugr Pistol, mas a regra proíbe armas de fogo."],
+  [/^No magic \+ Skip the history \+ (.+?)(: the skipped-history kit gives .+ spells, but No magic forbids them\.)?$/, (n, why) => "Sem magia + Pular a história + " + n + (why ? ": o kit de história pulada dá magias, mas Sem magia proíbe." : "")],
+  [/^Does not fit this plan: (.+)$/, x => "Não combina com este plano: " + tr(x)],
+  [/^Delete run: (.+)$/, x => "Apagar run: " + x],
   [/^(.+) \+ (.+): O'saa already cannot use firearms, so this rule changes nothing\.$/, (r, n) => tr(r) + " + " + n + ": O'saa já não usa armas de fogo, então esta regra não muda nada."],
   [/^(.+) \+ (.+): the Meat grinder is two-handed and \S+ cannot use two-handed weapons, so this rule changes nothing\.$/, (r, n) => tr(r) + " + " + n + ": o Meat grinder é de duas mãos e " + n + " não usa armas de duas mãos, então esta regra não muda nada."],
   [/^only fits Ending (.+), but this run is heading to Ending (.+)\.$/, (a, b) => "só combina com o Final " + ptJoin(a) + ", mas esta run vai para o Final " + (b === "none" ? "nenhum" : ptJoin(b)) + "."],
@@ -2532,14 +2631,14 @@ function btn(label, onClick, cls, extra) {
 }
 function segmented(options, value, onChange, cls, again) { // again: clicking the selected option also counts
   return h("div", { class: "seg" + (cls ? " " + cls : ""), role: "group" }, options.map(o =>
-    h("button", { type: "button", "aria-pressed": String(o.value === value), "data-value": o.value, onclick: () => { if (o.value !== value || again) onChange(o.value); } }, o.label)));
+    h("button", { type: "button", "aria-pressed": String(o.value === value), "data-value": o.value, onclick: () => { if (o.value !== value || again) onChange(o.value); }, title: o.title || null }, o.label)));
 }
 function check(label, value, onChange, opts) {
   opts = opts || {};
   const inp = h("input", { type: "checkbox" });
   inp.checked = !!value;
   inp.addEventListener("change", () => onChange(inp.checked));
-  const txt = h("span", { class: "txt" + (value && !opts.sw ? " done" : "") }, label);
+  const txt = h("span", { class: "txt" + (value && !opts.sw ? " done" : "") }, label, opts.tier ? h("span", { class: "tier " + opts.tier }, { light: "Light", standard: "Standard", heavy: "Heavy" }[opts.tier]) : null);
   return h("label", { class: "chk" + (opts.sw ? " sw" : "") }, inp, txt);
 }
 function props(items) {
@@ -2730,13 +2829,19 @@ function movePlanItem(id, dir) { updPlan(p => { const rest = p.items.filter(x =>
 function dropPlanItem(from, to) { updPlan(p => { const ids = dropIn(p.items.map(x => x.id), from, to); return { ...p, items: ids.map(i => p.items.find(x => x.id === i)) }; }); }
 function addBossesInPriorityOrder() {
   const d = data(), g = gs();
+  let added = 0;
   updPlan(p => {
     const pac = forbidsOptional(ruleRefsOf(p));
     // Under Pacifist-ish the optional bosses live in the rule's "Bosses you won't fight" list, so only the others are added.
-    const add = g.bossOrder.map(id => d.bosses.find(b => b.id === id)).filter(b => b && !p.items.some(it => it.kind === "boss" && it.ref === b.id) && !(pac && isOptionalBoss(game(), b.id)))
-      .map(b => bossItem(b, "defeat", false));
-    return { ...p, items: p.items.concat(add) };
+    // A boss is skipped when it would bring a new conflict: wrong difficulty, or an ending this plan is not heading to.
+    const count = list => collectConflicts(game(), g.start, p.rules, list, [], [], true, { diff: g.diff, ending: g.ending }).length;
+    const items = g.bossOrder.map(id => d.bosses.find(b => b.id === id)).filter(b => b && !p.items.some(it => it.kind === "boss" && it.ref === b.id) && !(pac && isOptionalBoss(game(), b.id)))
+      .map(b => bossItem(b, "defeat", false))
+      .reduce((list, it) => count(list.concat([it])) > count(list) ? list : list.concat([it]), p.items);
+    added = items.length - p.items.length;
+    return { ...p, items };
   });
+  if (!added) toast("No other boss fits this plan.");
 }
 /* Non-combat suggestions: objectives whose route does not need kills, plus recruit goals. */
 function suggestedObjectives(gm) {
@@ -2748,14 +2853,20 @@ function suggestedObjectives(gm) {
    Generated items carry gen:true so the next generation can replace them while the user's own items stay. */
 const GEN_MIN = 4, GEN_MAX = 8;
 const INTENSITY_RANGE = { light: [2, 4], standard: [GEN_MIN, GEN_MAX], heavy: [6, 8] };
+const INTENSITY_HINT = {
+  light: "Light: easier rules and goals come first. 2 to 4 active challenges.",
+  standard: "Standard: any rule or goal can come up. 4 to 8 active challenges.",
+  heavy: "Heavy: the hardest rules and goals come first. 6 to 8 active challenges."
+};
 const RULE_TIER = {
   fh1: {
     nomarriage: "light",
-    noeastern: "standard", skipintro: "standard", noscroll: "standard", undead: "standard", nobook: "standard",
+    noeastern: "standard", nofasttravel: "standard", nodash: "standard", nocoins: "standard", nolight: "heavy", noarmor: "heavy", noaccess: "standard", skipintro: "standard", noscroll: "standard", undead: "standard", nobook: "standard",
     latemind: "heavy", nobooks: "heavy", nomagic: "heavy", nohealing: "heavy", pacifist: "heavy", solo: "heavy", ironman: "heavy"
   },
   fh2: {
-    skiphist: "light", nofire: "light",
+    skiphist: "light", nofire: "light", nofasttravel: "light",
+    ownsoul: "standard", nocoins: "standard", noaccess: "standard", notrade: "heavy", noarmor: "heavy", nomagic: "heavy",
     nobook: "standard",
     nogrinder: "heavy", noshards: "heavy", latemind: "heavy", noregrow: "heavy", pacifist: "heavy", nohealing: "heavy", nosleep: "heavy", solo: "heavy", ironman: "heavy"
   }
@@ -2783,11 +2894,12 @@ function itemTier(gm, it, diff) {
     if (o.ending) return endingTier(gm, o.ending, diff);
     if (gm === "fh2") {
       if (o.verb === "save" || o.verb === "sac" || o.id === "pinecone" || o.id === "joymask") return "light";
+      if (o.id === "souls5") return "heavy";
       if (o.verb === "kill") return HEAVY_KILLS.includes(o.person) ? "heavy" : "standard";
       return "standard";
     }
-    if (o.id === "crow2") return "heavy";
-    if (o.id === "miasma" || o.id === "bluesin" || o.verb === "marry" || o.verb === "sac" || o.id === "save_girl") return "light";
+    if (o.id === "crow2" || o.id === "penance") return "heavy";
+    if (o.id === "eclipse" || o.id === "wolffeast" || o.id === "miasma" || o.id === "bluesin" || o.verb === "marry" || o.verb === "sac" || o.id === "save_girl") return "light";
     return "standard";
   }
   return "standard";
@@ -2904,8 +3016,20 @@ function randomizePlanItems(gm, p, startId) {
   S.g[gm] = { ...g, ending: goal ? goal.ending : want, autoEnding: !!goal };
   return syncPlan(gm, { ...p, items: own.concat(drawn) });
 }
+const rememberPlan = () => { rollBack = { gm: game(), g: gs(), p: plan() }; };
+function undoRoll() {
+  if (!rollBack || rollBack.gm !== game()) return;
+  const { gm, g, p } = rollBack;
+  S.g[gm] = { ...g, notes: S.g[gm].notes }; // notes typed after the roll stay
+  S.plan[gm] = p;
+  rollBack = null; rolled = "";
+  save(); render();
+  toast("Back to the plan from before the roll.");
+}
+const undoRollBtn = () => rollBack && rollBack.gm === game() ? btn("Undo the roll", undoRoll, "quiet small", { class: "btn quiet small undoroll" }) : null;
 function shuffleChallenges() {
   syncLatest();
+  rememberPlan();
   S.plan[S.game] = randomizePlanItems(game(), plan(), gs().start);
   save(); render();
   toast("Challenges shuffled.");
@@ -2945,6 +3069,7 @@ function rerollConflicts(had) {
 }
 function doRoll() {
   syncLatest();
+  rememberPlan();
   const d = data(), g = gs();
   const recent = S.history.filter(x => x.game === game()).slice(-2).map(x => x.start);
   let pool = d.starts;
@@ -2995,6 +3120,7 @@ function doRoll() {
 function startRun() {
   syncLatest();
   if (S.active) { toast("A run is already in progress. End it first."); return; }
+  rollBack = null;
   if (gs().randStart === true) { S.plan[S.game] = randomizePlanItems(game(), plan(), gs().start); }
   const d = data(), g = gs(); // read after the draw: it can set the ending
   const start = d.starts.find(s => s.id === g.start) || d.starts[0];
@@ -3611,11 +3737,11 @@ function trackerContent(a) {
   };
   return [
     h("div", { class: "track-sub" }, "God affinity"),
-    h("div", { class: "aff-list" }, def.aff.map(([k, label]) => {
+    h("div", { class: "aff-list" }, def.aff.map(([k, label, max]) => {
       const cur = t.affinity[k] || 0;
       return h("div", { class: "aff-row" + (cur ? " has" : "") },
         h("span", { class: "aff-name" }, label),
-        h("div", { class: "aff-pips", role: "group", "aria-label": label }, [1, 2, 3].map(n =>
+        h("div", { class: "aff-pips", role: "group", "aria-label": label }, [1, 2, 3].filter(n => n <= Math.max(max, cur)).map(n => /* a run saved with more marks keeps them */
           h("button", { type: "button", class: "mark" + (n <= cur ? " on" : "") + (n === cur ? " now" : ""), "aria-pressed": String(n === cur), "aria-label": label + " " + n, title: n === cur ? "Tap again to step back" : null, onclick: () => setTrackAff(k, cur === n ? n - 1 : n) }, raw(String(n))))));
     })),
     h("div", { class: "track-sub" }, a.game === "fh2" ? "Sigils & items" : "Circles & items"),
@@ -3627,7 +3753,7 @@ function trackerContent(a) {
 function trackerSection(a) {
   return h("section", { class: "sec", id: "tracker" },
     h("div", { class: "spread" }, h("h2", null, "Tracker"), h("span", { class: "count" }, trackSummary(a))),
-    h("p", { class: "t meta" }, "Tap a row to add one. Affinity is three marks: tap one to fill up to it, and tap that mark again to step back."),
+    h("p", { class: "t meta" }, "Tap a row to add one. Affinity shows as many marks as that god has levels: tap one to fill up to it, and tap it again to step back."),
     trackerContent(a));
 }
 function journalSection(a) {
@@ -3646,7 +3772,7 @@ function journalSection(a) {
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = tr(msg); t.classList.add("show");
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2800);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), Math.max(2800, t.textContent.length * 60));
 }
 function exportJSON() {
   const payload = { app: "fear-hunger-run-planner", key: KEY, version: VERSION, exportedAt: new Date().toISOString(), data: S };
@@ -3665,6 +3791,7 @@ function importJSONText(text) {
   if (!confirm(tr("Restore this backup? It replaces the plan, any run in progress, notes, your sections and the run history for both games."))) return false;
   const before = S;
   rolled = ""; confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; drafts.deathCause = ""; drafts.ironmanReason = ""; viewPlan = false;
+  rollBack = null;
   try { S = migrate(p); render(); }
   catch (e) { S = before; render(); toast("Restore failed: this is not a planner backup."); return false; }
   save();
@@ -3719,6 +3846,7 @@ function loadShared() {
   if (!p) { toast("This share link is broken or incomplete."); return; }
   if (!confirm(tr("Load the shared run as your " + DATA[p.game].label + " plan? It replaces that plan. Your active run and history stay."))) return;
   const before = S;
+  rollBack = null;
   try {
     const g = p.g && typeof p.g === "object" ? p.g : {};
     const keepG = S.g[p.game];
@@ -3730,6 +3858,7 @@ function loadShared() {
   } catch (e) { S = before; render(); toast("This share link is broken or incomplete."); }
 }
 function resetAll() {
+  rollBack = null;
   S = migrate(null);
   for (const k of Object.keys(drafts)) delete drafts[k];
   rolled = ""; confirmEnd = false; deathPanelOpen = false; ironmanPrompt = null; drafts.deathCause = ""; drafts.ironmanReason = ""; viewPlan = false;
@@ -3743,6 +3872,8 @@ function secSetup() {
   const start = d.starts.find(s => s.id === g.start) || d.starts[0];
   const diff = d.diffs.find(x => x.id === g.diff) || d.diffs[0];
   const hardName = (d.diffs.find(x => x.id === d.hardDiffId) || {}).name || "the hardest mode";
+  const endingGoal = e => objectivesFor(game()).find(o => o.ending === e && !o.step && (!o.onlyStart || o.onlyStart === start.id));
+  const target = g.ending === "random" ? null : endingGoal(g.ending);
   return h("section", { class: "sec", id: "setup" },
     h("h2", null, h("span", { class: "steplabel" }, "1"), "Game, start and difficulty"),
     segmented([{ value: "fh1", label: "Fear & Hunger" }, { value: "fh2", label: "Termina" }], game(), v => { S = { ...S, game: v }; rolled = ""; save(); render(); }, "gameseg"),
@@ -3751,10 +3882,11 @@ function secSetup() {
         h("button", { type: "button", role: "radio", class: "facebtn" + (s.id === start.id ? " on" : ""), "aria-checked": String(s.id === start.id), title: s.role, onclick: () => changeSetup("Start: " + s.name, () => upd(x => ({ ...x, start: s.id }))) },
           portrait(game(), s.id, s.name), h("span", { class: "tname" }, s.name))))),
     h("div", { class: "grid2" },
-      h("div", { class: "field" }, h("span", null, "Difficulty"), h("div", null, segmented(d.diffs.map(x => ({ value: x.id, label: x.name })), diff.id, v => changeSetup("Difficulty: " + d.diffs.find(x => x.id === v).name, () => { S.plan[S.game] = pruneRules(game(), plan(), v); upd(x => ({ ...x, diff: v, ending: openEndings(game(), v).includes(x.ending) ? x.ending : "random" })); }))))) ,
+      h("div", { class: "field" }, h("span", null, "Difficulty"), h("div", null, segmented(d.diffs.map(x => ({ value: x.id, label: x.name })), diff.id, v => changeSetup("Difficulty: " + d.diffs.find(x => x.id === v).name, () => { S.plan[S.game] = pruneRules(game(), plan(), v); upd(x => ({ ...x, diff: v, ending: openEndings(game(), v).includes(x.ending) ? x.ending : "random" })); })), meta(diff.blurb)))),
     h("div", { class: "field" }, h("span", null, "Target ending"),
-      h("div", null, segmented([{ value: "random", label: "Random" }].concat(openEndings(game(), diff.id).map(e => ({ value: e, label: e }))), g.ending, v => changeSetup("Target ending: " + (v === "random" ? "Random" : v), () => { retargetGoal(v); upd(x => ({ ...x, ending: v, autoEnding: false })); }), "", g.autoEnding))),
+      h("div", null, segmented([{ value: "random", label: "Random" }].concat(openEndings(game(), diff.id).map(e => ({ value: e, label: e, title: (endingGoal(e) || {}).title }))), g.ending, v => changeSetup("Target ending: " + (v === "random" ? "Random" : v), () => { retargetGoal(v); upd(x => ({ ...x, ending: v, autoEnding: false })); }), "", g.autoEnding))),
     (BLOCKED_ENDINGS[game()][diff.id] || []).length ? meta("Not reachable on " + diff.name + ": Ending " + BLOCKED_ENDINGS[game()][diff.id].join(", ") + ".") : null,
+    target ? meta(target.title, ". ", objectiveDetail(game(), target)) : meta("Random: the roll picks an ending that fits the difficulty and the rules."),
     label("Roll a run"),
     h("div", { class: "grid2" },
       h("div", null,
@@ -3770,8 +3902,9 @@ function secSetup() {
             [{ value: "light", label: "Light" }, { value: "standard", label: "Standard" }, { value: "heavy", label: "Heavy" }],
             g.intensity || "standard",
             v => upd(x => ({ ...x, intensity: v }))
-          )))),
-    h("div", { class: "inline" }, btn("⟳ Roll a run", doRoll, "primary")),
+          ),
+          meta(INTENSITY_HINT[INTENSITY_RANGE[g.intensity] ? g.intensity : "standard"])))),
+    h("div", { class: "inline" }, btn("⟳ Roll a run", doRoll, "primary"), undoRollBtn()),
     rolled ? meta("Rolled: " + rolled + ". The rolled house rules are in Run rules (persistent) below, and the active challenges were randomized too.") : null,
     props([
       { label: "Game", value: d.label },
@@ -3843,7 +3976,7 @@ function wontFightBlock(gm, r, inRun) {
     meta("Optional bosses are not challenges while this rule is on" + (inRun ? "; if you end up fighting one, press Fought it to mark the rule Broken." : ".") + " Required bosses stay as Defeat challenges."));
 }
 /* Rules an Ending S cannot live with are not offered while that ending can still happen. */
-const S_NEEDS = { darce: ["nobooks", "nomagic"], enki: ["nomagic"] };
+const S_NEEDS = { darce: ["nobooks", "nomagic"], enki: ["nomagic", "noaccess"] };
 const sNeeds = (rule, gm, start, diff, ending) => gm === "fh1" && (S_NEEDS[start] || []).includes(rule) && diff === "hard" && (ending === "S" || ending === "random");
 function secRules() {
   const d = data();
@@ -3854,9 +3987,9 @@ function secRules() {
   input = textInput(dk, "Type your own rule or challenge and press Add", add, "Add your own rule or challenge");
   return h("section", { class: "sec", id: "rules" },
     h("h2", null, h("span", { class: "steplabel" }, "2"), "Run rules (persistent)"),
-    h("p", { class: "t" }, "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically."),
+    h("p", { class: "t" }, "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically. The label beside each rule is its weight in the roll intensity."),
     d.challenges.filter(c => !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS()) && !(!planHasRule(c.id) && sNeeds(c.id, game(), gs().start, gs().diff, gs().ending))).map(c => h("div", { class: "row chall" },
-      check(c.name, planHasRule(c.id), v => toggleRule(c, v), { sw: true }),
+      check(c.name, planHasRule(c.id), v => toggleRule(c, v), { sw: true, tier: ruleTier(game(), c.id) }),
       meta(c.rule))),
     label("Your run rules (" + rules.length + ")"),
     rules.length ? h("ul", { class: "rulelist" }, rulesForDisplay(rules).map(r => h("li", { class: "ruleitem", "data-rule": r.id },
@@ -3868,6 +4001,8 @@ function secRules() {
       h("div", { class: "addline" }, input, typeSelect(tk), btn("Add", add, null, { id: "addCustomBtn" }))),
     meta("Choose Persistent rule for a condition that lasts the whole run, or Active challenge for an objective you complete in order."));
 }
+/* The objective picker, by kind. Recruits come from the companion list. */
+const OBJ_GROUPS = [["Endings", o => !!o.ending], ["Items and feats", o => !o.ending && !o.verb], ["Save someone", o => o.verb === "save"], ["Kill a moonscorched contestant", o => o.verb === "kill"], ["Sacrifice to Gro-goroth", o => o.verb === "sac"], ["Marriage", o => o.verb === "marry"], ["Recruit", () => false]];
 function secChallenges() {
   const d = data(), g = gs();
   const items = plan().items;
@@ -3878,6 +4013,7 @@ function secChallenges() {
   const refs = activeRuleRefs(plan().rules);
   const pacOn = forbidsOptional(refs);
   const cfs = planConflicts();
+  const unfit = (kind, ref) => banReason(game(), kind, ref, { diff: g.diff, start: g.start, ending: g.ending });
   const listed = items.filter(it => !soulOf(it));
   const rows = listed.map((it, idx) => {
     const row = h("div", { class: "planitem", "data-plan": it.id },
@@ -3900,31 +4036,34 @@ function secChallenges() {
   });
   return h("section", { class: "sec", id: "challenges" },
     h("h2", null, h("span", { class: "steplabel" }, "3"), "Active challenges"),
-    h("p", { class: "t" }, "Objectives you work through during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down. Boss goals follow the boss priority order from the reference section when added together. Each boss goal is Kill or, for optional bosses, Do not kill (no drops). Bosses you can outrun have Escape in place of Do not kill. With Pacifist-ish on, optional bosses are not challenges: they sit in the rule's \"Bosses you won't fight\" list."),
+    h("p", { class: "t" }, "Things you complete during the run, like killing a boss or reaching an ending. Put them in the order you want to tackle them: drag by the handle or use Up/Down."),
     soulBoard(items, false, () => updPlan(p => ({ ...p, items: drawSoulChallenges(p.items, activeRuleRefs(p.rules)) }))),
     items.length ? rows : meta("No active challenges yet. Add a goal, a boss goal, or your own challenge in step 2."),
     h("label", { class: "field" }, h("span", null, "Add a goal"), h("div", { class: "addline" }, ginput, btn("Add", addGoal))),
     label("Boss goals (" + d.label + ")"),
+    meta("Each boss goal has an action. Kill works for any boss. Do not kill (no drops) is for optional bosses, and Escape replaces it for the ones you can outrun."),
+    pacOn ? meta("With Pacifist-ish on, optional bosses are not challenges: they are in the rule's \"Bosses you won't fight\" list.") : null,
     h("div", { class: "chips" }, g.bossOrder.map(id => d.bosses.find(b => b.id === id)).filter(Boolean).map(b => {
       const on = planHas("boss", b.id);
-      const viaRule = pacOn && isOptionalBoss(game(), b.id);
-      return btn((on ? "✓ " : "+ ") + (viaRule ? "Escape " : "") + bossBase(game(), b.id), () => toggleBossGoal(b, !on), "small" + (on ? " primary" : ""), { "aria-pressed": String(on), "data-boss": b.id, title: viaRule ? "Optional boss: already in the Pacifist-ish list. This adds an Escape challenge." : "" });
+      const viaRule = pacOn && isOptionalBoss(game(), b.id), why = unfit("boss", b.id);
+      return btn((on ? "✓ " : "+ ") + (viaRule ? "Escape " : "") + bossBase(game(), b.id), () => toggleBossGoal(b, !on), "small" + (on ? " primary" : why ? " unfit" : ""), { "aria-pressed": String(on), "data-boss": b.id, title: why ? "Does not fit this plan: " + why : viaRule ? "Optional boss: already in the Pacifist-ish list. This adds an Escape challenge." : "" });
     })),
     label("Objectives (" + d.label + ")"),
-    meta(pacOn ? "★ Suggested for Pacifist-ish: things to achieve without fighting. Built from the route and companion data." : "Non-combat goals built from the route and companion data (keys, endings, recruits)."),
-    h("div", { class: "chips", id: "objChips" },
-      objectivesFor(game()).filter(o => !o.legacy && !o.step && (!o.onlyStart || o.onlyStart === gs().start) && !(o.verb === "marry" && planToS())).map(o => {
-        const on = planHas("objective", o.id);
-        const sug = pacOn && !o.combat && !on;
-        return btn((on ? "✓ " : sug ? "★ " : "+ ") + o.title, () => toggleObjective(o, !on), "small" + (on ? " primary" : sug ? " suggested" : ""), { "aria-pressed": String(on), "data-obj": o.id, title: "Source: " + o.where + (o.combat ? ". The data says this route needs kills: " + o.combat : "") });
-      }),
-      d.companions.filter(c => !CONTESTANTS.includes(c.id)).map(c => {
-        const on = planHas("recruit", c.id);
-        const sug = pacOn && !on;
-        return btn((on ? "✓ " : sug ? "★ " : "+ ") + "Recruit " + recruitName(c), () => toggleRecruit(c, !on), "small" + (on ? " primary" : sug ? " suggested" : ""), { "aria-pressed": String(on), "data-recruit": c.id, "aria-label": "Recruit goal: " + recruitName(c) });
-      })),
+    meta(pacOn ? "★ marks goals that fit Pacifist-ish: no fight needed." : null, pacOn ? " " : null, "Dashed goals do not fit the current difficulty, character or ending. Hover one, or add it, to see why."),
+    h("div", { id: "objChips" }, OBJ_GROUPS.map(([title, test]) => {
+      const list = objectivesFor(game()).filter(o => test(o) && !o.legacy && !o.step && (!o.onlyStart || o.onlyStart === g.start) && !(o.verb === "marry" && planToS()));
+      const chips = title === "Recruit" ? d.companions.filter(c => !CONTESTANTS.includes(c.id)).map(c => {
+        const on = planHas("recruit", c.id), why = !on && unfit("recruit", c.id), sug = pacOn && !on && !why;
+        return btn((on ? "✓ " : sug ? "★ " : "+ ") + "Recruit " + recruitName(c), () => toggleRecruit(c, !on), "small" + (on ? " primary" : why ? " unfit" : sug ? " suggested" : ""), { "aria-pressed": String(on), "data-recruit": c.id, title: why ? "Does not fit this plan: " + why : null, "aria-label": "Recruit goal: " + recruitName(c) });
+      }) : list.map(o => {
+        const on = planHas("objective", o.id), why = !on && unfit("objective", o.id), sug = pacOn && !o.combat && !on && !why;
+        return btn((on ? "✓ " : sug ? "★ " : "+ ") + o.title, () => toggleObjective(o, !on), "small" + (on ? " primary" : why ? " unfit" : sug ? " suggested" : ""), { "aria-pressed": String(on), "data-obj": o.id, title: why ? "Does not fit this plan: " + why : "Source: " + o.where + (o.combat ? ". The data says this route needs kills: " + o.combat : "") });
+      });
+      return chips.length ? [h("div", { class: "chiphead" }, title), h("div", { class: "chips" }, chips)] : null;
+    })),
     h("div", { class: "inline" }, btn("⇄ Shuffle challenges", shuffleChallenges, "small", { id: "shuffleBtn", title: "Randomize the active challenges; your own challenges and boss goals you set by hand stay" }),
-      btn("Add all bosses in priority order", addBossesInPriorityOrder, "small"),
+      undoRollBtn(),
+      btn("Add all bosses that fit", addBossesInPriorityOrder, "small", { title: "Adds, in the order above, every boss that fits this difficulty, target ending and rules" }),
       items.length ? btn("Clear active challenges", () => { if (confirm(tr("Clear the active challenges for " + d.label + "?"))) updPlan(p => ({ ...p, items: [] })); }, "quiet small") : null));
 }
 function secStart() {
@@ -3936,7 +4075,7 @@ function secStart() {
     notes("run", "Plan notes for this run (saved to history when the run ends)", "Plan, route, ideas"),
     conflictSummary(),
     h("div", { class: "row", id: "randStartRow" }, check("Randomize active challenges on start", g.randStart === true, v => upd(x => ({ ...x, randStart: v })), { sw: true })),
-    meta("Off: the run starts with exactly what is on screen. On: Start Run draws a new set first (4 to 8, or the Ending S route plus 1 to 3 extras, compatible with difficulty, target ending and rules). Your own challenges stay."),
+    meta("Off: the run starts with exactly what is on screen. On: Start Run first draws a new set that fits the difficulty, target ending and rules. The roll intensity in step 1 sets how many; with Ending S it is the whole route plus 1 to 3 extras. Your own challenges stay."),
     h("div", { class: "startbar" },
       btn("▶ Start Run", startRun, "primary big", { disabled: locked, id: "startRunBtn" }),
       btn("Copy plan link", copyShareLink, null, { id: "shareBtn" }),
@@ -4081,7 +4220,7 @@ function partyChipClass(rawParty) {
 }
 function histChallengesBlock(x, openAll) {
   if (Array.isArray(x.results)) {
-    if (!x.results.length) return h("span", { class: "meta" }, "None");
+    if (!x.results.length) return h("span", { class: "meta" }, "No active challenges.");
     const stText = r => r.status === "done" ? "Done" : r.status === "failed" ? "Failed" : "Open";
     const renderItem = (r, idx) => h("li", { class: "hist-ch-item is-" + (r.status || "open") },
       h("span", { class: "hist-ch-num" }, (idx + 1) + "."),
@@ -4099,8 +4238,8 @@ function histChallengesBlock(x, openAll) {
         h("ol", { class: "hist-ch-list", start: "5" }, x.results.slice(4).map((r, i) => renderItem(r, i + 4))))
     ];
   }
-  if (x.rules) return h("span", { class: "meta" }, "None");
-  return Array.isArray(x.challenges) && x.challenges.length > 0 ? h("p", { class: "meta" }, x.challenges.join(", ")) : h("span", { class: "meta" }, "None");
+  if (x.rules) return h("span", { class: "meta" }, "No active challenges.");
+  return Array.isArray(x.challenges) && x.challenges.length > 0 ? h("p", { class: "meta" }, x.challenges.join(", ")) : h("span", { class: "meta" }, "No active challenges.");
 }
 function historyList(rows) {
   const list = rows || S.history;
@@ -4150,7 +4289,8 @@ function historyList(rows) {
             : null,
           h("div", { class: "hist-actions" },
             x.snap ? btn([histSvg("link"), "Copy run link"], () => shareRun(x.snap, x.note), "small hist-act-btn") : null,
-            btn([histSvg("card"), "Save card (PNG)"], () => openRunCard(x), "small hist-act-btn")))),
+            btn([histSvg("card"), "Save card (PNG)"], () => openRunCard(x), "small hist-act-btn"),
+            btn("Delete", () => { if (confirm(tr("Delete this run from the history? This cannot be undone."))) { syncLatest(); S.history = S.history.filter(y => y.id !== x.id); save(); render(); toast("Run deleted."); } }, "quiet small", { "aria-label": "Delete run: " + x.start + (x.date ? ", " + x.date : "") })))),
       h("div", { class: "hist-details" },
         h("div", { class: "hist-panel h-active" },
           h("div", { class: "hist-panel-head" },
@@ -4535,16 +4675,16 @@ function activeView() {
   const broken = rules.filter(r => r.broken).length;
   const done = a.items.filter(i => i.status === "done").length;
   const failed = a.items.filter(i => i.status === "failed").length;
-  const curIdx = a.items.findIndex(i => i.status === "open");
+  /* Souls have their own board, so the list is numbered without them and "current" is the same one the mini window shows. */
+  const cur = currentRunItem(a), listed = a.items.filter(i => !soulOf(i));
   const total = a.items.length;
   const refs = activeRuleRefs(rules);
   const mode = { diff: (d.diffs.find(x => x.name === a.diff) || {}).id, ending: a.ending || "random" };
   const cfs = collectConflicts(a.game, ownRef(a), rules, a.items, a.keep || [], a.party, true, mode);
   const openCf = cfs.filter(c => !c.dismissed).length;
   const warn = c => warnBox(c, f => runFix(c, f), () => runKeep(c.key, true), () => runKeep(c.key, false));
-  const rows = a.items.map((it, idx) => {
-    if (soulOf(it)) return null;
-    const row = h("div", { class: "runitem" + (it.status !== "open" ? " " + it.status : "") + (idx === curIdx ? " current" : ""), "data-run": it.id },
+  const rows = listed.map((it, idx) => {
+    const row = h("div", { class: "runitem" + (it.status !== "open" ? " " + it.status : "") + (it === cur ? " current" : ""), "data-run": it.id },
       h("span", { class: "pnum" }, (idx + 1) + "."),
       h("div", null,
         h("span", { class: "tag " + it.kind }, it.kind),
@@ -4590,7 +4730,7 @@ function activeView() {
       h("div", { class: "progress", title: done + " done, " + failed + " failed, " + (total - done - failed) + " open" },
         h("div", { class: "d", style: "width:" + (total ? (done / total * 100) : 0) + "%" }),
         h("div", { class: "f", style: "width:" + (total ? (failed / total * 100) : 0) + "%" })),
-      meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (curIdx >= 0 ? ". Current: " + (curIdx + 1) + "." : ". All challenges resolved.") : "No active challenges were planned for this run.", curIdx >= 0 ? [" ", typed(a.items[curIdx])] : null),
+      meta(total ? "Active challenges: " + done + " done, " + failed + " failed, " + (total - done - failed) + " open" + (cur ? "." : ". All challenges resolved.") : "No active challenges were planned for this run.", cur ? [" ", h("b", null, tr("Current") + (soulOf(cur) ? "" : " " + (listed.indexOf(cur) + 1)) + ": "), typed(cur)] : null),
       h("div", { class: "inline" },
         btn(deaths.length ? "+ Death / reset (" + deaths.length + ")" : "+ Death / reset", () => deathPanelOpen ? closeDeathPanel() : openDeathPanel(), "small danger", { id: "deathBtn", "aria-expanded": String(deathPanelOpen || !!ironmanPrompt) }),
         lastDeath ? btn("Undo death / reset", undoLastDeath, "quiet small", { id: "undoDeathBtn", title: lastDeath.t ? "Undo last death / reset: " + lastDeath.t : "Undo death / reset" }) : null,
@@ -4776,7 +4916,7 @@ function miniView(standalone) {
   const total = a.items.length;
   const own = ownRef(a);
   const ownName = a.start.replace(/\s*\(.*\)$/, "");
-  const nonSouls = a.items.map((it, idx) => ({ it, idx })).filter(x => !soulOf(x.it));
+  const nonSouls = a.items.filter(it => !soulOf(it)).map((it, idx) => ({ it, idx }));
   const souls = a.items.filter(soulOf);
   const curNonSoul = nonSouls.find(x => x.it.status === "open");
   const curSoul = !curNonSoul ? souls.find(s => s.status === "open") : null;
@@ -4966,6 +5106,7 @@ function renderMini() {
   const active = d.activeElement;
   const noteKey = active && active.dataset && active.dataset.note;
   const selStart = noteKey ? active.selectionStart : null, selEnd = noteKey ? active.selectionEnd : null;
+  const spot = noteKey ? null : focusSpot(active);
   try {
     DOC = d;
     d.body.replaceChildren(miniView(false));
@@ -4974,6 +5115,7 @@ function renderMini() {
     const el = d.querySelector('[data-note="' + CSS.escape(noteKey) + '"]');
     if (el) { el.focus(); try { if (selStart !== null && selEnd !== null) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
   }
+  restoreFocus(d, spot);
   try { w.scrollTo(0, sy); } catch (e) {}
   scrollMiniToCurrent(w, d);
 }
@@ -5415,11 +5557,30 @@ function openRunCard(entry) {
 }
 
 /* ======================= render ======================= */
+/* Every render rebuilds the page, which would throw keyboard users back to the top. Controls without an id are found
+   again by section and label; if the control is gone (a removed row), focus goes to the one that took its place. */
+const FOCUSABLE = "button,input,select,summary,a[href]";
+const focusLabel = el => el.tagName + "|" + (el.dataset.value || el.getAttribute("aria-label") || (el.closest("label") || el).textContent || "").replace(/^[✓+★] /, "");
+function focusSpot(el) {
+  if (!el || !el.matches || !el.matches(FOCUSABLE)) return null;
+  const box = el.closest("section[id],details[id]");
+  const list = Array.from((box || el.ownerDocument.body).querySelectorAll(FOCUSABLE)), label = focusLabel(el);
+  return { box: box ? box.id : null, label, nth: list.filter(x => focusLabel(x) === label).indexOf(el), at: list.indexOf(el) };
+}
+function restoreFocus(d, spot) {
+  if (!spot) return;
+  const box = spot.box ? d.getElementById(spot.box) : d.body;
+  if (!box) return;
+  const list = Array.from(box.querySelectorAll(FOCUSABLE)), same = list.filter(x => focusLabel(x) === spot.label);
+  const el = same[spot.nth] || same[same.length - 1] || (spot.box ? list[Math.min(spot.at, list.length - 1)] : null);
+  if (el) el.focus({ preventScroll: true });
+}
 function render() {
   const active = document.activeElement;
   const focusKey = active && active.dataset ? (active.dataset.draft ? ["draft", active.dataset.draft] : active.dataset.note ? ["note", active.dataset.note] : active.id ? ["id", active.id] : null) : null;
   const selStart = active && active.selectionStart, selEnd = active && active.selectionEnd;
   const app = document.getElementById("app");
+  const spot = !focusKey && app.contains(active) ? focusSpot(active) : null;
   if (miniIsStandalone) {
     const sy = window.scrollY || 0;
     document.body.classList.add("mini-body", "mini-standalone");
@@ -5431,6 +5592,7 @@ function render() {
       const el = document.querySelector('[data-note="' + CSS.escape(focusKey[1]) + '"]');
       if (el) { el.focus(); try { if (selStart !== null && selEnd !== null) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
     }
+    restoreFocus(document, spot);
     updateStoreMsg();
     try { window.scrollTo(0, sy); } catch (e) {}
     scrollMiniToCurrent(window, document);
@@ -5461,8 +5623,9 @@ function render() {
   if (focusKey) {
     const q = focusKey[0] === "draft" ? '[data-draft="' + CSS.escape(focusKey[1]) + '"]' : focusKey[0] === "note" ? '[data-note="' + CSS.escape(focusKey[1]) + '"]' : "#" + CSS.escape(focusKey[1]);
     const el = document.querySelector(q);
-    if (el) { el.focus(); try { if (selStart !== null && selStart !== undefined) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
+    if (el) { el.focus(focusKey[0] === "id" ? { preventScroll: true } : undefined); try { if (selStart !== null && selStart !== undefined) el.setSelectionRange(selStart, selEnd); } catch (e) {} }
   }
+  restoreFocus(document, spot);
   updateStoreMsg();
   renderMini();
 }
