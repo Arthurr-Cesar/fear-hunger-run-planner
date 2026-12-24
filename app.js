@@ -35,8 +35,8 @@ const FH1 = {
   hardDiffId: "hard",
   challenges: [
     { id: "solo", name: "No companions", rule: "Do not recruit any party member (Girl, Le'garde, starters, summons)." },
-    { id: "pacifist", name: "Pacifist-ish", rule: "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never." },
-    { id: "nohealing", name: "No healing items", rule: "No vials, herbs or healing food in battle. Beds, rest and the Hexen are fine." },
+    { id: "pacifist", legacy: true, name: "Pacifist-ish", rule: "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never." },
+    { id: "nohealing", name: "No healing items in combat", rule: "During a battle, use no vials, herbs or healing food. Outside battle you can heal with anything." },
     { id: "skipintro", name: "Skip the intro", rule: "Take the skipped-intro kit and skills, no choices." },
     { id: "ironman", name: "Ironman", rule: "No reloading after a death. The run ends where it ends." },
     { id: "nomagic", name: "No magic", rule: "No spells and no Hexen Table skills. Weapons and items only." },
@@ -48,10 +48,11 @@ const FH1 = {
     { id: "noeastern", name: "No Eastern sword", rule: "Do not use the Eastern sword or the Purified eastern sword, found or wished for." },
     { id: "latemind", name: "Mind only after Panophobia", rule: "Restore Mind only after you get Panophobia. Do not use bugs to remove the phobia." },
     { id: "nofasttravel", name: "No fast travel", rule: "Never open a Blood portal. Every trip between ritual circles is on foot." },
-    { id: "nodash", name: "No Dash", rule: "Never learn Dash: not in the intro, at the Hexen, from a Scroll of the highwaymen or with an Empty scroll." },
     { id: "nocoins", name: "No Lucky coins", rule: "Never spend a Lucky coin on a coin flip. Every flip is decided by a single coin." },
     { id: "noarmor", name: "No armor", rule: "Take off what you start with and keep the head, body and shield slots empty, on you and on your party. Accessories are allowed." },
-    { id: "noaccess", name: "No accessories", rule: "Keep the accessory slot empty, on you and on your party. Picking accessories up is fine, wearing them is not." }
+    { id: "noaccess", name: "No accessories", rule: "Keep the accessory slot empty, on you and on your party. Picking accessories up is fine, wearing them is not." },
+    { id: "oneweapon", name: "One weapon", rule: "The first weapon you equip after the start is the only one you use until the end. Your starting weapon and bare hands do not count. If you lose it, fight without one." },
+    { id: "norun", name: "No running from battle", rule: "Once a battle starts, never use the option to run. Avoiding enemies on the map, talking and setting up the fight beforehand are fine." }
   ],
   companions: [
     { id: "legarde", text: "Le'garde", meta: "Level 7 Catacombs. Arrive within 30 minutes of starting the run or he is dead. Needed alive for Ending C." },
@@ -200,12 +201,12 @@ const FH2 = {
   hardDiffId: "maso",
   challenges: [
     { id: "solo", name: "No companions", rule: "Do not recruit anyone. Ghouls, the villager and the goat are NOT allowed either: they and summons count as companions." },
-    { id: "pacifist", name: "Pacifist-ish", rule: "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never." },
-    { id: "nohealing", name: "No healing items", rule: "No vials, herbs or healing food in battle." },
+    { id: "pacifist", legacy: true, name: "Pacifist-ish", rule: "Run whenever you can. Only fight if you cannot run, get around or talk your way out, including common enemies in your path. Optional bosses: never." },
+    { id: "nohealing", name: "No healing items in combat", rule: "During a battle, use no vials, herbs or healing food. Outside battle you can heal with anything." },
     { id: "skiphist", name: "Skip the history", rule: "Take the skipped-history kit and skills." },
     { id: "ironman", name: "Ironman", rule: "No reloading after a death. The run ends where it ends." },
     { id: "nofire", name: "No firearms", rule: "Melee, traps, spells and bombs only." },
-    { id: "nosleep", name: "No sleeping", rule: "Never sleep to save or recover. Sleeping affects the world around you." },
+    { id: "nosleep", name: "No sleeping", rule: "Never use a bed. Sleeping saves the game, moves the time forward and opens the Hexen, so you need other ways: save with a Book of enlightenment or the God of Fear and Hunger sigil, and learn skills at the Hexen table in Donnovan's House." },
     { id: "nobook", name: "No Book of enlightenment", rule: "Save only by sleeping or with the God of Fear and Hunger sigil, as far as the mode allows each one." },
     { id: "nogrinder", name: "No Meat grinder", rule: "Do not craft or use the Meat grinder (Bench grinder + Duct tape + Saw blade + Scrap metal, needs Weaponcraft)." },
     { id: "noshards", name: "No heads for shards", rule: "Do not trade severed heads for Soul stone shards at an Imperfect circle. Pocketcat trades are still allowed." },
@@ -217,7 +218,9 @@ const FH2 = {
     { id: "notrade", name: "No trading", rule: "Do not buy or trade with Pocketcat, Dr. Kefer, the Bandage Man or The Radiating One. Everything you use has to be found or crafted." },
     { id: "nocoins", name: "No Lucky coins", rule: "Never spend a Lucky coin on a coin flip. Every flip is decided by a single coin." },
     { id: "noarmor", name: "No armor", rule: "Take off what you start with and keep the head and body slots empty, on you and on your party. Accessories are allowed." },
-    { id: "noaccess", name: "No accessories", rule: "Keep all three accessory slots empty, on you and on your party. The only exception is Olivia's Foldable wheelchair." }
+    { id: "noaccess", name: "No accessories", rule: "Keep all three accessory slots empty, on you and on your party. The only exception is Olivia's Foldable wheelchair." },
+    { id: "oneweapon", name: "One weapon", rule: "The first weapon you equip after the start is the only one you use until the end. Your starting weapon and bare hands do not count. If you lose it, fight without one." },
+    { id: "norun", name: "No running from battle", rule: "Once a battle starts, never use the option to run. Avoiding enemies on the map, talking and setting up the fight beforehand are fine." }
   ],
   companions: [
     { id: "levi", text: "Levi", meta: "Day 1 Morning: he flees from the basement of the Old House. Day 1 Morning or Evening: give him Heroin in the Restaurant Bilý Vul kitchen. Day 2 Morning: save him from Caligura at Prehevil West (News Agency), then find him at the Orphanage." },
@@ -529,6 +532,8 @@ function bossBase(game, id) {
 function bossTitle(game, id, action) { const base = bossBase(game, id); return base ? (action === "escape" ? "Escape " + base + " alive" : BOSS_ACTIONS[action] + " " + base + (action === "spare" ? " (and use none of its drops)" : "")) : null; }
 function ruleName(game, ref) { const c = DATA[game].challenges.find(x => x.id === ref); return c ? c.name : ref; }
 function activeRuleRefs(rules) { return [...new Set((rules || []).filter(r => r && r.kind === "rule" && !r.broken).map(r => r.ref))]; }
+/* Rules with legacy: true are no longer offered or rolled; plans, runs and links that already have them keep working. */
+const offeredRules = game => DATA[game].challenges.filter(c => !c.legacy);
 /* Rules that forbid optional fights (by house-rule id). Only Pacifist-ish says this in the data. */
 const FORBID_OPTIONAL = ["pacifist"];
 const forbidsOptional = refs => refs.some(r => FORBID_OPTIONAL.includes(r));
@@ -676,9 +681,7 @@ const OBJECTIVES = {
     { id: "miasma", title: "Get the Miasma", feat: true, where: "wiki: Items List", detail: "Behind the far left door in the basement: break it down or use the Crow emblem key dropped by the Crow Mauler." },
     { id: "stonecrown", boss: "salmon", title: "Get the Stone crown (beat the Salmonsnake)", feat: true, combat: "Defeating the Salmonsnake", where: "wiki: Salmonsnake", detail: "Level 5 Mines, behind a door in a room with water. Defeat the Salmonsnake." },
     { id: "bluesin", title: "Get the Blue sin", feat: true, where: "wiki: Items List", detail: "Take it in the Level 6 Mines, then use Passages of Ma'habre right away to prevent a game over." },
-    { id: "eclipse", title: "Get the Eclipse talisman", feat: true, where: "wiki: Eclipse talisman", detail: "Talk to a Yellow mage in battle or Steal it from one. Enki's recruitment and Nas'hrah both need it." },
-    { id: "penance", title: "Wear the Penance armor", feat: true, where: "wiki: Items List", detail: "Level 1 Inner Hall: steal the vault key from Trortur, then light every torch in his Secret Chamber to reveal the locked gate. Once on, it never comes off: permanent Bleeding, and no rituals or Marriages for the rest of the run." },
-    { id: "wolffeast", title: "Join the Wolfmasks' feast", feat: true, where: "wiki: God Affinity", detail: "Cavedweller village, Level 6 Mines: go down the bloody hole and take part. It restores all Hunger and gives one level of Gro-goroth affinity. The first time is free; doing it again is a coin flip that can end the run." },
+    { id: "penance", title: "Wear the Penance armor", feat: true, where: "wiki: Penance armor / Trortur", detail: "Level 1 Inner Hall, while Trortur is alive: get his vault key with Steal, or Talk and rat out Buckman, then save Jeanne in Ma'habre and bring her to him. Light everything in his Secret Chamber to reveal the locked gate. The armor never comes off: permanent Bleeding, no Marriage and no Demon seed." },
     { id: "maxaff", title: "Max out a god's affinity", feat: true, where: "wiki: God Affinity", detail: "Reach 3 levels with Gro-goroth, or 2 with Sylvian or the God of the Depths. Alll-mer has a single level, so he does not count, and neither does a god your intro already gave you. Mark the levels in the Tracker." },
     { id: "crow2", ends: ["A", "B"], title: "Kill the Double-headed Crow Mauler", feat: true, combat: "Double-headed Crow Mauler fight", where: "wiki: Crow Mauler (Double-headed)", detail: "Bottom floor of the Gauntlet (Endings A and B): fall through the floor trap on the final pathway and defeat it." },
     { id: "endsoul", boss: "granny", title: "Get the Endless soul", basis: "Endless soul", src: "endsoul", where: "Routes: Ma'habre and souls" },
@@ -988,7 +991,8 @@ function collectConflicts(game, startId, rules, items, keep, party, withRuleLeve
       }
       if (ob && ob.boss && spared.includes(ob.boss)) add({ key: "s:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": you promised not to kill the boss that drops it.", fix: { label: "Remove this goal", type: "removeItem" } });
       const remove = { label: "Remove this goal", type: "removeItem" };
-      if (ob && (ob.verb === "marry" || ob.verb === "sac") && penance) add({ key: "n:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": the Penance armor never comes off and blocks every ritual and Marriage.", fix: remove });
+      if (ob && (ob.verb === "marry" || ob.verb === "sac") && penance) add({ key: "n:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + (ob.verb === "marry" ? ": the Penance armor never comes off and blocks Marriage." : ": the Penance armor never comes off and can block rituals."), fix: remove });
+      if (penance && ((it.kind === "recruit" && it.ref === "demonkid") || (ob && ob.person === "demonkid" && ob.verb !== "sac"))) add({ key: "n:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": the Penance armor never comes off and blocks Demon seed.", fix: remove });
       const why = banReason(game, it.kind, it.ref, ctx);
       if (why) { add({ key: "b:" + it.id, type: "item", itemId: it.id, short: it.text, text: it.text + ": " + why, fix: remove }); return; }
       const ends = itemEndings(game, it);
@@ -1358,6 +1362,8 @@ const PT = {
  "Pacifist-ish": "Quase pacifista",
  "Only fight when you cannot run or sneak. Use Talk, Dash and kiting instead.": "Só lute quando não der para correr nem se esconder. Use Talk, Dash e kiting.",
  "No healing items": "Sem itens de cura",
+ "No healing items in combat": "Sem itens de cura em combate",
+ "During a battle, use no vials, herbs or healing food. Outside battle you can heal with anything.": "Durante a batalha, não use frascos, ervas nem comida de cura. Fora da batalha pode se curar com o que quiser.",
  "No vials, herbs or healing food in battle. Beds, rest and the Hexen are fine.": "Nada de frascos, ervas ou comida de cura em batalha. Camas, descanso e o Hexen podem.",
  "Skip the intro": "Pular a intro",
  "Take the skipped-intro kit and skills, no choices.": "Pegue o kit e as skills de intro pulada, sem escolhas.",
@@ -1592,7 +1598,7 @@ const PT = {
  "No firearms": "Sem armas de fogo",
  "Melee, traps, spells and bombs only.": "Só corpo a corpo, armadilhas, magias e bombas.",
  "No sleeping": "Sem dormir",
- "Never sleep to save or recover. Sleeping affects the world around you.": "Nunca durma para salvar ou recuperar. Dormir muda o mundo ao seu redor.",
+ "Never use a bed. Sleeping saves the game, moves the time forward and opens the Hexen, so you need other ways: save with a Book of enlightenment or the God of Fear and Hunger sigil, and learn skills at the Hexen table in Donnovan's House.": "Nunca use uma cama. Dormir salva o jogo, avança o tempo e abre o Hexen, então você precisa de outros meios: salve com um Book of enlightenment ou o sigilo do God of Fear and Hunger, e aprenda skills na mesa do Hexen na Donnovan's House.",
  "Save only by sleeping or with the God of Fear and Hunger sigil, as far as the mode allows each one.": "Salve só dormindo ou com o sigilo do God of Fear and Hunger, conforme o modo permitir cada um.",
  "No Meat grinder": "Sem Meat grinder",
  "Do not craft or use the Meat grinder (Bench grinder + Duct tape + Saw blade + Scrap metal, needs Weaponcraft).": "Não fabrique nem use o Meat grinder (Bench grinder + Duct tape + Saw blade + Scrap metal, precisa de Weaponcraft).",
@@ -1912,7 +1918,7 @@ const PT = {
  "Optional bosses are not challenges while this rule is on. Required bosses stay as Defeat challenges.": "Chefes opcionais não viram desafio com essa regra. Os obrigatórios continuam como Derrotar.",
  "Type your own rule or challenge and press Add": "Digite sua regra ou desafio e aperte Adicionar",
  "Add your own rule or challenge": "Adicione sua regra ou desafio",
- "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically. The colored label beside each rule is its weight in the roll intensity.": "Condições que valem a run inteira, como Sem companheiros ou Quase pacifista. Não têm ordem. Marque as regras da casa para adicionar; as sorteadas entram sozinhas. A etiqueta colorida ao lado de cada regra é o peso dela na intensidade do sorteio.",
+ "Conditions that stay on for the whole run, like No companions or No magic. They have no order. Tick house rules to add them; rolled house rules are added automatically. The colored label beside each rule is its weight in the roll intensity.": "Condições que valem a run inteira, como Sem companheiros ou Sem magia. Não têm ordem. Marque as regras da casa para adicionar; as sorteadas entram sozinhas. A etiqueta colorida ao lado de cada regra é o peso dela na intensidade do sorteio.",
  "house rule": "regra da casa",
  "custom rule": "regra sua",
  "Make active": "Tornar ativo",
@@ -1966,14 +1972,16 @@ const PT = {
  "No fast travel": "Sem viagem rápida",
  "Never open a Blood portal. Every trip between ritual circles is on foot.": "Nunca abra um Blood portal. Todo caminho entre círculos de ritual é a pé.",
  "Never draw the Alll-mer sigil on a Perfection circle, so no portals between circles.": "Nunca desenhe o sigilo de Alll-mer em um círculo Perfection, ou seja, nada de portais entre círculos.",
- "No Dash": "Sem Dash",
- "Never learn Dash: not in the intro, at the Hexen, from a Scroll of the highwaymen or with an Empty scroll.": "Nunca aprenda Dash: nem na intro, nem no Hexen, nem com um Scroll of the highwaymen ou um Empty scroll.",
  "No Lucky coins": "Sem Lucky coins",
  "Never spend a Lucky coin on a coin flip. Every flip is decided by a single coin.": "Nunca gaste uma Lucky coin em um cara ou coroa. Todo lance é decidido por uma moeda só.",
  "No armor": "Sem armadura",
  "Take off what you start with and keep the head, body and shield slots empty, on you and on your party. Accessories are allowed.": "Tire o que vier no começo e deixe vazios os espaços de cabeça, corpo e escudo, seus e do grupo. Acessórios podem.",
  "Take off what you start with and keep the head and body slots empty, on you and on your party. Accessories are allowed.": "Tire o que vier no começo e deixe vazios os espaços de cabeça e corpo, seus e do grupo. Acessórios podem.",
  "No accessories": "Sem acessórios",
+ "One weapon": "Uma arma só",
+ "The first weapon you equip after the start is the only one you use until the end. Your starting weapon and bare hands do not count. If you lose it, fight without one.": "A primeira arma que você equipar depois do começo é a única que usa até o fim. A arma inicial e as mãos vazias não contam. Se perder, lute sem arma.",
+ "No running from battle": "Sem fugir da batalha",
+ "Once a battle starts, never use the option to run. Avoiding enemies on the map, talking and setting up the fight beforehand are fine.": "Depois que a batalha começa, nunca use a opção de fugir. Desviar de inimigos no mapa, conversar e preparar a luta antes podem.",
  "Keep the accessory slot empty, on you and on your party. Picking accessories up is fine, wearing them is not.": "Deixe vazio o espaço de acessório, seu e do grupo. Pegar acessórios pode, usar não.",
  "Keep all three accessory slots empty, on you and on your party. The only exception is Olivia's Foldable wheelchair.": "Deixe vazios os três espaços de acessório, seus e do grupo. A única exceção é a Foldable wheelchair da Olivia.",
  "Cast no spells and learn no skills at the Hexen. Weapons, items, traps and sigils are fine.": "Não use magias nem aprenda skills no Hexen. Armas, itens, armadilhas e sigilos podem.",
@@ -1982,12 +1990,8 @@ const PT = {
  "Learn nothing from another contestant's skill tree, even if you killed them and have their soul. Your own tree and the gods' skills are allowed.": "Não aprenda nada da árvore de skills de outro participante, mesmo que você o tenha matado e tenha a alma. A sua árvore e as skills dos deuses podem.",
  "No trading": "Sem comércio",
  "Do not buy or trade with Pocketcat, Dr. Kefer, the Bandage Man or The Radiating One. Everything you use has to be found or crafted.": "Não compre nem troque nada com Pocketcat, Dr. Kefer, Bandage Man ou The Radiating One. Tudo que você usar tem que ser achado ou fabricado.",
- "Get the Eclipse talisman": "Pegar o Eclipse talisman",
- "Talk to a Yellow mage in battle or Steal it from one. Enki's recruitment and Nas'hrah both need it.": "Use Talk com um Yellow mage na batalha ou roube dele com Steal. O recrutamento do Enki e o do Nas'hrah precisam dele.",
  "Wear the Penance armor": "Vestir a Penance armor",
- "Level 1 Inner Hall: steal the vault key from Trortur, then light every torch in his Secret Chamber to reveal the locked gate. Once on, it never comes off: permanent Bleeding, and no rituals or Marriages for the rest of the run.": "Inner Hall (nível 1): roube a chave do cofre do Trortur e acenda todas as tochas da Secret Chamber dele para revelar o portão trancado. Depois de vestida, não sai mais: Bleeding permanente e nada de rituais ou Marriage até o fim da run.",
- "Join the Wolfmasks' feast": "Participar do banquete dos Wolfmasks",
- "Cavedweller village, Level 6 Mines: go down the bloody hole and take part. It restores all Hunger and gives one level of Gro-goroth affinity. The first time is free; doing it again is a coin flip that can end the run.": "Vila dos Cavedwellers, Mines (nível 6): desça pelo buraco ensanguentado e participe. Recupera toda a Hunger e dá um nível de afinidade com Gro-goroth. A primeira vez é de graça; repetir é um cara ou coroa que pode acabar com a run.",
+ "Level 1 Inner Hall, while Trortur is alive: get his vault key with Steal, or Talk and rat out Buckman, then save Jeanne in Ma'habre and bring her to him. Light everything in his Secret Chamber to reveal the locked gate. The armor never comes off: permanent Bleeding, no Marriage and no Demon seed.": "Inner Hall (nível 1), com o Trortur vivo: pegue a chave do cofre com Steal, ou use Talk e entregue o Buckman, depois salve a Jeanne em Ma'habre e leve ela até ele. Acenda tudo na Secret Chamber dele para revelar o portão trancado. A armadura não sai mais: Bleeding permanente, sem Marriage e sem Demon seed.",
  "Max out a god's affinity": "Chegar à afinidade máxima com um deus",
  "Reach 3 levels with Gro-goroth, or 2 with Sylvian or the God of the Depths. Alll-mer has a single level, so he does not count, and neither does a god your intro already gave you. Mark the levels in the Tracker.": "Chegue a 3 níveis com Gro-goroth, ou a 2 com Sylvian ou God of the Depths. Alll-mer tem um nível só, então não vale, nem um deus que a sua intro já deu. Marque os níveis no Rastreador.",
  "Reach 3 levels with Gro-goroth, Rher, Vinushka or the God of Fear and Hunger, or 2 with Alll-mer or Sylvian. A god your history already gave you affinity with does not count. Mark the levels in the Tracker.": "Chegue a 3 níveis com Gro-goroth, Rher, Vinushka ou God of Fear and Hunger, ou a 2 com Alll-mer ou Sylvian. Não vale um deus com quem a sua história já deu afinidade. Marque os níveis no Rastreador.",
@@ -1997,7 +2001,9 @@ const PT = {
  "the route ends with the Soul Anchor equipped.": "a rota termina com o Soul Anchor equipado.",
  "he only joins if you have the Eclipse Talisman equipped.": "ele só entra se você estiver com o Eclipse Talisman equipado.",
  "this goal is about wearing an armor.": "este objetivo é vestir uma armadura.",
- "the Penance armor never comes off and blocks every ritual and Marriage.": "a Penance armor não sai mais e bloqueia todo ritual e Marriage.",
+ "the Penance armor never comes off and blocks Marriage.": "a Penance armor não sai mais e bloqueia Marriage.",
+ "the Penance armor never comes off and can block rituals.": "a Penance armor não sai mais e pode bloquear rituais.",
+ "the Penance armor never comes off and blocks Demon seed.": "a Penance armor não sai mais e bloqueia o Demon seed.",
  "No magic + No fast travel": "Sem magia + Sem viagem rápida",
  "No magic + No fast travel: Blood portal is a spell, so No magic already forbids it.": "Sem magia + Sem viagem rápida: Blood portal é uma magia, então Sem magia já proíbe.",
  "No magic + Own soul only": "Sem magia + Só a própria alma",
@@ -2857,12 +2863,12 @@ const INTENSITY_HINT = {
 const RULE_TIER = {
   fh1: {
     nomarriage: "light",
-    noeastern: "standard", nofasttravel: "standard", nodash: "standard", nocoins: "heavy", noarmor: "heavy", noaccess: "standard", skipintro: "standard", noscroll: "standard", undead: "standard", nobook: "standard",
+    noeastern: "standard", oneweapon: "standard", norun: "heavy", nofasttravel: "standard", nocoins: "heavy", noarmor: "heavy", noaccess: "standard", skipintro: "standard", noscroll: "standard", undead: "standard", nobook: "standard",
     latemind: "heavy", nobooks: "heavy", nomagic: "heavy", nohealing: "heavy", pacifist: "heavy", solo: "heavy", ironman: "heavy"
   },
   fh2: {
     skiphist: "light", nofire: "light", nofasttravel: "light",
-    ownsoul: "standard", nocoins: "heavy", noaccess: "standard", notrade: "standard", noarmor: "heavy", nomagic: "heavy",
+    oneweapon: "standard", norun: "heavy", ownsoul: "standard", nocoins: "heavy", noaccess: "standard", notrade: "standard", noarmor: "heavy", nomagic: "heavy",
     nobook: "standard",
     nogrinder: "heavy", noshards: "heavy", latemind: "heavy", noregrow: "heavy", pacifist: "heavy", nohealing: "heavy", nosleep: "heavy", solo: "heavy", ironman: "heavy"
   }
@@ -2895,7 +2901,7 @@ function itemTier(gm, it, diff) {
       return "standard";
     }
     if (o.id === "crow2" || o.id === "penance") return "heavy";
-    if (o.id === "eclipse" || o.id === "wolffeast" || o.id === "miasma" || o.id === "bluesin" || o.verb === "marry" || o.verb === "sac" || o.id === "save_girl") return "light";
+    if (o.id === "miasma" || o.id === "bluesin" || o.verb === "marry" || o.verb === "sac" || o.id === "save_girl") return "light";
     return "standard";
   }
   return "standard";
@@ -3044,7 +3050,7 @@ function rerollConflicts(had) {
   const kept = p.items.filter(it => !out.includes(it));
   let rules = p.rules;
   const clashes = list => collectConflicts(gm, g.start, list, kept, [], [], true, mode).length;
-  for (const c of shuffle(data().challenges)) {
+  for (const c of shuffle(offeredRules(gm))) {
     if (rules.length >= size) break;
     if (badRules.has(c.id) || rules.some(r => r.ref === c.id) || sNeeds(c.id, gm, g.start, g.diff, g.ending)) continue;
     if (visibleItems(gm, kept, [c.id]).length < kept.length) continue; // must not hide a goal that stays
@@ -3090,7 +3096,7 @@ function doRoll() {
   const mode = { diff: diffId, ending: endingPick };
   const clashes = list => collectConflicts(game(), s.id, mkRules(list), visibleItems(game(), p0.items, activeRuleRefs(mkRules(list))), [], [], true, mode).length;
   const intensity = INTENSITY_RANGE[g.intensity] ? g.intensity : "standard";
-  for (const c of orderByIntensity(d.challenges, x => ruleTier(game(), x.id), intensity, false)) {
+  for (const c of orderByIntensity(offeredRules(game()), x => ruleTier(game(), x.id), intensity, false)) {
     if (chosen.length >= want) break;
     if (sNeeds(c.id, game(), s.id, diffId, endingPick)) continue;
     if (clashes(chosen.concat([c])) <= clashes(chosen)) chosen.push(c);
@@ -3989,8 +3995,8 @@ function secRules() {
   input = textInput(dk, "Type your own rule or challenge and press Add", add, "Add your own rule or challenge");
   return h("section", { class: "sec", id: "rules" },
     h("h2", null, h("span", { class: "steplabel" }, "2"), "Run rules (persistent)"),
-    h("p", { class: "t" }, "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically. The colored label beside each rule is its weight in the roll intensity."),
-    d.challenges.filter(c => !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS())).map(c => {
+    h("p", { class: "t" }, "Conditions that stay on for the whole run, like No companions or No magic. They have no order. Tick house rules to add them; rolled house rules are added automatically. The colored label beside each rule is its weight in the roll intensity."),
+    d.challenges.filter(c => (!c.legacy || planHasRule(c.id)) && !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS())).map(c => {
       const on = planHasRule(c.id), lock = on ? null : ruleLock(c.id); // a rule already on can always be taken off
       return h("div", { class: "row chall" + (lock ? " locked" : "") },
         check(c.name, on, v => toggleRule(c, v), { sw: true, tier: ruleTier(game(), c.id), disabled: !!lock }),

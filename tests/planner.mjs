@@ -45,8 +45,9 @@ for (const gm of ["fh1", "fh2"]) test("rolls never conflict, and every new rule 
       planConflicts().forEach(c => bad.push(S.g[gm].start + " " + S.g[gm].diff + ": " + c.text));
       S.plan[gm].rules.concat(S.plan[gm].items).forEach(x => seen.add(x.ref));
     }
-    const want = gm === "fh1" ? ["nofasttravel", "nodash", "nocoins", "noarmor", "noaccess", "eclipse", "penance", "wolffeast", "maxaff"]
-      : ["nofasttravel", "nomagic", "ownsoul", "notrade", "nocoins", "noarmor", "noaccess", "souls5", "maxaff"];
+    const want = gm === "fh1" ? ["nofasttravel", "nocoins", "noarmor", "noaccess", "oneweapon", "norun", "penance", "maxaff"]
+      : ["nofasttravel", "nomagic", "ownsoul", "notrade", "nocoins", "noarmor", "noaccess", "oneweapon", "norun", "souls5", "maxaff"];
+    if (seen.has("pacifist")) bad.push("retired rule rolled");
     return { bad: [...new Set(bad)], missing: want.filter(x => !seen.has(x)) };
   }, gm);
   eq(res, { bad: [], missing: [] });
@@ -88,14 +89,15 @@ test("a rule the target ending cannot live with is locked and says why", async p
   const setup = (game, start, diff, ending) => page.evaluate(([gm, start, diff, ending]) => { S.game = gm; S.plan[gm].rules = []; upd(g => ({ ...g, start, diff, ending, autoEnding: false })); }, [game, start, diff, ending]);
   await setup("fh1", "enki", "hard", "S");
   eq(await box("No accessories").isDisabled(), true);
-  eq(await box("Pacifist-ish").isDisabled(), true);
+  eq(await box("No magic").isDisabled(), true);
+  eq(await page.locator("#rules").getByText("Pacifist-ish").count(), 0);
   assert.match(await page.locator(".chall.locked").filter({ hasText: "No accessories" }).textContent(), /Ending S is impossible with this rule: the route ends with the Soul Anchor equipped/);
   await setup("fh1", "enki", "hard", "random");
   eq(await box("No accessories").isDisabled(), true);
   await setup("fh1", "cahara", "hard", "S");
   eq(await box("No accessories").isDisabled(), false);
   await setup("fh2", "levi", "fh", "B");
-  eq([await box("No sleep").isDisabled(), await box("Pacifist-ish").isDisabled()], [true, true]);
+  eq(await box("No sleep").isDisabled(), true);
   await setup("fh2", "levi", "fh", "A");
   eq(await page.locator(".chall.locked").count(), 0);
   // ticked before the target changes: the dialog appears and rerolling takes the rule out
@@ -107,6 +109,18 @@ test("a rule the target ending cannot live with is locked and says why", async p
   // same for a rule kept while the target is Random: shuffling never brings Ending S in
   const bad = await page.evaluate(() => { let n = 0; S.g.fh1 = { ...S.g.fh1, ending: "random" }; for (let i = 0; i < 60; i++) { S.plan.fh1 = randomizePlanItems("fh1", { ...S.plan.fh1, items: [], rules: [{ id: "x", kind: "rule", ref: "noaccess", text: "No accessories" }] }, "enki"); n += planConflicts().length + S.plan.fh1.items.filter(isRoute).length; } return n; });
   eq(bad, 0);
+});
+
+test("a plan and a run that already have Pacifist-ish keep it, and it can be taken off", async page => {
+  const rule = { id: "p", kind: "rule", ref: "pacifist", text: "Pacifist-ish" };
+  await open(page, { version: 6, game: "fh2", g: {}, plan: { fh2: { rules: [rule], items: [], keep: [] } }, history: [] });
+  const box = page.locator("#rules .chall").filter({ hasText: "Pacifist-ish" }).locator("input");
+  eq(await box.isChecked(), true);
+  await box.click(); // the row leaves the page with it
+  eq(await page.locator("#rules").getByText("Pacifist-ish").count(), 0);
+  await page.evaluate(r => { localStorage.setItem("fh-run-planner-v2", JSON.stringify({ version: 6, game: "fh2", g: {}, plan: {}, history: [], active: { id: "r1", game: "fh2", start: "Levi (Ex-soldier)", diff: "Fear & Hunger", ending: "A", started: "2026-12-23", rules: [r], items: [], keep: [], notes: "", phase: 0, log: [], party: [] } })); }, rule);
+  await page.reload();
+  eq(await page.locator(".ruleitem .rtext").first().textContent(), "Pacifist-ish");
 });
 
 test("undo the roll brings the plan back and keeps notes typed after it", async page => {
