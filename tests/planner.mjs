@@ -45,27 +45,27 @@ for (const gm of ["fh1", "fh2"]) test("rolls never conflict, and every new rule 
       planConflicts().forEach(c => bad.push(S.g[gm].start + " " + S.g[gm].diff + ": " + c.text));
       S.plan[gm].rules.concat(S.plan[gm].items).forEach(x => seen.add(x.ref));
     }
-    const want = gm === "fh1" ? ["nofasttravel", "nodash", "nocoins", "nolight", "noarmor", "noaccess", "eclipse", "penance", "wolffeast", "maxaff"]
-      : ["nofasttravel", "nomagic", "ownsoul", "notrade", "nocoins", "noarmor", "noaccess", "effigies", "souls5", "maxaff"];
+    const want = gm === "fh1" ? ["nofasttravel", "nodash", "nocoins", "noarmor", "noaccess", "eclipse", "penance", "wolffeast", "maxaff"]
+      : ["nofasttravel", "nomagic", "ownsoul", "notrade", "nocoins", "noarmor", "noaccess", "souls5", "maxaff"];
     return { bad: [...new Set(bad)], missing: want.filter(x => !seen.has(x)) };
   }, gm);
   eq(res, { bad: [], missing: [] });
 });
 
-test("new conflicts: accessories, armor, torches, rituals and magic", async page => {
+test("new conflicts: accessories, armor, rituals and magic", async page => {
   await open(page);
   const n = await page.evaluate(() => {
     const cf = (gm, st, rules, items, diff = "fh", ending = "random") => collectConflicts(gm, st, rules.map(r => ({ id: "r" + r, kind: "rule", ref: r, text: r })), items.map(([kind, ref], i) => ({ id: "i" + i, kind, ref, text: ref })), [], [], true, { diff, ending }).length;
     const o = r => ["objective", r];
     return [
       cf("fh1", "cahara", ["noaccess"], [["recruit", "nashrah"]]), cf("fh1", "enki", ["noaccess"], [], "hard", "S"), cf("fh1", "cahara", ["noaccess"], [], "hard", "S"),
-      cf("fh1", "cahara", ["noarmor"], [o("penance")]), cf("fh1", "cahara", ["nolight"], [o("penance")]),
+      cf("fh1", "cahara", ["noarmor"], [o("penance")]),
       cf("fh1", "cahara", [], [o("penance"), o("sac_undead")]), cf("fh1", "cahara", [], [o("marry_darce"), o("penance")]), cf("fh1", "cahara", [], [o("penance"), o("miasma")]),
       cf("fh1", "cahara", ["nomagic", "nofasttravel"], []), cf("fh2", "levi", ["nomagic", "ownsoul"], []), cf("fh2", "levi", ["nomagic", "nofasttravel"], []),
       cf("fh2", "marina", ["nomagic", "skiphist"], []), cf("fh2", "levi", ["nomagic", "skiphist"], []), cf("fh2", "levi", ["nomagic"], [["recruit", "ghoul"]]), cf("fh2", "levi", ["pacifist"], [o("souls5")])
     ];
   });
-  eq(n, [1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1]);
+  eq(n, [1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1]);
 });
 
 test("Portuguese covers the new texts and the conflict label keeps its space", async page => {
@@ -80,6 +80,33 @@ test("Portuguese covers the new texts and the conflict label keeps its space", a
   eq(left, []);
   await page.locator('[data-boss="gull"]').click();
   assert.match(await page.locator(".warnmsg").first().textContent(), /Conflito\. \S/);
+});
+
+test("a rule the target ending cannot live with is locked and says why", async page => {
+  await open(page);
+  const box = id => page.locator("#rules .chall").filter({ hasText: id }).first().locator("input");
+  const setup = (game, start, diff, ending) => page.evaluate(([gm, start, diff, ending]) => { S.game = gm; S.plan[gm].rules = []; upd(g => ({ ...g, start, diff, ending, autoEnding: false })); }, [game, start, diff, ending]);
+  await setup("fh1", "enki", "hard", "S");
+  eq(await box("No accessories").isDisabled(), true);
+  eq(await box("Pacifist-ish").isDisabled(), true);
+  assert.match(await page.locator(".chall.locked").filter({ hasText: "No accessories" }).textContent(), /Ending S is impossible with this rule: the route ends with the Soul Anchor equipped/);
+  await setup("fh1", "enki", "hard", "random");
+  eq(await box("No accessories").isDisabled(), true);
+  await setup("fh1", "cahara", "hard", "S");
+  eq(await box("No accessories").isDisabled(), false);
+  await setup("fh2", "levi", "fh", "B");
+  eq([await box("No sleep").isDisabled(), await box("Pacifist-ish").isDisabled()], [true, true]);
+  await setup("fh2", "levi", "fh", "A");
+  eq(await page.locator(".chall.locked").count(), 0);
+  // ticked before the target changes: the dialog appears and rerolling takes the rule out
+  await setup("fh1", "enki", "hard", "D");
+  await box("No accessories").check();
+  await page.locator('#setup .seg button[data-value="S"]').click();
+  await page.locator("dialog[open]").getByRole("button", { name: /Reroll/ }).click();
+  eq(await page.evaluate(() => [planHasRule("noaccess"), planConflicts().length]), [false, 0]);
+  // same for a rule kept while the target is Random: shuffling never brings Ending S in
+  const bad = await page.evaluate(() => { let n = 0; S.g.fh1 = { ...S.g.fh1, ending: "random" }; for (let i = 0; i < 60; i++) { S.plan.fh1 = randomizePlanItems("fh1", { ...S.plan.fh1, items: [], rules: [{ id: "x", kind: "rule", ref: "noaccess", text: "No accessories" }] }, "enki"); n += planConflicts().length + S.plan.fh1.items.filter(isRoute).length; } return n; });
+  eq(bad, 0);
 });
 
 test("undo the roll brings the plan back and keeps notes typed after it", async page => {
@@ -103,7 +130,7 @@ test("add all bosses only adds the ones that fit", async page => {
 
 test("keyboard focus stays on the control after the page redraws", async page => {
   await open(page);
-  for (const sel of ['#setup .picker button >> nth=3', '#setup .seg button[data-value="maso"]', '#rules input[type=checkbox] >> nth=5', '#objChips [data-obj="effigies"]']) {
+  for (const sel of ['#setup .picker button >> nth=3', '#setup .seg button[data-value="maso"]', '#rules input[type=checkbox] >> nth=5', '#objChips [data-obj="souls5"]']) {
     const el = page.locator(sel);
     await el.focus();
     const label = await page.evaluate(() => focusLabel(document.activeElement));

@@ -50,7 +50,6 @@ const FH1 = {
     { id: "nofasttravel", name: "No fast travel", rule: "Never open a Blood portal. Every trip between ritual circles is on foot." },
     { id: "nodash", name: "No Dash", rule: "Never learn Dash: not in the intro, at the Hexen, from a Scroll of the highwaymen or with an Empty scroll." },
     { id: "nocoins", name: "No Lucky coins", rule: "Never spend a Lucky coin on a coin flip. Every flip is decided by a single coin." },
-    { id: "nolight", name: "No torches", rule: "Never light a torch or a candle. Darkness drains Mind, so plan how to restore it." },
     { id: "noarmor", name: "No armor", rule: "Take off what you start with and keep the head, body and shield slots empty, on you and on your party. Accessories are allowed." },
     { id: "noaccess", name: "No accessories", rule: "Keep the accessory slot empty, on you and on your party. Picking accessories up is fine, wearing them is not." }
   ],
@@ -698,7 +697,6 @@ const OBJECTIVES = {
     { id: "eyesylvian", title: "Get the Eye of Sylvian", feat: true, combat: "The Ratkin gang ambush", where: "wiki: Eye of Sylvian", detail: "Guaranteed loot from a chest behind the Ratkin gang in Foundations of Decay." },
     { id: "hardheart", ends: ["A", "B"], title: "Get the Hardened heart from the tied up man", legacy: true, feat: true, where: "wiki: Hardened heart", detail: "Sylvian's Square, Day 3 Night, only if you shooed the crows away from him on each day. Buying it does not count." },
     { id: "pinecone", title: "Get the Pinecone Pig", feat: true, where: "wiki: Pinecone Pig", detail: "Draw the Vinushka sigil on the Asymmetric Circle in the Abandoned House basement, then check the left side of the tree on the first floor." },
-    { id: "effigies", title: "Collect the three effigies", feat: true, where: "wiki: Items List", detail: "Fellatio effigy: White Mold Apartments (Rher Dimension). Hunger effigy: Orphanage (Rher Dimension). Martyr effigy: Church of Alll-mer basement. Together they open the hidden passage in the church. On Masoχ-S/M, taking any two lets the Gull bros appear in the city." },
     { id: "souls5", title: "Take the souls of five contestants", feat: true, combat: "Kill five contestants yourself", where: "wiki: Skills List", detail: "You have to land the kill, on their moonscorched form or before they turn. Your starting soul does not count. Press I killed them on each card and the Souls list keeps count." },
     { id: "maxaff", title: "Max out a god's affinity", feat: true, where: "wiki: God Affinity", detail: "Reach 3 levels with Gro-goroth, Rher, Vinushka or the God of Fear and Hunger, or 2 with Alll-mer or Sylvian. A god your history already gave you affinity with does not count. Mark the levels in the Tracker." },
     { id: "endA", ending: "A", title: "Reach Ending A: The Machine God", basis: "Ending A: The Machine God", src: "bunker", where: "Routes: section title" },
@@ -884,7 +882,6 @@ function itemRuleConflict(game, ruleRef, it) {
   if (ruleRef === "nomagic" && ["undead", "skeleton", "demonkid", "ghoul"].includes(it.kind === "recruit" ? it.ref : goal && goal.person)) return { reason: "this companion is raised with a spell (Necromancy or Demon seed).", fix: drop };
   if (ruleRef === "noaccess" && it.kind === "recruit" && it.ref === "nashrah") return { reason: "he only joins if you have the Eclipse Talisman equipped.", fix: drop };
   if (ruleRef === "noarmor" && it.kind === "objective" && it.ref === "penance") return { reason: "this goal is about wearing an armor.", fix: drop };
-  if (ruleRef === "nolight" && it.kind === "objective" && it.ref === "penance") return { reason: "the gate only shows after you light every torch in the room.", fix: drop };
   if (ruleRef === "nomarriage" && goal && goal.verb === "marry") return { reason: "this goal is a Marriage.", fix: drop };
   if (ruleRef === "pacifist" && it.kind === "objective") {
     const o = findObjective(game, it.ref);
@@ -1915,7 +1912,7 @@ const PT = {
  "Optional bosses are not challenges while this rule is on. Required bosses stay as Defeat challenges.": "Chefes opcionais não viram desafio com essa regra. Os obrigatórios continuam como Derrotar.",
  "Type your own rule or challenge and press Add": "Digite sua regra ou desafio e aperte Adicionar",
  "Add your own rule or challenge": "Adicione sua regra ou desafio",
- "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically. The label beside each rule is its weight in the roll intensity.": "Condições que valem a run inteira, como Sem companheiros ou Quase pacifista. Não têm ordem. Marque as regras da casa para adicionar; as sorteadas entram sozinhas. A etiqueta ao lado de cada regra é o peso dela na intensidade do sorteio.",
+ "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically. The colored label beside each rule is its weight in the roll intensity.": "Condições que valem a run inteira, como Sem companheiros ou Quase pacifista. Não têm ordem. Marque as regras da casa para adicionar; as sorteadas entram sozinhas. A etiqueta colorida ao lado de cada regra é o peso dela na intensidade do sorteio.",
  "house rule": "regra da casa",
  "custom rule": "regra sua",
  "Make active": "Tornar ativo",
@@ -1973,8 +1970,6 @@ const PT = {
  "Never learn Dash: not in the intro, at the Hexen, from a Scroll of the highwaymen or with an Empty scroll.": "Nunca aprenda Dash: nem na intro, nem no Hexen, nem com um Scroll of the highwaymen ou um Empty scroll.",
  "No Lucky coins": "Sem Lucky coins",
  "Never spend a Lucky coin on a coin flip. Every flip is decided by a single coin.": "Nunca gaste uma Lucky coin em um cara ou coroa. Todo lance é decidido por uma moeda só.",
- "No torches": "Sem tochas",
- "Never light a torch or a candle. Darkness drains Mind, so plan how to restore it.": "Nunca acenda tochas nem velas. A escuridão drena Mind, então planeje como recuperar.",
  "No armor": "Sem armadura",
  "Take off what you start with and keep the head, body and shield slots empty, on you and on your party. Accessories are allowed.": "Tire o que vier no começo e deixe vazios os espaços de cabeça, corpo e escudo, seus e do grupo. Acessórios podem.",
  "Take off what you start with and keep the head and body slots empty, on you and on your party. Accessories are allowed.": "Tire o que vier no começo e deixe vazios os espaços de cabeça e corpo, seus e do grupo. Acessórios podem.",
@@ -1983,6 +1978,7 @@ const PT = {
  "Keep all three accessory slots empty, on you and on your party. The only exception is Olivia's Foldable wheelchair.": "Deixe vazios os três espaços de acessório, seus e do grupo. A única exceção é a Foldable wheelchair da Olivia.",
  "Cast no spells and learn no skills at the Hexen. Weapons, items, traps and sigils are fine.": "Não use magias nem aprenda skills no Hexen. Armas, itens, armadilhas e sigilos podem.",
  "Own soul only": "Só a própria alma",
+ "Ending S, which Random can still pick, is impossible with this rule:": "O Final S, que o Aleatório ainda pode sortear, é impossível com esta regra:",
  "Learn nothing from another contestant's skill tree, even if you killed them and have their soul. Your own tree and the gods' skills are allowed.": "Não aprenda nada da árvore de skills de outro participante, mesmo que você o tenha matado e tenha a alma. A sua árvore e as skills dos deuses podem.",
  "No trading": "Sem comércio",
  "Do not buy or trade with Pocketcat, Dr. Kefer, the Bandage Man or The Radiating One. Everything you use has to be found or crafted.": "Não compre nem troque nada com Pocketcat, Dr. Kefer, Bandage Man ou The Radiating One. Tudo que você usar tem que ser achado ou fabricado.",
@@ -1995,15 +1991,12 @@ const PT = {
  "Max out a god's affinity": "Chegar à afinidade máxima com um deus",
  "Reach 3 levels with Gro-goroth, or 2 with Sylvian or the God of the Depths. Alll-mer has a single level, so he does not count, and neither does a god your intro already gave you. Mark the levels in the Tracker.": "Chegue a 3 níveis com Gro-goroth, ou a 2 com Sylvian ou God of the Depths. Alll-mer tem um nível só, então não vale, nem um deus que a sua intro já deu. Marque os níveis no Rastreador.",
  "Reach 3 levels with Gro-goroth, Rher, Vinushka or the God of Fear and Hunger, or 2 with Alll-mer or Sylvian. A god your history already gave you affinity with does not count. Mark the levels in the Tracker.": "Chegue a 3 níveis com Gro-goroth, Rher, Vinushka ou God of Fear and Hunger, ou a 2 com Alll-mer ou Sylvian. Não vale um deus com quem a sua história já deu afinidade. Marque os níveis no Rastreador.",
- "Collect the three effigies": "Juntar as três efígies",
- "Fellatio effigy: White Mold Apartments (Rher Dimension). Hunger effigy: Orphanage (Rher Dimension). Martyr effigy: Church of Alll-mer basement. Together they open the hidden passage in the church. On Masoχ-S/M, taking any two lets the Gull bros appear in the city.": "Efígie Fellatio: White Mold Apartments (Rher Dimension). Efígie Hunger: Orphanage (Rher Dimension). Efígie Martyr: porão da Church of Alll-mer. Juntas elas abrem a passagem escondida da igreja. No Masoχ-S/M, pegar duas delas já faz os Gull bros aparecerem na cidade.",
  "Take the souls of five contestants": "Pegar a alma de cinco participantes",
  "Kill five contestants yourself": "Mate cinco participantes você mesmo",
  "You have to land the kill, on their moonscorched form or before they turn. Your starting soul does not count. Press I killed them on each card and the Souls list keeps count.": "Quem mata tem que ser você, na forma moonscorched ou antes de virarem. A sua alma inicial não conta. Aperte Matei no card de cada um e a lista de Almas faz a conta.",
  "the route ends with the Soul Anchor equipped.": "a rota termina com o Soul Anchor equipado.",
  "he only joins if you have the Eclipse Talisman equipped.": "ele só entra se você estiver com o Eclipse Talisman equipado.",
  "this goal is about wearing an armor.": "este objetivo é vestir uma armadura.",
- "the gate only shows after you light every torch in the room.": "o portão só aparece depois de acender todas as tochas da sala.",
  "the Penance armor never comes off and blocks every ritual and Marriage.": "a Penance armor não sai mais e bloqueia todo ritual e Marriage.",
  "No magic + No fast travel": "Sem magia + Sem viagem rápida",
  "No magic + No fast travel: Blood portal is a spell, so No magic already forbids it.": "Sem magia + Sem viagem rápida: Blood portal é uma magia, então Sem magia já proíbe.",
@@ -2497,6 +2490,7 @@ const PT_RE = [
   [/^No firearms \+ Skip the history \+ (\w+): the skipped-history kit gives \w+ a Lugr Pistol, but No firearms forbids guns\.$/, n => "Sem armas de fogo + Pular a história + " + n + ": o kit de história pulada dá uma Lugr Pistol, mas a regra proíbe armas de fogo."],
   [/^No magic \+ Skip the history \+ (.+?)(: the skipped-history kit gives .+ spells, but No magic forbids them\.)?$/, (n, why) => "Sem magia + Pular a história + " + n + (why ? ": o kit de história pulada dá magias, mas Sem magia proíbe." : "")],
   [/^Does not fit this plan: (.+)$/, x => "Não combina com este plano: " + tr(x)],
+  [/^Ending ([A-S]) is impossible with this rule:$/, e => "O Final " + e + " é impossível com esta regra:"],
   [/^Delete run: (.+)$/, x => "Apagar run: " + x],
   [/^(.+) \+ (.+): O'saa already cannot use firearms, so this rule changes nothing\.$/, (r, n) => tr(r) + " + " + n + ": O'saa já não usa armas de fogo, então esta regra não muda nada."],
   [/^(.+) \+ (.+): the Meat grinder is two-handed and \S+ cannot use two-handed weapons, so this rule changes nothing\.$/, (r, n) => tr(r) + " + " + n + ": o Meat grinder é de duas mãos e " + n + " não usa armas de duas mãos, então esta regra não muda nada."],
@@ -2633,12 +2627,14 @@ function segmented(options, value, onChange, cls, again) { // again: clicking th
   return h("div", { class: "seg" + (cls ? " " + cls : ""), role: "group" }, options.map(o =>
     h("button", { type: "button", "aria-pressed": String(o.value === value), "data-value": o.value, onclick: () => { if (o.value !== value || again) onChange(o.value); }, title: o.title || null }, o.label)));
 }
+const tierTag = t => h("span", { class: "tier " + t }, { light: "Light", standard: "Standard", heavy: "Heavy" }[t]);
 function check(label, value, onChange, opts) {
   opts = opts || {};
   const inp = h("input", { type: "checkbox" });
   inp.checked = !!value;
   inp.addEventListener("change", () => onChange(inp.checked));
-  const txt = h("span", { class: "txt" + (value && !opts.sw ? " done" : "") }, label, opts.tier ? h("span", { class: "tier " + opts.tier }, { light: "Light", standard: "Standard", heavy: "Heavy" }[opts.tier]) : null);
+  const txt = h("span", { class: "txt" + (value && !opts.sw ? " done" : "") }, label, opts.tier ? tierTag(opts.tier) : null);
+  inp.disabled = !!opts.disabled;
   return h("label", { class: "chk" + (opts.sw ? " sw" : "") }, inp, txt);
 }
 function props(items) {
@@ -2861,12 +2857,12 @@ const INTENSITY_HINT = {
 const RULE_TIER = {
   fh1: {
     nomarriage: "light",
-    noeastern: "standard", nofasttravel: "standard", nodash: "standard", nocoins: "standard", nolight: "heavy", noarmor: "heavy", noaccess: "standard", skipintro: "standard", noscroll: "standard", undead: "standard", nobook: "standard",
+    noeastern: "standard", nofasttravel: "standard", nodash: "standard", nocoins: "heavy", noarmor: "heavy", noaccess: "standard", skipintro: "standard", noscroll: "standard", undead: "standard", nobook: "standard",
     latemind: "heavy", nobooks: "heavy", nomagic: "heavy", nohealing: "heavy", pacifist: "heavy", solo: "heavy", ironman: "heavy"
   },
   fh2: {
     skiphist: "light", nofire: "light", nofasttravel: "light",
-    ownsoul: "standard", nocoins: "standard", noaccess: "standard", notrade: "heavy", noarmor: "heavy", nomagic: "heavy",
+    ownsoul: "standard", nocoins: "heavy", noaccess: "standard", notrade: "standard", noarmor: "heavy", nomagic: "heavy",
     nobook: "standard",
     nogrinder: "heavy", noshards: "heavy", latemind: "heavy", noregrow: "heavy", pacifist: "heavy", nohealing: "heavy", nosleep: "heavy", solo: "heavy", ironman: "heavy"
   }
@@ -3975,9 +3971,15 @@ function wontFightBlock(gm, r, inRun) {
     })),
     meta("Optional bosses are not challenges while this rule is on" + (inRun ? "; if you end up fighting one, press Fought it to mark the rule Broken." : ".") + " Required bosses stay as Defeat challenges."));
 }
-/* Rules an Ending S cannot live with are not offered while that ending can still happen. */
+/* Rules an Ending S cannot live with are locked while that ending can still happen. */
 const S_NEEDS = { darce: ["nobooks", "nomagic"], enki: ["nomagic", "noaccess"] };
 const sNeeds = (rule, gm, start, diff, ending) => gm === "fh1" && (S_NEEDS[start] || []).includes(rule) && diff === "hard" && (ending === "S" || ending === "random");
+/* Why a rule is locked in the picker: the target ending, or an Ending S that Random can still pick, is impossible with it. */
+function ruleLock(ref) {
+  const g = gs(), random = g.ending === "random", ending = random && sNeeds(ref, game(), g.start, g.diff, g.ending) ? "S" : g.ending;
+  const why = banReason(game(), "rule", ref, { diff: g.diff, start: g.start, ending });
+  return why ? [random ? "Ending S, which Random can still pick, is impossible with this rule:" : "Ending " + ending + " is impossible with this rule:", " ", why] : null;
+}
 function secRules() {
   const d = data();
   const rules = plan().rules;
@@ -3987,13 +3989,17 @@ function secRules() {
   input = textInput(dk, "Type your own rule or challenge and press Add", add, "Add your own rule or challenge");
   return h("section", { class: "sec", id: "rules" },
     h("h2", null, h("span", { class: "steplabel" }, "2"), "Run rules (persistent)"),
-    h("p", { class: "t" }, "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically. The label beside each rule is its weight in the roll intensity."),
-    d.challenges.filter(c => !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS()) && !(!planHasRule(c.id) && sNeeds(c.id, game(), gs().start, gs().diff, gs().ending))).map(c => h("div", { class: "row chall" },
-      check(c.name, planHasRule(c.id), v => toggleRule(c, v), { sw: true, tier: ruleTier(game(), c.id) }),
-      meta(c.rule))),
+    h("p", { class: "t" }, "Conditions that stay on for the whole run, like No companions or Pacifist-ish. They have no order. Tick house rules to add them; rolled house rules are added automatically. The colored label beside each rule is its weight in the roll intensity."),
+    d.challenges.filter(c => !banReason(game(), "rule", c.id, { diff: gs().diff }) && !(c.id === "nomarriage" && planToS())).map(c => {
+      const on = planHasRule(c.id), lock = on ? null : ruleLock(c.id); // a rule already on can always be taken off
+      return h("div", { class: "row chall" + (lock ? " locked" : "") },
+        check(c.name, on, v => toggleRule(c, v), { sw: true, tier: ruleTier(game(), c.id), disabled: !!lock }),
+        meta(c.rule),
+        lock ? h("div", { class: "meta lockwhy" }, lock) : null);
+    }),
     label("Your run rules (" + rules.length + ")"),
     rules.length ? h("ul", { class: "rulelist" }, rulesForDisplay(rules).map(r => h("li", { class: "ruleitem", "data-rule": r.id },
-      h("div", null, h("span", { class: "tag " + (r.kind === "rule" ? "rule" : "custom") }, r.kind === "rule" ? "house rule" : "custom rule"), h("span", { class: "ptext" }, typed(r)), r.detail ? meta(r.detail) : null, wontFightBlock(game(), r, false)),
+      h("div", null, h("span", { class: "tag " + (r.kind === "rule" ? "rule" : "custom") }, r.kind === "rule" ? "house rule" : "custom rule"), h("span", { class: "ptext" }, typed(r)), r.kind === "rule" ? tierTag(ruleTier(game(), r.ref)) : null, r.detail ? meta(r.detail) : null, wontFightBlock(game(), r, false)),
       h("div", { class: "bossctl" },
         r.kind !== "rule" ? btn("Make active", () => movePlanRule(r.id), "quiet small", { "aria-label": "Make active: " + r.text, title: "Move to active challenges" }) : null,
         btn("Remove", () => removePlanRule(r.id), "quiet small", { "aria-label": "Remove " + r.text }))))) : meta("No run rules yet."),

@@ -180,8 +180,14 @@ details.glance td:first-child{font-weight:600}
 .chiphead{margin-top:14px;font-size:15px;font-style:italic;color:var(--ink2)}
 .chiphead + .chips{margin-top:4px}
 .chips .btn.unfit{border-style:dashed;color:var(--ink3);background:transparent}
-.tier{margin-left:8px;font-size:13px;font-variant:all-small-caps;letter-spacing:.06em;color:var(--ink3)}
-.tier.heavy{color:var(--red)}
+.tier{display:inline-block;margin-left:8px;padding:0 7px 1px;border:1px solid;border-radius:2px;font-size:13px;line-height:1.35;font-variant:all-small-caps;letter-spacing:.06em;white-space:nowrap}
+.tier.light{color:var(--done);background:var(--donewash)}
+.tier.standard{color:var(--warn);background:var(--warnwash)}
+.tier.heavy{color:var(--red);background:var(--redwash);font-weight:600}
+.chall.locked label.chk{cursor:not-allowed}
+.chall.locked label.chk input{cursor:not-allowed;border-style:dashed}
+.chall.locked label.chk .txt{color:var(--ink3)}
+.lockwhy{color:var(--red);font-style:italic}
 .btn.suggested{border-color:var(--red);color:var(--red)}
 .startbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:3px double var(--rule2)}
 .runbanner{border:1px solid var(--red);padding:12px 16px;margin-bottom:26px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--redwash)}
