@@ -25,7 +25,7 @@ Unofficial fan tool. Its difference from a plain random picker is the conflict c
 - Portuguese and English, chosen by browser language with a toggle. Game terms keep their in-game English names.
 - Saves live in the browser (localStorage), with "Save backup" and "Restore backup" (a JSON file). A plan or a run can be shared by link; the data travels after `#`, so it reaches no server.
 - Analytics gets the page address without the part after `#`, and the header says visits are counted and that cookies are saved.
-- Bug reports and suggestions go to the project email, shown by the "Report a mistake" button. Do not write the address out in the code or the docs.
+- Bug reports and suggestions go to the project email, shown by the "Suggest ideas or report a bug" button. Do not write the address out in the code or the docs.
 
 ## Brand commitments
 

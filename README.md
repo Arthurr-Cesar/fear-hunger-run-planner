@@ -20,7 +20,7 @@ Fear & Hunger and its art belong to Miro Haverinen, and that includes the portra
 
 As ideias, as regras e os testes são meus. O código foi escrito com ajuda de IA. / The ideas, rules and testing are mine. The code was written with AI help.
 
-Fui eu que inventei os desafios, e nem todos foram testados jogando. Achou algo errado? Use o botão "Reportar um erro" no site. / I made up the challenges, and not all of them have been play-tested. Found something wrong? Use the "Report a mistake" button on the site.
+Fui eu que inventei os desafios, e nem todos foram testados jogando. Achou algo errado? Use o botão "Sugerir ideias ou reportar um bug" no site. / I made up the challenges, and not all of them have been play-tested. Found something wrong? Use the "Suggest ideas or report a bug" button on the site.
 
 ## License / Licença
 
