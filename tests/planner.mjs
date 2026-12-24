@@ -45,8 +45,8 @@ for (const gm of ["fh1", "fh2"]) test("rolls never conflict, and every new rule 
       planConflicts().forEach(c => bad.push(S.g[gm].start + " " + S.g[gm].diff + ": " + c.text));
       S.plan[gm].rules.concat(S.plan[gm].items).forEach(x => seen.add(x.ref));
     }
-    const want = gm === "fh1" ? ["nofasttravel", "nocoins", "noarmor", "noaccess", "oneweapon", "norun", "penance", "maxaff"]
-      : ["nofasttravel", "nomagic", "ownsoul", "notrade", "nocoins", "noarmor", "noaccess", "oneweapon", "norun", "souls5", "maxaff"];
+    const want = gm === "fh1" ? ["nofasttravel", "nocoins", "noarmor", "noaccess", "oneweapon", "norun", "vegetarian", "sober", "onegod", "loyal", "onehand", "nothrow", "penance", "maxaff"]
+      : ["nofasttravel", "nomagic", "ownsoul", "notrade", "nocoins", "noarmor", "noaccess", "oneweapon", "norun", "vegetarian", "sober", "onegod", "loyal", "onehand", "nopocketcat", "souls5", "maxaff"];
     if (seen.has("pacifist")) bad.push("retired rule rolled");
     return { bad: [...new Set(bad)], missing: want.filter(x => !seen.has(x)) };
   }, gm);
@@ -75,7 +75,7 @@ test("Portuguese covers the new texts and the conflict label keeps its space", a
     const out = [], chk = s => { if (s && tr(s) === s) out.push(s); };
     ["fh1", "fh2"].forEach(g => { DATA[g].challenges.forEach(c => { if (c.name !== "Ironman") chk(c.name); chk(c.rule); }); objectivesFor(g).forEach(o => { chk(o.title); chk(objectiveDetail(g, o)); }); });
     OBJ_GROUPS.forEach(([t]) => t !== "Marriage" && chk(t)); Object.values(INTENSITY_HINT).forEach(chk);
-    ruleLevelConflicts("fh2", ["nomagic", "skiphist", "ownsoul"], "osaa", "fh").concat(ruleLevelConflicts("fh1", ["nomagic", "nofasttravel"], "cahara", "fh")).forEach(c => { chk(c.short); chk(c.text); chk(c.fix.label); });
+    ruleLevelConflicts("fh2", ["nomagic", "skiphist", "ownsoul", "onegod", "solo", "loyal", "notrade", "nopocketcat", "onehand", "nogrinder"], "osaa", "fh").concat(ruleLevelConflicts("fh1", ["nomagic", "nofasttravel"], "cahara", "fh")).forEach(c => { chk(c.short); chk(c.text); chk(c.fix.label); });
     return out;
   });
   eq(left, []);
@@ -121,6 +121,18 @@ test("a plan and a run that already have Pacifist-ish keep it, and it can be tak
   await page.evaluate(r => { localStorage.setItem("fh-run-planner-v2", JSON.stringify({ version: 6, game: "fh2", g: {}, plan: {}, history: [], active: { id: "r1", game: "fh2", start: "Levi (Ex-soldier)", diff: "Fear & Hunger", ending: "A", started: "2026-12-23", rules: [r], items: [], keep: [], notes: "", phase: 0, log: [], party: [] } })); }, rule);
   await page.reload();
   eq(await page.locator(".ruleitem .rtext").first().textContent(), "Pacifist-ish");
+});
+
+test("light rules: a light roll uses only them, and impossible or idle pairs are caught", async page => {
+  await open(page);
+  const res = await page.evaluate(() => {
+    render = () => {}; save = () => {}; syncLatest = () => {};
+    const heavier = [];
+    for (const gm of ["fh1", "fh2"]) { S.game = gm; for (let i = 0; i < 60; i++) { S.g[gm] = { ...S.g[gm], avoidRecent: false, rollDiff: false, diff: "fh", nChall: "3", intensity: "light", ending: "random", autoEnding: false }; doRoll(); S.plan[gm].rules.forEach(x => ruleTier(gm, x.ref) !== "light" && heavier.push(x.ref)); } }
+    const cf = (gm, st, rules, items, ending = "random") => collectConflicts(gm, st, rules.map(r => ({ id: "r" + r, kind: "rule", ref: r, text: r })), items.map(ref => ({ id: ref, kind: "objective", ref, text: ref })), [], [], true, { diff: "fh", ending }).length;
+    return { heavier, n: [cf("fh1", "cahara", ["loyal"], ["sac_girl"]), cf("fh2", "levi", ["loyal"], [], "B"), cf("fh2", "levi", ["loyal"], ["endC"]), cf("fh2", "levi", ["loyal"], [], "A"), cf("fh1", "cahara", ["nomagic", "onegod"], []), cf("fh2", "levi", ["solo", "loyal"], []), cf("fh2", "levi", ["notrade", "nopocketcat"], []), cf("fh2", "levi", ["onehand", "nogrinder"], [])] };
+  });
+  eq(res, { heavier: [], n: [1, 1, 1, 0, 1, 1, 1, 1] });
 });
 
 test("undo the roll brings the plan back and keeps notes typed after it", async page => {
