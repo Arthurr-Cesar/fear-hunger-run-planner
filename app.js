@@ -53,11 +53,9 @@ const FH1 = {
     { id: "noaccess", name: "No accessories", rule: "Keep the accessory slot empty, on you and on your party. Picking accessories up is fine, wearing them is not." },
     { id: "oneweapon", name: "One weapon", rule: "The first weapon you equip after the start is the only one you use until the end. Your starting weapon and bare hands do not count. If you lose it, fight without one." },
     { id: "norun", name: "No running from battle", rule: "Once a battle starts, never use the option to run. Avoiding enemies on the map, talking and setting up the fight beforehand are fine." },
-    { id: "vegetarian", name: "Vegetarian", rule: "Eat no meat: no Dried meat, Salami, Raw or Grilled meat, Salmonsnake meat, Meatpie, Bacon & eggs, arms or legs. Vegetables, eggs, cheese, bread, mushrooms and dishes made with them are fine." },
-    { id: "sober", name: "Sober", rule: "No Ale, whiskey, Wine vial, Tobacco or Opium powder. Restore Mind in other ways, like the Elixir of mind." },
+    { id: "sober", name: "Sober", rule: "No Ale, whiskey, Wine vial, Tobacco or Opium powder. They are the main way to restore Mind, so stay out of the dark and waste no time." },
     { id: "onegod", name: "One god", rule: "Choose a god at the start. At the Hexen, learn god skills only from that one. Prayers, rituals and spells you get in other ways are free." },
     { id: "loyal", name: "Loyal party", rule: "Never dismiss, trade away, sacrifice or attack someone who joined your party. Think before recruiting: whoever comes in stays while alive." },
-    { id: "onehand", name: "One-handed weapons only", rule: "Use no two-handed weapon: no spears, bows, claymores or scythes. The free hand can hold a shield." },
     { id: "nothrow", name: "No throwables", rule: "In battle, use no Throwing knives, darts, stones, Priest's lantern, Murky vial or Explosive vial. Clearing rubble with an Explosive vial is fine." }
   ],
   companions: [
@@ -227,11 +225,9 @@ const FH2 = {
     { id: "noaccess", name: "No accessories", rule: "Keep all three accessory slots empty, on you and on your party. The only exception is Olivia's Foldable wheelchair." },
     { id: "oneweapon", name: "One weapon", rule: "The first weapon you equip after the start is the only one you use until the end. Your starting weapon and bare hands do not count. If you lose it, fight without one." },
     { id: "norun", name: "No running from battle", rule: "Once a battle starts, never use the option to run. Avoiding enemies on the map, talking and setting up the fight beforehand are fine." },
-    { id: "vegetarian", name: "Vegetarian", rule: "Eat no meat: no Dried meat, Rotten meat, Meatpie, Goulash, C-ration, Goat hoof, arms or legs. Vegetables, eggs, bread, mushrooms and dishes made with them are fine." },
-    { id: "sober", name: "Sober", rule: "No Beer, Vodka, Wine vial, Tobacco, Wild dagga, Heroin or Pep pills. Restore Mind in other ways, like Lavender and Condensed lavender." },
+    { id: "sober", name: "Sober", rule: "No Beer, Vodka, Wine vial, Tobacco, Wild dagga, Heroin or Pep pills. Drinks and tobacco are the main way to restore Mind, and Lavender gives little, so plan every outing." },
     { id: "onegod", name: "One god", rule: "Choose a god at the start. At the Hexen, learn god skills only from that one. Any sigil can still be drawn, and skills from souls are free." },
     { id: "loyal", name: "Loyal party", rule: "Never dismiss, trade away, sacrifice or attack someone who joined your party. Think before recruiting: whoever comes in stays while alive." },
-    { id: "onehand", name: "One-handed weapons only", rule: "Use no two-handed weapon, rifle and shotgun included. Pistols and one-handed weapons are fine." },
     { id: "nopocketcat", name: "No Pocketcat deals", rule: "Trade no heads with Pocketcat. Find Skin Bibles, recipe books and the Book of enlightenment somewhere else." }
   ],
   companions: [
@@ -961,7 +957,6 @@ function ruleLevelConflicts(game, refs, startId, diff) {
   covered("solo", "loyal", "without companions there is nobody to be loyal to.");
   if (game === "fh2") {
     covered("notrade", "nopocketcat", "No trading already includes Pocketcat.");
-    covered("onehand", "nogrinder", "the Meat grinder is two-handed, so it is already out.");
   }
   if (game === "fh1") {
     if (has("nobooks") && has("nobook")) out.push({ key: "r:nobooks+nobook", type: "rules", short: "No books + No Book of enlightenment", text: "No books already covers the Book of enlightenment.", fix: { label: "Remove No Book of enlightenment", type: "rule", ref: "nobook" } });
@@ -2001,22 +1996,16 @@ const PT = {
  "Take off what you start with and keep the head, body and shield slots empty, on you and on your party. Accessories are allowed.": "Tire o que vier no começo e deixe vazios os espaços de cabeça, corpo e escudo, seus e do grupo. Acessórios podem.",
  "Take off what you start with and keep the head and body slots empty, on you and on your party. Accessories are allowed.": "Tire o que vier no começo e deixe vazios os espaços de cabeça e corpo, seus e do grupo. Acessórios podem.",
  "No accessories": "Sem acessórios",
- "Vegetarian": "Vegetariano",
  "Sober": "Sóbrio",
  "One god": "Um deus só",
  "Loyal party": "Grupo leal",
- "One-handed weapons only": "Só armas de uma mão",
  "No throwables": "Sem arremessos",
  "No Pocketcat deals": "Sem trocas com o Pocketcat",
- "Eat no meat: no Dried meat, Salami, Raw or Grilled meat, Salmonsnake meat, Meatpie, Bacon & eggs, arms or legs. Vegetables, eggs, cheese, bread, mushrooms and dishes made with them are fine.": "Não coma carne: nada de Dried meat, Salami, Raw ou Grilled meat, Salmonsnake meat, Meatpie, Bacon & eggs, braços ou pernas. Vegetais, ovos, queijo, pão, cogumelos e pratos feitos com eles podem.",
- "Eat no meat: no Dried meat, Rotten meat, Meatpie, Goulash, C-ration, Goat hoof, arms or legs. Vegetables, eggs, bread, mushrooms and dishes made with them are fine.": "Não coma carne: nada de Dried meat, Rotten meat, Meatpie, Goulash, C-ration, Goat hoof, braços ou pernas. Vegetais, ovos, pão, cogumelos e pratos feitos com eles podem.",
- "No Ale, whiskey, Wine vial, Tobacco or Opium powder. Restore Mind in other ways, like the Elixir of mind.": "Nada de Ale, whiskey, Wine vial, Tobacco ou Opium powder. Recupere Mind de outros jeitos, como o Elixir of mind.",
- "No Beer, Vodka, Wine vial, Tobacco, Wild dagga, Heroin or Pep pills. Restore Mind in other ways, like Lavender and Condensed lavender.": "Nada de Beer, Vodka, Wine vial, Tobacco, Wild dagga, Heroin ou Pep pills. Recupere Mind de outros jeitos, como Lavender e Condensed lavender.",
+ "No Ale, whiskey, Wine vial, Tobacco or Opium powder. They are the main way to restore Mind, so stay out of the dark and waste no time.": "Nada de Ale, whiskey, Wine vial, Tobacco ou Opium powder. São o principal jeito de recuperar Mind, então fuja do escuro e não perca tempo.",
+ "No Beer, Vodka, Wine vial, Tobacco, Wild dagga, Heroin or Pep pills. Drinks and tobacco are the main way to restore Mind, and Lavender gives little, so plan every outing.": "Nada de Beer, Vodka, Wine vial, Tobacco, Wild dagga, Heroin ou Pep pills. Bebida e tabaco são o principal jeito de recuperar Mind, e Lavender dá pouco, então planeje cada saída.",
  "Choose a god at the start. At the Hexen, learn god skills only from that one. Prayers, rituals and spells you get in other ways are free.": "Escolha um deus no começo. No Hexen, aprenda skills de deus só dele. Orações, rituais e magias que você consegue de outros jeitos são livres.",
  "Choose a god at the start. At the Hexen, learn god skills only from that one. Any sigil can still be drawn, and skills from souls are free.": "Escolha um deus no começo. No Hexen, aprenda skills de deus só dele. Qualquer sigilo ainda pode ser desenhado, e as skills das almas são livres.",
  "Never dismiss, trade away, sacrifice or attack someone who joined your party. Think before recruiting: whoever comes in stays while alive.": "Nunca dispense, troque, sacrifique nem ataque quem entrou no seu grupo. Pense antes de recrutar: quem entra fica enquanto estiver vivo.",
- "Use no two-handed weapon: no spears, bows, claymores or scythes. The free hand can hold a shield.": "Não use armas de duas mãos: nada de lanças, arcos, claymores ou foices. A mão livre pode levar um escudo.",
- "Use no two-handed weapon, rifle and shotgun included. Pistols and one-handed weapons are fine.": "Não use armas de duas mãos, incluindo rifle e escopeta. Pistolas e armas de uma mão podem.",
  "In battle, use no Throwing knives, darts, stones, Priest's lantern, Murky vial or Explosive vial. Clearing rubble with an Explosive vial is fine.": "Na batalha, não use Throwing knives, dardos, pedras, Priest's lantern, Murky vial nem Explosive vial. Limpar escombros com Explosive vial pode.",
  "Trade no heads with Pocketcat. Find Skin Bibles, recipe books and the Book of enlightenment somewhere else.": "Não troque cabeças com o Pocketcat. Consiga Skin Bibles, livros de receita e o Book of enlightenment em outro lugar.",
  "a loyal party is never sacrificed.": "um grupo leal nunca é sacrificado.",
@@ -2027,8 +2016,6 @@ const PT = {
  "No companions + Loyal party: without companions there is nobody to be loyal to.": "Sem companheiros + Grupo leal: sem companheiros não há a quem ser leal.",
  "No trading + No Pocketcat deals": "Sem comércio + Sem trocas com o Pocketcat",
  "No trading + No Pocketcat deals: No trading already includes Pocketcat.": "Sem comércio + Sem trocas com o Pocketcat: Sem comércio já inclui o Pocketcat.",
- "One-handed weapons only + No Meat grinder": "Só armas de uma mão + Sem Meat grinder",
- "One-handed weapons only + No Meat grinder: the Meat grinder is two-handed, so it is already out.": "Só armas de uma mão + Sem Meat grinder: o Meat grinder é de duas mãos, então já está fora.",
  "One weapon": "Uma arma só",
  "The first weapon you equip after the start is the only one you use until the end. Your starting weapon and bare hands do not count. If you lose it, fight without one.": "A primeira arma que você equipar depois do começo é a única que usa até o fim. A arma inicial e as mãos vazias não contam. Se perder, lute sem arma.",
  "No running from battle": "Sem fugir da batalha",
@@ -2913,15 +2900,15 @@ const INTENSITY_HINT = {
 };
 const RULE_TIER = {
   fh1: {
-    nomarriage: "light", vegetarian: "light", sober: "light", onegod: "light", loyal: "light", onehand: "light", nothrow: "light",
+    nomarriage: "light", onegod: "light", loyal: "light", nothrow: "light",
     noeastern: "standard", oneweapon: "standard", norun: "heavy", nofasttravel: "standard", nocoins: "heavy", noarmor: "heavy", noaccess: "standard", skipintro: "standard", noscroll: "standard", undead: "standard", nobook: "standard",
-    latemind: "heavy", nobooks: "heavy", nomagic: "heavy", nohealing: "heavy", pacifist: "heavy", solo: "heavy", ironman: "heavy"
+    latemind: "heavy", nobooks: "heavy", nomagic: "heavy", nohealing: "heavy", sober: "heavy", pacifist: "heavy", solo: "heavy", ironman: "heavy"
   },
   fh2: {
-    skiphist: "light", nofire: "light", nofasttravel: "light", vegetarian: "light", sober: "light", onegod: "light", loyal: "light", onehand: "light", nopocketcat: "light",
+    skiphist: "light", nofire: "light", nofasttravel: "light", onegod: "light", loyal: "light", nopocketcat: "light",
     oneweapon: "standard", norun: "heavy", ownsoul: "standard", nocoins: "heavy", noaccess: "standard", notrade: "standard", noarmor: "heavy", nomagic: "heavy",
     nobook: "standard",
-    nogrinder: "heavy", noshards: "heavy", latemind: "heavy", noregrow: "heavy", pacifist: "heavy", nohealing: "heavy", nosleep: "heavy", solo: "heavy", ironman: "heavy"
+    nogrinder: "heavy", sober: "heavy", noshards: "heavy", latemind: "heavy", noregrow: "heavy", pacifist: "heavy", nohealing: "heavy", nosleep: "heavy", solo: "heavy", ironman: "heavy"
   }
 };
 const ruleTier = (gm, id) => (RULE_TIER[gm] && RULE_TIER[gm][id]) || "standard";
